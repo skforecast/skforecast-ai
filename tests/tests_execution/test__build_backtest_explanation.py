@@ -13,6 +13,7 @@ from .fixtures_interval_coverage import (
     predictions_multi_2,
     metrics_multi_2,
 )
+from .fixtures_prediction_dates import predictions_shifted
 
 
 # Tests: _build_backtest_explanation: metric formatting
@@ -516,3 +517,100 @@ def test_build_backtest_explanation_withholds_error_by_step_of_one_series():
         "CV. Results (average across series): mean_absolute_error: 1.5000. "
         f"{withheld_sentence}"
     )
+
+
+# Tests: _build_backtest_explanation: predictions dated at times not in the data
+
+
+def test_build_backtest_explanation_predictions_not_in_data_are_not_dates_without_value():
+    """
+    Test that the predictions dated at times that are not in the data
+    (`step` missing, with `y_true`) are not counted as test dates without an
+    observed value of the target, which the data do have, and that their
+    own text follows the number of predictions evaluated and precedes the
+    error by step.
+    """
+    metrics = pd.DataFrame({"mean_absolute_error": [0.5], "n_evaluated": [3]})
+    error_by_step = pd.DataFrame(
+        {"step": [1.0, 2.0, 3.0], "mean_absolute_error": [0.5, 0.5, 0.5]}
+    )
+    not_in_data = "3 predictions are dated at a time that is not in the data."
+
+    result = _build_backtest_explanation(
+        cv_explanation = "CV.",
+        metrics        = metrics,
+        predictions    = pd.concat([predictions_shifted, predictions_shifted]),
+        error_by_step  = error_by_step,
+        not_in_data    = not_in_data,
+    )
+
+    assert result == (
+        "CV. Results: mean_absolute_error: 0.5000. They are measured on 3 "
+        "predictions with an observed value (n_evaluated). 3 predictions are "
+        "dated at a time that is not in the data. Mean absolute error by step "
+        "of the horizon (error_by_step): step 1: 0.5000, step 2: 0.5000, step "
+        "3: 0.5000."
+    )
+
+
+def test_build_backtest_explanation_counts_dates_without_value_apart_from_not_in_data():
+    """
+    Test that a test date of the data without an observed value is still
+    counted when other predictions are dated at times that are not in the
+    data, each with its own sentence.
+    """
+    metrics = pd.DataFrame({"mean_absolute_error": [0.5], "n_evaluated": [2]})
+    predictions = predictions_shifted.assign(
+        y_true=[10.0, None, 12.0, None, None, None]
+    )
+
+    result = _build_backtest_explanation(
+        cv_explanation = "CV.",
+        metrics        = metrics,
+        predictions    = predictions,
+        not_in_data    = "Not in the data.",
+    )
+
+    assert result == (
+        "CV. Results: mean_absolute_error: 0.5000. They are measured on 2 "
+        "predictions with an observed value (n_evaluated). The metrics leave "
+        "out 1 test date without an observed value of the target. Not in the "
+        "data."
+    )
+
+
+def test_build_backtest_explanation_target_missing_sentence_not_given_with_not_in_data():
+    """
+    Test that, with `target_missing`, the sentence saying that the metrics
+    leave no test date out is not given when predictions are dated at times
+    that are not in the data, which the metrics do leave out.
+    """
+    metrics = pd.DataFrame({"mean_absolute_error": [0.5], "n_evaluated": [3]})
+
+    result = _build_backtest_explanation(
+        cv_explanation = "CV.",
+        metrics        = metrics,
+        predictions    = predictions_shifted,
+        target_missing = True,
+        not_in_data    = "Not in the data.",
+    )
+
+    assert result == (
+        "CV. Results: mean_absolute_error: 0.5000. They are measured on 3 "
+        "predictions with an observed value (n_evaluated). Not in the data."
+    )
+
+
+def test_build_backtest_explanation_not_in_data_kept_without_metrics():
+    """
+    Test that the text about the predictions dated at times that are not in
+    the data follows the CV explanation when there are no metrics to state.
+    """
+    result = _build_backtest_explanation(
+        cv_explanation = "CV.",
+        metrics        = pd.DataFrame(),
+        predictions    = predictions_shifted,
+        not_in_data    = "Not in the data.",
+    )
+
+    assert result == "CV. Not in the data."

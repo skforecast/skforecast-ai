@@ -59,6 +59,7 @@ from .exceptions import (
     LLMRequiredError,
     MissingBackendWarning,
     PlanEditsDiscardedWarning,
+    PredictionDatesWarning,
     SkforecastAIError,
     UnrecommendedForecasterWarning,
 )
@@ -82,6 +83,7 @@ from .execution.interval_coverage import (
     describe_low_coverage_candidates,
     warn_low_coverage,
 )
+from .execution.prediction_dates import describe_candidates_not_in_data
 from .rendering.backtesting import _emit_cv_configuration
 from .llm import (
     build_ollama_settings,
@@ -3667,6 +3669,15 @@ class ForecastingAssistant:
         others, and a `FoldsLeftOutWarning` and the explanation name it with
         those folds. A series that no fold forecasts raises before running.
 
+        With dates in a time zone, skforecast can date the predictions that
+        follow a daylight saving time change one hour away from the dates of
+        the data (daily data at 01:00 in `Europe/Madrid`, say). Those
+        predictions have no observed value: their `step` and `y_true` are
+        missing in `predictions`, the metrics leave them out, and a
+        `PredictionDatesWarning` and the explanation say how many they are
+        and what to do (pass the dates without their time zone when they
+        follow the local calendar).
+
         References
         ----------
         [1] Skforecast `TimeSeriesFold` API Reference:
@@ -3760,6 +3771,10 @@ class ForecastingAssistant:
         if result["left_out_of_folds"] is not None:
             warnings.warn(
                 result["left_out_of_folds"], FoldsLeftOutWarning, stacklevel=2
+            )
+        if result["not_in_data"] is not None:
+            warnings.warn(
+                result["not_in_data"], PredictionDatesWarning, stacklevel=2
             )
 
         return BacktestResult(
@@ -4019,6 +4034,11 @@ class ForecastingAssistant:
             left series out of some test folds where they have values to
             evaluate (see `backtest()`), whose metrics use fewer folds of
             those series; the explanation says it too.
+        PredictionDatesWarning
+            Once for the comparison, naming the candidates whose backtest
+            has predictions dated at times that are not in the data (see
+            `backtest()`), which their metrics leave out; the explanation
+            says it too.
         MissingBackendWarning
             When `candidates` is None and a candidate needs a package that
             is not installed, so it is left out of the comparison: the
@@ -4406,6 +4426,11 @@ class ForecastingAssistant:
                         warnings.simplefilter(
                             "ignore", category=FoldsLeftOutWarning
                         )
+                        # And the predictions dated at times that are not
+                        # in the data.
+                        warnings.simplefilter(
+                            "ignore", category=PredictionDatesWarning
+                        )
                         # The candidate runs on the DataFrame already read;
                         # its script loads the file the comparison read.
                         with _data_path_of_run(run_data_path):
@@ -4488,22 +4513,26 @@ class ForecastingAssistant:
         )
         if left_out_note is not None:
             warnings.warn(left_out_note, FoldsLeftOutWarning, stacklevel=2)
+        not_in_data_note = describe_candidates_not_in_data(candidate_results)
+        if not_in_data_note is not None:
+            warnings.warn(not_in_data_note, PredictionDatesWarning, stacklevel=2)
 
         explanation = build_comparison_explanation(
-            n_candidates    = len(candidate_configs),
-            ranked          = ranked_sorted,
-            ranking_metric  = ranking_metric,
-            any_error       = bool(failures),
-            cv_explanation  = cv_explanation,
-            baseline_name   = baseline_name,
-            baseline_note   = baseline_note,
-            backend_note    = backend_note,
-            budget_note     = budget_note,
-            strategy_row    = strategy_row,
-            strategy_note   = strategy_note,
-            interval        = interval,
-            skip_folds_note = skip_folds_note,
-            left_out_note   = left_out_note,
+            n_candidates     = len(candidate_configs),
+            ranked           = ranked_sorted,
+            ranking_metric   = ranking_metric,
+            any_error        = bool(failures),
+            cv_explanation   = cv_explanation,
+            baseline_name    = baseline_name,
+            baseline_note    = baseline_note,
+            backend_note     = backend_note,
+            budget_note      = budget_note,
+            strategy_row     = strategy_row,
+            strategy_note    = strategy_note,
+            interval         = interval,
+            skip_folds_note  = skip_folds_note,
+            left_out_note    = left_out_note,
+            not_in_data_note = not_in_data_note,
         )
 
         return ComparisonResult(

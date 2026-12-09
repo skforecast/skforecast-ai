@@ -500,6 +500,24 @@ class PlanEditsDiscardedWarning(UserWarning):
     """
 
 
+class PredictionDatesWarning(UserWarning):
+    """
+    Warned by `backtest()` and `compare()` when the backtest has predictions
+    dated at times that are not in the data.
+
+    skforecast generates the dates of the predictions from the index of the
+    series. With dates in a time zone, those after a daylight saving time
+    change can fall one hour away from the dates of the data (daily data
+    at 01:00 in `Europe/Madrid`, say). skforecast (0.28 or later) leaves
+    the `step` and the `y_true` of those predictions missing and their
+    error out of the metrics, with a warning that the generated scripts
+    silence. The predictions are read after the run: the warning says how
+    many they are (in `compare()`, by candidate), the first of their dates
+    and what to do, as the explanation does. Dates that follow the local
+    calendar are evaluated in full without their time zone.
+    """
+
+
 class UnrecommendedForecasterWarning(UserWarning):
     """
     Warned by `plan()` when the requested forecaster is not recommended.

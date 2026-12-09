@@ -40,6 +40,8 @@ The main changes in this release are:
 
 + The TimeH2O models of H2O.ai (`h2oai/timeh2o-v1`, `h2oai/timeh2o-v1-tiny`), ChakraTS of YHat Labs (`yhatlabs/ChakraTS-OS-10M`) and ci-proto of Continuous Intelligence (`ContinuousIntelligence/ci-proto`), new in skforecast 0.28.0, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs ci-proto by default; TimeH2O (non-commercial license, gated weights) and ChakraTS (non-commercial license, account of its provider) need `--allow-model`. See the [MCP server guide][mcp-guide] ([skforecast#1563](https://github.com/skforecast/skforecast/pull/1563), [skforecast#1581](https://github.com/skforecast/skforecast/pull/1581), [skforecast#1582](https://github.com/skforecast/skforecast/pull/1582), [#158](https://github.com/skforecast/skforecast-ai/pull/158)).
 
++ New `PredictionDatesWarning` of [<code>ForecastingAssistant.backtest()</code>][assistant] and `compare()` when skforecast 0.28 dates predictions at times that are not in the data (daily data in a time zone, in a fold that crosses a daylight saving time change), which leaves them out of the metrics. The warning and the summary count them and say how to evaluate them. See [Exceptions][exceptions] ([skforecast#1556](https://github.com/skforecast/skforecast/pull/1556), [#158](https://github.com/skforecast/skforecast-ai/pull/158)).
+
 
 **Changed**
 

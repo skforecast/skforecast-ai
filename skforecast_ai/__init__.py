@@ -33,6 +33,7 @@ from .exceptions import (
     LLMRequiredError,
     MissingBackendWarning,
     PlanEditsDiscardedWarning,
+    PredictionDatesWarning,
     SkforecastAIError,
     UnrecommendedForecasterWarning,
 )
@@ -133,6 +134,7 @@ __all__ = [
     "LLMRequiredError",
     "MissingBackendWarning",
     "PlanEditsDiscardedWarning",
+    "PredictionDatesWarning",
     "PreprocessingStep",
     "ForecastResult",
     "SeriesPacf",

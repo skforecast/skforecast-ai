@@ -15,7 +15,12 @@ from skforecast.exceptions import (
 )
 from skforecast.model_selection import TimeSeriesFold
 
-from skforecast_ai import BacktestResult, FoldsLeftOutWarning, ForecastingAssistant
+from skforecast_ai import (
+    BacktestResult,
+    FoldsLeftOutWarning,
+    ForecastingAssistant,
+    PredictionDatesWarning,
+)
 from skforecast_ai.exceptions import (
     CostNotConfirmedError,
     DataContentError,
@@ -27,6 +32,7 @@ from skforecast_ai.exceptions import (
 from tests.fixtures_csv_dialect import df_dialect, write_dialect
 from tests.fixtures_assistant import (
     df_categorical_exog,
+    df_daily_0100_madrid,
     df_multi_wide,
     df_no_exog,
     df_single,
@@ -1153,6 +1159,72 @@ def test_backtest_FoldsLeftOutWarning_when_long_series_is_left_out_of_some_folds
         )
 
     assert result.explanation.endswith(f" {warn_msg}")
+
+
+def test_backtest_PredictionDatesWarning_when_predictions_are_dated_off_the_data():
+    """
+    Test that backtest() warns (PredictionDatesWarning), and says in its
+    explanation, when skforecast dates predictions at times that are not in
+    the data: daily data at 01:00 in Europe/Madrid, whose predictions after
+    the daylight saving time change of 2025-03-30 are dated at 02:00. Their
+    `step` and `y_true` are missing, the metrics leave them out (39 of 45
+    predictions evaluated), and the explanation does not count them as test
+    dates without an observed value of the target, which the data have.
+    """
+    profile = assistant.profile(df_daily_0100_madrid, target="y", date_column="date")
+    plan = assistant.plan(profile, steps=7, forecaster="ForecasterEquivalentDate")
+    cv = assistant.create_cv(profile, plan)
+
+    warn_msg = (
+        "6 predictions are dated at a time that is not in the data, the first "
+        "at 2025-03-31 02:00:00+02:00: they have no observed value, so the "
+        "metrics leave them out. "
+        "With dates in a time zone (Europe/Madrid), this usually happens when a "
+        "test fold crosses a daylight saving time change. If the dates follow "
+        "the local calendar (the same local time at every date), pass them "
+        "without the time zone (`.dt.tz_localize(None)` in pandas) to evaluate "
+        "those predictions."
+    )
+    with pytest.warns(PredictionDatesWarning, match=f"^{re.escape(warn_msg)}$"):
+        result = assistant.backtest(
+            data=df_daily_0100_madrid, target="y", date_column="date",
+            profile=profile, plan=plan, cv=cv, show_progress=False,
+        )
+
+    predictions = result.predictions
+    assert len(predictions) == 45
+    assert int(predictions["step"].isna().sum()) == 6
+    assert int(predictions["y_true"].isna().sum()) == 6
+    assert result.metrics["n_evaluated"].tolist() == [39]
+    assert (
+        "They are measured on 39 predictions with an observed value "
+        f"(n_evaluated). {warn_msg} Mean absolute error by step"
+    ) in result.explanation
+    assert "without an observed value of the target" not in result.explanation
+
+
+def test_backtest_no_PredictionDatesWarning_without_the_time_zone():
+    """
+    Test that the same daily data without their time zone, the remedy the
+    PredictionDatesWarning gives, are evaluated in full and without
+    warning: the 45 predictions have a step and an observed value.
+    """
+    data = df_daily_0100_madrid.assign(
+        date=df_daily_0100_madrid["date"].dt.tz_localize(None)
+    )
+    profile = assistant.profile(data, target="y", date_column="date")
+    plan = assistant.plan(profile, steps=7, forecaster="ForecasterEquivalentDate")
+    cv = assistant.create_cv(profile, plan)
+
+    result = assistant.backtest(
+        data=data, target="y", date_column="date", profile=profile, plan=plan,
+        cv=cv, show_progress=False,
+    )
+
+    assert result.predictions["step"].tolist() == [1, 2, 3, 4, 5, 6, 7] * 6 + [1, 2, 3]
+    assert int(result.predictions["y_true"].isna().sum()) == 0
+    assert result.metrics["n_evaluated"].tolist() == [45]
+    assert "not in the data" not in result.explanation
 
 
 @pytest.mark.parametrize("n_values", [1, 21, 60], ids=lambda n: f"values: {n}")

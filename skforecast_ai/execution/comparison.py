@@ -1183,6 +1183,7 @@ def build_comparison_explanation(
     interval: list[float] | None = None,
     skip_folds_note: str | None = None,
     left_out_note: str | None = None,
+    not_in_data_note: str | None = None,
 ) -> str:
     """
     Build the deterministic `compare()` summary explanation.
@@ -1232,6 +1233,9 @@ def build_comparison_explanation(
     left_out_note : str, default None
         Sentences naming the candidates whose backtest left series out of
         some test folds where they have values, appended as is.
+    not_in_data_note : str, default None
+        Sentences naming the candidates whose backtest has predictions
+        dated at times that are not in the data, appended as is.
 
     Returns
     -------
@@ -1390,6 +1394,8 @@ def build_comparison_explanation(
         parts.append(budget_note)
     if left_out_note is not None:
         parts.append(left_out_note)
+    if not_in_data_note is not None:
+        parts.append(not_in_data_note)
     if any_error:
         n_failed = n_candidates - len(ranked)
         if n_failed == 1:
