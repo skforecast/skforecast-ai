@@ -26,7 +26,7 @@ def test_frequency_name_output(start, offset, expected):
     """
     Test that a multiple of a frequency gets the name pandas gives to its
     dates: weeks for five business days, a day for 24 hours, quarters and
-    years for months. Quarters from January are 'QS-OCT' for pandas 2 and
-    'QS-JAN' for pandas 3.
+    years for months. Quarters from January are 'QS-OCT' up to pandas 3.0
+    and 'QS-JAN' from pandas 3.1.
     """
     assert _frequency_name(pd.Timestamp(start), offset) == expected

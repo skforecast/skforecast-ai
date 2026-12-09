@@ -60,8 +60,8 @@ def test_coarser_frequency_output(dates, own_frequency, expected):
     Test the coarser frequency of a single series on a daily grid: none
     with two consecutive days or fewer than 10 dates, its own frequency
     (also with a stray day after a Sunday later on), month starts or month
-    ends with gaps (quarters named as quarters, 'QS-OCT' for pandas 2 and
-    'QS-JAN' for pandas 3), or the step all its steps
+    ends with gaps (quarters named as quarters, 'QS-OCT' up to pandas 3.0
+    and 'QS-JAN' from pandas 3.1), or the step all its steps
     are multiples of (whole weeks, named as weeks; even steps only from 21
     dates, as fewer even steps may be chance). Business month ends are
     inferred on their gap-free stretches only: with gaps that leave no ten

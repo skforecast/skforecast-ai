@@ -54,8 +54,8 @@ _EVERY_OTHER_DAY = _YEAR[np.isin(np.arange(364) % 10, [0, 1, 2, 4, 6, 8])]
 def test_infer_frequency_output_when_regular_series(freq, expected):
     """
     Test infer_frequency returns the correct frequency string for a
-    regularly-spaced DatetimeIndex. Quarters from January are 'QS-OCT' for
-    pandas 2 and 'QS-JAN' for pandas 3.
+    regularly-spaced DatetimeIndex. Quarters from January are 'QS-OCT' up
+    to pandas 3.0 and 'QS-JAN' from pandas 3.1.
     """
     index = pd.date_range("2023-01-01", periods=100, freq=freq)
     result = infer_frequency(index)
