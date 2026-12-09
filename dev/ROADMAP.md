@@ -58,7 +58,6 @@ y el hook de inicio de las sesiones en la nube lo hace solo
 | ID | Qué | Cuándo | Esfuerzo | Estado | Detalle |
 |:--|:--|:--|:-:|:--|:--|
 | REL-anthropic-directory | La ficha del directorio de plugins de Anthropic rechazó la 0.5.0 por dos bloqueos: solo admite servidores MCP locales de organizaciones verificadas, y una versión de PyPI no cuenta como fijación (pide un wheel en el plugin, git con el commit completo o un `uv.lock` con `uv run --locked`). Sigue en la 0.4.2, que se rompe el día que salga skforecast 0.28 (D41). Opciones: (A) pedir la verificación y fijar con el `uv.lock`; (B) dejarla en la 0.4.2; (C) quitar el servidor del plugin del directorio (no recomendado) | Ya: la A tarda lo que tarde Anthropic | S | Decisión pendiente (Joaquín) | R06 "Lo que queda de la 0.5.0", punto 2 |
-| REL-foundation-adapters-028 | skforecast 0.28 añade tres adaptadores de foundation después de la revisión del 2026-11-24 (TimeH2O, skforecast#1563; ChakraTS, skforecast#1581; ci-proto, skforecast#1582) y cuatro tests fallan contra la `0.28.x` de hoy, así que fallaría la CI del PR de la release. Añadir `h2oai/timeh2o`, `yhatlabs/ChakraTS-OS` y `ContinuousIntelligence/ci-proto` a `FOUNDATION_MODEL_ID_PREFIXES` (`_constants.py`, con el golden `tests/tests_mcp/golden/tool_schemas.json`), a las listas de `test_is_permissive.py` y `test_security_regressions.py`, al SKILL.md del servidor (y su copia del plugin) y a la tabla de licencias de `docs/user-guides/mcp-server.md`; nota en `releases.md`. Según lo que registra skforecast: TimeH2O (no comercial, pesos con acceso restringido en Hugging Face, backend `h2ofm` solo con Python 3.12 o superior) y ChakraTS (no comercial, cuenta del proveedor) piden `--allow-model`; ci-proto corre por defecto. El resto funciona sin tocar nada: `plan()` resuelve los tres modelos y su explicación da la licencia y el acceso. A decidir: si ci-proto, con una licencia propia (`ci-proto-licence`) que skforecast registra sin restricción comercial, debe correr por defecto en el servidor. Sin comprobar: el `ModelDownloadNotice` de ci-proto con `context_length` mayor que 16384, que carga un segundo checkpoint | Ya: los tres están en `0.28.x` | S | Pendiente. Visto en la revisión del 2026-12-09 (REL-final-028-review) | |
 | REL-sync-028 | Repetir el sync de `skills/` y `llms-base.txt` con la `0.28.x` final. El de [#157](https://github.com/skforecast/skforecast-ai/pull/157) (2026-11-27) dejó los mismos 17 skills; `troubleshooting-common-errors` ganó las secciones de pandas 3. El 2026-12-09 (`b7756f3`) ya difieren 13 ficheros de 8 skills y `llms-base.txt`, con los mismos 17 skills: los tres adaptadores nuevos, las fechas predichas que no están en la serie (skforecast#1556), las exógenas `category` de multiserie (skforecast#1548), el `n_jobs` de las búsquedas bayesianas y las tablas de métodos por forecaster. En Windows, `sync_skforecast_assets.py --check` falla aunque los ficheros coincidan (TOOL-sync-check-windows) | Con la `0.28.x` final | XS | Pendiente: lo lanza Joaquín con `/sync-skforecast-assets`. Texto que lee el LLM: `/llm-context-change` | |
 | REL-paid-check | Una sola pasada de `tools/ai/check_ask_context.py` con todos los cambios de texto de la release: REL-sync-028 y lo que cambió [#157](https://github.com/skforecast/skforecast-ai/pull/157) (el error por paso en el resumen de `backtest` y en el contexto del script, el periodo del baseline en el de `compare`, las frases sobre las fechas de test sin valor y el sync de los skills). Renueva las 6 respuestas guardadas que citan "(last training value)" (`backtest_code`, `plan`, `cv_defaults`). Falta un escenario: si `ask(context=profile, plan=plan)` explica el script sin la codificación ni el formato de fecha de las exógenas (pregunta 4 de #97) | Con la `0.28.x` congelada | S | Pendiente: la lanza Joaquín | R06 "Checks de la release" |
 | REL-notebooks | Volver a ejecutar `agentic-forecasting` y `agentic-forecasting-step-by-step`, que guardan "(last training value)". Desde una sesión de Claude Code, con `PYDANTIC_AI_NO_BANNER=1` | Después de REL-paid-check | S | Pendiente | |
@@ -81,6 +80,8 @@ y el hook de inicio de las sesiones en la nube lo hace solo
 | LLM-baseline-period: el resumen de `compare` dice qué repite el baseline (el último valor en el mismo punto de un periodo de N pasos), como lo calcula skforecast | [#157](https://github.com/skforecast/skforecast-ai/pull/157) |
 | LLM-test-dates-phrases: el plan y `create_cv` dicen como condición qué pasa con una fecha de test sin valor, y el resumen de `backtest` de una serie dice cuándo ninguna queda fuera | [#157](https://github.com/skforecast/skforecast-ai/pull/157) |
 | Sync de `skills/` y `llms-base.txt` desde `0.28.x` (primera pasada de REL-sync-028) | [#157](https://github.com/skforecast/skforecast-ai/pull/157) |
+| REL-foundation-adapters-028: los tres adaptadores de foundation que skforecast 0.28 añadió después de la revisión del 2026-11-24 (TimeH2O, ChakraTS y ci-proto) están en `FOUNDATION_MODEL_ID_PREFIXES`, en las listas de los tests del servidor, en el SKILL.md (y su copia del plugin) y en la tabla de licencias de la guía del MCP. ci-proto corre por defecto (D44); TimeH2O y ChakraTS piden `--allow-model`. Sin comprobar: el `ModelDownloadNotice` de ci-proto con `context_length` mayor que 16384, que carga un segundo checkpoint | [#158](https://github.com/skforecast/skforecast-ai/pull/158) |
+| TEST-pandas30-quarter-start: `QUARTER_START` de `tests/fixtures_pandas.py` cambia con pandas 3.1, no con pandas 3, y la suite pasa también con pandas 3.0.x | [#158](https://github.com/skforecast/skforecast-ai/pull/158) |
 
 ## 3. Funcionalidades
 
@@ -140,7 +141,6 @@ check de pago. Conviene agruparlas en REL-paid-check.
 | CHECK-dirty-data-denied | En `dirty_data` y `dirty_data_keep_gaps` el cliente deniega el comando de shell que escribe la copia acordada (10 de 12 sesiones con sonnet, 3 de 12 con haiku): sin cambiarlo, esos escenarios no concluyen | P3 | | S | Visto en `0.5.0-final` | R06 "Checks de la release" |
 | TOOL-check-mcp-agent-tests | Tests unitarios de `tools/mcp/check_mcp_agent.py`: no tiene, y casi todos los defectos de sus dos revisiones estaban en sus heurísticas (redirecciones, fallos falsos, herramientas que se escapaban) | P3 | | M | No empezado | |
 | TOOL-sync-check-windows | `sync_skforecast_assets.py --check` falla en Windows aunque los ficheros coincidan: `_dir_hash` mete en el hash las rutas relativas con `\` y el del tarball con `/`. Usar `as_posix()` (CI corre en Linux y no lo ve) | P3 | | XS | Visto al preparar [#157](https://github.com/skforecast/skforecast-ai/pull/157): con `/` el hash local es el remoto | |
-| TEST-pandas30-quarter-start | Tres tests de `tests/tests_profiling/` (`test_infer_frequency`, `test_frequency_name`, `test_coarser_frequency`) fallan con pandas 3.0.x, que `pandas>=2.3` admite: `QUARTER_START` de `tests/fixtures_pandas.py` cambia con pandas 3, pero el nombre de los trimestres desde enero cambia en pandas 3.1 (con 3.0.5, `pd.infer_freq` da `'QS-OCT'`, como pandas 2; con 3.1, `'QS-JAN'`). Solo los tests: son dos nombres de las mismas fechas y el resto de la suite pasa con 3.0.5. Cambiar la condición a pandas 3.1. La CI no lo ve: prueba `pandas<3` y el último pandas 3 | P3 | | XS | Visto el 2026-12-09 (REL-final-028-review) | |
 | TOOL-bash-guard-worktree | El guard de Bash (`.claude/hooks/pre_bash_guard.py`) resuelve la rama desde `CLAUDE_PROJECT_DIR` antes que desde el `cwd` de la llamada: en un worktree comprueba la rama del checkout principal | P3 | | S | | |
 | TOOL-h11-false-warn | El `WARN` de H11 avisa en falso cuando el plan se reconstruye igual con un intervalo. Leer el `UnmeasuredPlanNotice` de la respuesta de `forecast` en vez de comparar ids, que quita también el falso aviso del ganador de `compare` | P4 | | S | Anotado en el README del check | |
 | TOOL-check-builtin-skills | Una sesión del check puede cargar los skills de fábrica de Claude Code con `Skill` | P4 | | XS | | |
@@ -148,9 +148,8 @@ check de pago. Conviene agruparlas en REL-paid-check.
 
 ## 9. Decisiones
 
-Siguen la numeración de R05 (D01 a D40). La siguiente es D44. Abiertas:
-REL-anthropic-directory y si ci-proto corre por defecto en el servidor MCP
-(REL-foundation-adapters-028).
+Siguen la numeración de R05 (D01 a D40). La siguiente es D45. Abierta:
+REL-anthropic-directory.
 
 - **D41 (2026-11-25): sin 0.5.1; skforecast 0.28.0 y skforecast-ai 0.6.0
   salen a la vez**, y la 0.6.0 pide los mínimos de skforecast 0.28 desde el
@@ -189,6 +188,14 @@ REL-anthropic-directory y si ci-proto corre por defecto en el servidor MCP
   fuera de esos flujos hay casos que fallan. Si el intervalo se alarga o
   aparecen usuarios afectados, la reserva es la 0.5.1 con `pandas<3`
   (sección 10).
+- **D44 (2026-12-09, Javier): ci-proto corre por defecto en el servidor
+  MCP.** skforecast registra su licencia (`ci-proto-licence`, propia de
+  Continuous Intelligence) sin restricción comercial, sin pesos de acceso
+  restringido y sin cuenta del proveedor, y `is_permissive` decide con esos
+  tres datos, como con el resto de los modelos: no hay una lista de
+  excepciones a mano. Si skforecast cambia lo que registra, el servidor lo
+  sigue y `test_is_permissive_classifies_every_adapter_of_skforecast`
+  falla hasta actualizar sus listas y la guía.
 
 ## 10. Aparcado y descartado
 
