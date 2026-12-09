@@ -335,6 +335,47 @@ def test_select_skills_foundation_keeps_hyperparameter_optimization():
     assert names == ["foundation-forecasting", "hyperparameter-optimization"]
 
 
+@pytest.mark.parametrize(
+    "question, expected",
+    [
+        (
+            "Why was this model chosen?",
+            ["choosing-a-forecaster", "foundation-forecasting"],
+        ),
+        (
+            "How do I backtest this model?",
+            [
+                "choosing-a-forecaster",
+                "foundation-forecasting",
+                "backtesting-configuration",
+            ],
+        ),
+    ],
+    ids=["no other topic", "backtesting"],
+)
+def test_select_skills_foundation_whole_with_a_foundation_plan(question, expected):
+    """
+    Test that the task types of a foundation plan on a single series,
+    budgeted as `ask()` budgets them, get foundation-forecasting whole (with
+    the parameters of the adapters, which are in its `references/`) next to
+    choosing-a-forecaster and the skill of the question. The skill grows
+    with every adapter skforecast adds: when it no longer fits under
+    `MAX_SKILL_TOKENS` it goes as its SKILL.md alone and this test fails.
+    """
+    budget = compute_skill_token_budget(
+        max_context_tokens = OLLAMA_MAX_CONTEXT_TOKENS,
+        context_tokens     = 1_500,
+    )
+
+    result = select_skills(
+        task_type    = ["single_series", "foundation"],
+        question     = question,
+        token_budget = budget,
+    )
+
+    assert result == expected
+
+
 def test_select_skills_skill_md_alone_when_the_whole_skill_does_not_fit():
     """
     Test that a skill that does not fit the budget whole is selected as its

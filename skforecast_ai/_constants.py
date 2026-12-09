@@ -53,8 +53,12 @@ RESERVED_RESPONSE_TOKENS = 2048
 # Ceiling on the skill content of a single request, whatever room the
 # window leaves: every token of skills is paid on every call, so this is a
 # decision of cost and focus, not of fit. A skill that does not fit whole
-# goes as its SKILL.md alone (`select_skills`).
-MAX_SKILL_TOKENS = 20_000
+# goes as its SKILL.md alone (`select_skills`). It has to hold
+# `foundation-forecasting` whole (about 18,000 tokens with the adapters of
+# skforecast 0.28) next to `choosing-a-forecaster` and one more skill of
+# the question: with the 20,000 it was until 0.5.0, a question about a
+# foundation model lost the parameters of the adapters.
+MAX_SKILL_TOKENS = 25_000
 
 # Ceiling for the static role prompt. It is paid on every call and is not
 # trimmable, so it must not grow into the budget reserved for skills.
