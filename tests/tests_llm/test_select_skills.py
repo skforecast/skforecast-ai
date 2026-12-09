@@ -1,6 +1,10 @@
 # Unit test select_skills skforecast_ai.llm.skills
 
+import logging
+import shutil
+
 import pytest
+from skforecast.foundation import list_adapters
 
 from skforecast_ai._constants import (
     FOUNDATION_MODEL_ID_PREFIXES,
@@ -8,6 +12,7 @@ from skforecast_ai._constants import (
     OLLAMA_MAX_CONTEXT_TOKENS,
     RESERVED_RESPONSE_TOKENS,
 )
+from skforecast_ai.llm import skills as skills_module
 from skforecast_ai.llm.skills import (
     compute_skill_token_budget,
     estimate_prompt_tokens,
@@ -17,6 +22,17 @@ from skforecast_ai.llm.skills import (
     _SKILL_TOKEN_ESTIMATES,
     _STATIC_PROMPT_TOKEN_ESTIMATE,
 )
+
+# The two forms `foundation-forecasting` is selected in when no adapter file
+# is added: its SKILL.md with the reference common to every adapter, and
+# with the file of Chronos-2 after it.
+FOUNDATION_COMMON = "foundation-forecasting/SKILL.md+adapters-common.md"
+FOUNDATION_CHRONOS = f"{FOUNDATION_COMMON}+adapter-chronos.md"
+
+
+def skill_names(skills):
+    """Names of the selected skills, whatever the form each one is sent in."""
+    return [skill.partition("/")[0] for skill in skills]
 
 
 # ---------------------------------------------------------------------------
@@ -30,7 +46,7 @@ from skforecast_ai.llm.skills import (
         ("multi_series", ["choosing-a-forecaster", "forecasting-multiple-series"]),
         ("multivariate", ["choosing-a-forecaster", "forecasting-multiple-series"]),
         ("statistical", ["statistical-models"]),
-        ("foundation", ["foundation-forecasting"]),
+        ("foundation", [FOUNDATION_COMMON]),
         ("baseline", ["baseline-forecasting"]),
         (None, ["choosing-a-forecaster"]),
         ([], ["choosing-a-forecaster"]),
@@ -94,7 +110,7 @@ def test_select_skills_keyword_augmentation(question, expected_skill):
     whole or, when it does not fit the cap, as its SKILL.md alone.
     """
     result = select_skills(task_type=None, question=question)
-    assert expected_skill in [s.removesuffix("/SKILL.md") for s in result]
+    assert expected_skill in skill_names(result)
 
 
 @pytest.mark.parametrize(
@@ -124,7 +140,7 @@ def test_select_skills_foundation_when_question_names_a_foundation_model(questio
     not a foundation one.
     """
     result = select_skills(task_type="single_series", question=question)
-    assert "foundation-forecasting" in result
+    assert "foundation-forecasting" in skill_names(result)
 
 
 @pytest.mark.parametrize(
@@ -141,7 +157,7 @@ def test_select_skills_foundation_when_question_quotes_a_model_id(model_id_prefi
         task_type = "single_series",
         question  = f"Can I use {model_id_prefix} instead of this model?",
     )
-    assert "foundation-forecasting" in result
+    assert "foundation-forecasting" in skill_names(result)
 
 
 @pytest.mark.parametrize(
@@ -313,7 +329,7 @@ def test_select_skills_foundation_overrides_multi_series():
         task_type="multi_series",
         question="How do I forecast multiple series with Chronos?",
     )
-    assert "foundation-forecasting" in result
+    assert "foundation-forecasting" in skill_names(result)
     assert "forecasting-multiple-series" not in result
 
 
@@ -326,7 +342,7 @@ def test_select_skills_foundation_overrides_single_series():
         task_type="single_series",
         question="Use TimesFM for my single series",
     )
-    assert "foundation-forecasting" in result
+    assert "foundation-forecasting" in skill_names(result)
     assert "forecasting-single-series" not in result
 
 
@@ -384,7 +400,7 @@ def test_select_skills_foundation_task_type_unchanged():
         task_type="foundation",
         question="How do I forecast multiple series?",
     )
-    assert "foundation-forecasting" in result
+    assert "foundation-forecasting" in skill_names(result)
     assert "forecasting-multiple-series" not in result
 
 
@@ -400,8 +416,9 @@ def test_select_skills_foundation_keeps_hyperparameter_optimization():
         task_type="foundation",
         question="How do I tune context_length with a bayesian search?",
     )
-    names = [s.removesuffix("/SKILL.md") for s in result]
-    assert names == ["foundation-forecasting", "hyperparameter-optimization"]
+    assert skill_names(result) == [
+        "foundation-forecasting", "hyperparameter-optimization"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -409,27 +426,26 @@ def test_select_skills_foundation_keeps_hyperparameter_optimization():
     [
         (
             "Why was this model chosen?",
-            ["choosing-a-forecaster", "foundation-forecasting"],
+            ["choosing-a-forecaster", FOUNDATION_CHRONOS],
         ),
         (
             "How do I backtest this model?",
             [
                 "choosing-a-forecaster",
-                "foundation-forecasting",
+                FOUNDATION_CHRONOS,
                 "backtesting-configuration",
             ],
         ),
     ],
     ids=["no other topic", "backtesting"],
 )
-def test_select_skills_foundation_whole_with_a_foundation_plan(question, expected):
+def test_select_skills_foundation_adapter_of_the_plan_model(question, expected):
     """
     Test that the task types of a foundation plan on a single series,
-    budgeted as `ask()` budgets them, get foundation-forecasting whole (with
-    the parameters of the adapters, which are in its `references/`) next to
-    choosing-a-forecaster and the skill of the question. The skill grows
-    with every adapter skforecast adds: when it no longer fits under
-    `MAX_SKILL_TOKENS` it goes as its SKILL.md alone and this test fails.
+    budgeted as `ask()` budgets them, get foundation-forecasting as its
+    SKILL.md, the reference common to every adapter and the file of the
+    adapter of the model of the plan (not those of the other adapters),
+    next to choosing-a-forecaster and the skill of the question.
     """
     budget = compute_skill_token_budget(
         max_context_tokens = OLLAMA_MAX_CONTEXT_TOKENS,
@@ -437,12 +453,439 @@ def test_select_skills_foundation_whole_with_a_foundation_plan(question, expecte
     )
 
     result = select_skills(
-        task_type    = ["single_series", "foundation"],
-        question     = question,
-        token_budget = budget,
+        task_type        = ["single_series", "foundation"],
+        question         = question,
+        token_budget     = budget,
+        foundation_model = "autogluon/chronos-2-small",
     )
 
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "model_id, reference",
+    [
+        ("amazon/chronos-2", "adapter-chronos.md"),
+        ("google/timesfm-2.5-200m-pytorch", "adapter-timesfm25.md"),
+        ("google/timesfm-3.0-pytorch", "adapter-timesfm3.md"),
+        ("ContinuousIntelligence/ci-proto", "adapter-ciproto.md"),
+        ("taharnbl/TS-ICL", "adapter-tsicl.md"),
+    ],
+    ids=lambda v: v,
+)
+def test_select_skills_foundation_adapter_file_follows_the_model_id(
+    model_id, reference
+):
+    """
+    Test that the adapter file is the one of the adapter class skforecast
+    resolves for the model ID of the plan: the name of the class without
+    `Adapter` and in lowercase.
+    """
+    result = select_skills(
+        task_type        = "foundation",
+        question         = "Why was this model chosen?",
+        foundation_model = model_id,
+    )
+
+    assert result == [f"{FOUNDATION_COMMON}+{reference}"]
+
+
+def test_select_skills_foundation_adapters_of_several_plan_models():
+    """
+    Test that a list of model IDs (the foundation candidates of a
+    comparison) adds the file of each adapter once, in the order of the
+    list.
+    """
+    result = select_skills(
+        task_type        = "foundation",
+        question         = "Which candidate is cheaper to run?",
+        foundation_model = [
+            "google/timesfm-3.0-pytorch",
+            "autogluon/chronos-2-small",
+            "amazon/chronos-2",
+        ],
+    )
+
+    assert result == [
+        f"{FOUNDATION_COMMON}+adapter-timesfm3.md+adapter-chronos.md"
+    ]
+
+
+@pytest.mark.parametrize(
+    "foundation_model",
+    [None, [], "LGBMRegressor", "not-a-model/of-skforecast"],
+    ids=lambda v: repr(v),
+)
+def test_select_skills_foundation_common_alone_when_no_model_identified(
+    foundation_model,
+):
+    """
+    Test that foundation-forecasting goes as its SKILL.md, which holds the
+    table to choose a model, and the reference common to every adapter when
+    neither the plan nor the question identifies a model: no model ID, or
+    one that no adapter of skforecast serves, which is ignored.
+    """
+    result = select_skills(
+        task_type        = ["single_series", "foundation"],
+        question         = "Is zero-shot forecasting good for a short series?",
+        foundation_model = foundation_model,
+    )
+
+    assert result == ["choosing-a-forecaster", FOUNDATION_COMMON]
+
+
+def test_select_skills_foundation_model_does_not_select_the_skill():
+    """
+    Test that `foundation_model` only says which adapter files go with
+    foundation-forecasting: it does not select the skill when neither the
+    task types nor the question do.
+    """
+    result = select_skills(
+        task_type        = "single_series",
+        question         = "Which lags should I use?",
+        foundation_model = "autogluon/chronos-2-small",
+    )
+
+    assert result == [
+        "choosing-a-forecaster",
+        "autocorrelation-and-lag-selection",
+        "forecasting-single-series",
+    ]
+
+
+@pytest.mark.parametrize(
+    "question, references",
+    [
+        ("Can Chronos-2 use my exogenous variables?", ["adapter-chronos.md"]),
+        ("Is chronos2 free for commercial use?", ["adapter-chronos.md"]),
+        ("What does Moirai need to run?", ["adapter-moirai.md"]),
+        ("Does TabICL read past covariates?", ["adapter-tabicl.md"]),
+        ("How does TabPFN-TS handle missing values?", ["adapter-tabpfn.md"]),
+        ("Is TiRex better than this model?", ["adapter-tirex2.md"]),
+        ("Can I use T0 with my exogenous variables?", ["adapter-t0.md"]),
+        ("Would Nori work on a short series?", ["adapter-nori.md"]),
+        ("Which quantiles does TS-ICL give?", ["adapter-tsicl.md"]),
+        ("Which quantiles does TSICL give?", ["adapter-tsicl.md"]),
+        ("Can a company use Timestral-28M?", ["adapter-timestral.md"]),
+        ("How do I download TimeH2O?", ["adapter-timeh2o.md"]),
+        ("Is ChakraTS free for commercial use?", ["adapter-chakrats.md"]),
+        ("What context length does ci-proto read?", ["adapter-ciproto.md"]),
+        ("What context length does CIproto read?", ["adapter-ciproto.md"]),
+        # The name of a family without the version that tells its adapters
+        # apart gives the files of both.
+        (
+            "What is the license of TimesFM?",
+            ["adapter-timesfm25.md", "adapter-timesfm3.md"],
+        ),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+def test_select_skills_foundation_adapter_when_question_names_a_model(
+    question, references
+):
+    """
+    Test that a question naming a foundation model, with no plan, gets
+    foundation-forecasting with the file of the adapter of that model, as
+    people write the name: with or without its version, and with or without
+    the separator inside it.
+    """
+    result = select_skills(task_type="single_series", question=question)
+
+    assert result == [
+        "choosing-a-forecaster",
+        "+".join([FOUNDATION_COMMON, *references]),
+    ]
+
+
+def test_select_skills_foundation_adapters_when_question_names_two_models():
+    """
+    Test that a question naming two models gets the files of both, in the
+    order the question names them, and both of TimesFM, whose two adapters
+    share the name.
+    """
+    result = select_skills(task_type=None, question="Chronos frente a TimesFM")
+
+    assert result == [
+        "choosing-a-forecaster",
+        f"{FOUNDATION_CHRONOS}+adapter-timesfm25.md+adapter-timesfm3.md",
+    ]
+
+
+def test_select_skills_foundation_adapters_of_the_plan_before_the_question():
+    """
+    Test that the adapter of the plan goes before the ones the question
+    names, and is not repeated when the question names it too.
+    """
+    result = select_skills(
+        task_type        = "foundation",
+        question         = "Would Moirai or Chronos-2 handle my covariates?",
+        foundation_model = "autogluon/chronos-2-small",
+    )
+
+    assert result == [f"{FOUNDATION_CHRONOS}+adapter-moirai.md"]
+
+
+def test_select_skills_foundation_gives_up_adapters_then_common_to_fit():
+    """
+    Test that foundation-forecasting gives up the files of its adapters
+    from the last one, then the common reference, as the budget shrinks,
+    down to its SKILL.md alone, and is dropped when that does not fit.
+    """
+    question = "Would Moirai be better than this model?"
+    with_both = f"{FOUNDATION_CHRONOS}+adapter-moirai.md"
+    skill_md = "foundation-forecasting/SKILL.md"
+    tokens = {
+        form: len(load_skill(form)) // 4
+        for form in [with_both, FOUNDATION_CHRONOS, FOUNDATION_COMMON, skill_md]
+    }
+
+    results = {
+        budget: select_skills(
+            task_type        = "foundation",
+            question         = question,
+            token_budget     = budget,
+            foundation_model = "autogluon/chronos-2-small",
+        )
+        for budget in [
+            tokens[with_both],
+            tokens[with_both] - 1,
+            tokens[FOUNDATION_CHRONOS] - 1,
+            tokens[FOUNDATION_COMMON] - 1,
+            tokens[skill_md] - 1,
+        ]
+    }
+
+    assert tokens[skill_md] < tokens[FOUNDATION_COMMON] < tokens[FOUNDATION_CHRONOS]
+    assert list(results.values()) == [
+        [with_both],
+        [FOUNDATION_CHRONOS],
+        [FOUNDATION_COMMON],
+        [skill_md],
+        [],
+    ]
+
+
+def test_select_skills_foundation_is_never_whole_with_room_for_it():
+    """
+    Test that foundation-forecasting is not sent with the files of every
+    adapter when the budget has room for them: the ceiling is one of cost,
+    and a question is about the adapters it names.
+    """
+    assert _SKILL_TOKEN_ESTIMATES["foundation-forecasting"] < MAX_SKILL_TOKENS
+
+    result = select_skills(task_type="foundation", question="general question")
+
+    assert result == [FOUNDATION_COMMON]
+    assert (
+        estimate_prompt_tokens(result) - _STATIC_PROMPT_TOKEN_ESTIMATE
+        < _SKILL_TOKEN_ESTIMATES["foundation-forecasting"] // 2
+    )
+
+
+# ---------------------------------------------------------------------------
+# select_skills: bundled skill that does not follow the adapter file naming
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def skills_dir_copy(tmp_path, monkeypatch):
+    """
+    Copy of the bundled foundation-forecasting and choosing-a-forecaster
+    skills that `select_skills` and `load_skill` read instead of the
+    package ones, so a test can remove or rename a reference file. The
+    caches of what was read are cleared before and after.
+    """
+    for name in ["foundation-forecasting", "choosing-a-forecaster"]:
+        shutil.copytree(skills_module._SKILLS_DIR / name, tmp_path / name)
+    monkeypatch.setattr(skills_module, "_SKILLS_DIR", tmp_path)
+    load_skill.cache_clear()
+    skills_module._skill_md_tokens.cache_clear()
+    yield tmp_path
+    load_skill.cache_clear()
+    skills_module._skill_md_tokens.cache_clear()
+
+
+def test_select_skills_foundation_whole_when_the_adapter_file_is_missing(
+    skills_dir_copy, caplog
+):
+    """
+    Test that a missing adapter file (renamed in skforecast after this
+    code) does not fail the selection: foundation-forecasting goes whole,
+    with every reference, and a warning names the file.
+    """
+    references = skills_dir_copy / "foundation-forecasting" / "references"
+    (references / "adapter-chronos.md").rename(references / "adapter-chronos2.md")
+
+    with caplog.at_level(logging.WARNING, logger="skforecast_ai.llm.skills"):
+        result = select_skills(
+            task_type        = "foundation",
+            question         = "Why was this model chosen?",
+            foundation_model = "autogluon/chronos-2-small",
+        )
+
+    assert result == ["foundation-forecasting"]
+    assert "## Reference: adapter-chronos2.md" in load_skill(result[0])
+    assert [record.getMessage() for record in caplog.records] == [
+        "Skill 'foundation-forecasting': reference file(s) "
+        "['adapter-chronos.md'] not found, so the files of the models of the "
+        "question cannot be told apart. Sending every reference of the skill "
+        "instead."
+    ]
+
+
+def test_select_skills_foundation_whole_when_the_skill_is_an_older_sync(
+    skills_dir_copy, caplog
+):
+    """
+    Test that a skill synced before skforecast split the references by
+    adapter (a single file, no `adapters-common.md`) goes whole with a
+    warning, with or without a model identified.
+    """
+    references = skills_dir_copy / "foundation-forecasting" / "references"
+    parameters = "".join(
+        file.read_text(encoding="utf-8") for file in sorted(references.iterdir())
+    )
+    shutil.rmtree(references)
+    references.mkdir()
+    (references / "adapter-parameters.md").write_text(parameters, encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING, logger="skforecast_ai.llm.skills"):
+        result = select_skills(task_type="foundation", question="general question")
+
+    assert result == ["foundation-forecasting"]
+    assert load_skill(result[0]).endswith(parameters)
+    assert len(caplog.records) == 1
+    assert "['adapters-common.md'] not found" in caplog.records[0].getMessage()
+
+
+def test_select_skills_foundation_missing_adapter_file_within_a_small_budget(
+    skills_dir_copy, caplog
+):
+    """
+    Test that, with a missing adapter file and a budget that does not hold
+    the whole skill, foundation-forecasting falls back to its SKILL.md with
+    the common reference, which is there, instead of being dropped.
+    """
+    references = skills_dir_copy / "foundation-forecasting" / "references"
+    (references / "adapter-chronos.md").unlink()
+
+    with caplog.at_level(logging.WARNING, logger="skforecast_ai.llm.skills"):
+        result = select_skills(
+            task_type        = ["single_series", "foundation"],
+            question         = "Why was this model chosen?",
+            token_budget     = 12_000,
+            foundation_model = "autogluon/chronos-2-small",
+        )
+
+    assert result == ["choosing-a-forecaster", FOUNDATION_COMMON]
+    assert len(caplog.records) == 1
+
+
+# ---------------------------------------------------------------------------
+# select_skills: the adapters of skforecast and the bundled skill
+# ---------------------------------------------------------------------------
+
+# How a person names each adapter in a question. Every adapter skforecast
+# registers must be here: the test below fails until a new one is.
+ADAPTER_QUESTIONS = {
+    "ChronosAdapter": "Is Chronos a good choice?",
+    "TimesFM25Adapter": "Is TimesFM 2.5 a good choice?",
+    "TimesFM3Adapter": "Is TimesFM 3.0 a good choice?",
+    "TiRex2Adapter": "Is TiRex a good choice?",
+    "MoiraiAdapter": "Is Moirai a good choice?",
+    "TabICLAdapter": "Is TabICL a good choice?",
+    "TabPFNAdapter": "Is TabPFN-TS a good choice?",
+    "T0Adapter": "Is T0 a good choice?",
+    "NoriAdapter": "Is Nori a good choice?",
+    "TSICLAdapter": "Is TS-ICL a good choice?",
+    "TimestralAdapter": "Is Timestral a good choice?",
+    "TimeH2OAdapter": "Is TimeH2O a good choice?",
+    "ChakraTSAdapter": "Is ChakraTS a good choice?",
+    "CIprotoAdapter": "Is ci-proto a good choice?",
+}
+
+
+def test_select_skills_every_adapter_of_skforecast_has_its_reference_file():
+    """
+    Test that every adapter skforecast registers has its reference file in
+    the bundled foundation-forecasting skill, named after the adapter class
+    as `select_skills` expects, with the model ID prefixes of the adapter
+    in its first 10 lines, and that the common reference is there. It fails
+    when skforecast adds an adapter and the skills are not synced, or
+    renames the files.
+    """
+    references = (
+        skills_module._SKILLS_DIR / "foundation-forecasting" / "references"
+    )
+    adapters = list_adapters()
+
+    assert (references / "adapters-common.md").is_file()
+    for info in adapters:
+        file = references / f"adapter-{info.adapter.removesuffix('Adapter').lower()}.md"
+        assert file.is_file(), f"No reference file for {info.adapter}: {file.name}"
+        head = "\n".join(file.read_text(encoding="utf-8").splitlines()[:10])
+        for prefix in info.model_id_prefixes:
+            assert prefix in head, f"{file.name} does not name {prefix}"
+    # No file of an adapter that skforecast does not register: a question
+    # could never get it.
+    assert sorted(file.name for file in references.glob("adapter-*.md")) == sorted(
+        f"adapter-{info.adapter.removesuffix('Adapter').lower()}.md"
+        for info in adapters
+    )
+
+
+def test_select_skills_every_adapter_of_skforecast_is_recognized_in_a_question():
+    """
+    Test that every adapter skforecast registers is recognized in a question
+    that names its model as a person writes it (`ADAPTER_QUESTIONS`, which
+    must list every adapter), in one that quotes each of its model ID
+    prefixes, and as the model of a plan, and that each one gets the file
+    of that adapter. It fails when skforecast adds an adapter whose name
+    the questions do not recognize.
+    """
+    adapters = list_adapters()
+    assert sorted(ADAPTER_QUESTIONS) == sorted(info.adapter for info in adapters)
+
+    for info in adapters:
+        reference = f"adapter-{info.adapter.removesuffix('Adapter').lower()}.md"
+        questions = [
+            ADAPTER_QUESTIONS[info.adapter],
+            f"Is {info.default_model_id} a good choice?",
+            *[f"Can I use {prefix} instead?" for prefix in info.model_id_prefixes],
+        ]
+        for question in questions:
+            result = select_skills(task_type="foundation", question=question)
+            assert len(result) == 1
+            assert reference in result[0].split("+"), (
+                f"{info.adapter} not recognized in {question!r}: {result}"
+            )
+        of_plan = select_skills(
+            task_type        = "foundation",
+            question         = "general question",
+            foundation_model = info.default_model_id,
+        )
+        assert of_plan == [f"{FOUNDATION_COMMON}+{reference}"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Is this a prototype of the final model?",
+        "Why does the h2o dataset have a trend?",
+        "Is the minority class of the series a problem?",
+        "What is a chronological split?",
+    ],
+    ids=["prototype", "h2o dataset", "minority", "chronological"],
+)
+def test_select_skills_foundation_no_adapter_on_words_close_to_a_model_name(
+    question,
+):
+    """
+    Test that words close to the name of a foundation model do not add the
+    file of an adapter to foundation-forecasting.
+    """
+    result = select_skills(task_type="foundation", question=question)
+
+    assert result == [FOUNDATION_COMMON]
 
 
 def test_select_skills_skill_md_alone_when_the_whole_skill_does_not_fit():
@@ -451,7 +894,7 @@ def test_select_skills_skill_md_alone_when_the_whole_skill_does_not_fit():
     SKILL.md alone when that fits, and is dropped when neither fits.
     """
     question = "How do I tune context_length with a bayesian search?"
-    foundation = _SKILL_TOKEN_ESTIMATES["foundation-forecasting"]
+    foundation = len(load_skill(FOUNDATION_COMMON)) // 4
     skill_md = len(
         load_skill("hyperparameter-optimization/SKILL.md")
     ) // 4
@@ -462,7 +905,7 @@ def test_select_skills_skill_md_alone_when_the_whole_skill_does_not_fit():
         token_budget = foundation + skill_md,
     )
     assert result == [
-        "foundation-forecasting",
+        FOUNDATION_COMMON,
         "hyperparameter-optimization/SKILL.md",
     ]
 
@@ -471,7 +914,7 @@ def test_select_skills_skill_md_alone_when_the_whole_skill_does_not_fit():
         question     = question,
         token_budget = foundation + skill_md - 1,
     )
-    assert result == ["foundation-forecasting"]
+    assert result == [FOUNDATION_COMMON]
 
 
 def test_select_skills_first_skill_that_does_not_fit_ends_the_selection():
@@ -552,6 +995,32 @@ def test_estimate_prompt_tokens_skill_md_alone():
 
     assert result == _STATIC_PROMPT_TOKEN_ESTIMATE + len(skill_md) // 4
     assert len(skill_md) // 4 < _SKILL_TOKEN_ESTIMATES["hyperparameter-optimization"]
+
+
+def test_estimate_prompt_tokens_skill_md_with_references():
+    """
+    Test that a skill named with reference files after its SKILL.md is
+    estimated from the files `load_skill` loads for it, not from the table
+    of whole skills, so a sync cannot leave the figure out of date.
+    """
+    references_dir = (
+        skills_module._SKILLS_DIR / "foundation-forecasting" / "references"
+    )
+    skill_md = len(load_skill("foundation-forecasting/SKILL.md"))
+    common = len((references_dir / "adapters-common.md").read_text(encoding="utf-8"))
+    chronos = len((references_dir / "adapter-chronos.md").read_text(encoding="utf-8"))
+    separators = len(
+        "\n\n---\n\n## Reference: adapters-common.md\n\n"
+        "\n\n---\n\n## Reference: adapter-chronos.md\n\n"
+    )
+
+    result = estimate_prompt_tokens([FOUNDATION_CHRONOS])
+
+    assert result == (
+        _STATIC_PROMPT_TOKEN_ESTIMATE
+        + (skill_md + common + chronos + separators) // 4
+    )
+    assert result < estimate_prompt_tokens(["foundation-forecasting"])
 
 
 def test_estimate_prompt_tokens_unknown_skill_uses_default():
@@ -785,6 +1254,43 @@ def test_select_skills_logs_debug(caplog):
 
     assert any("select_skills" in record.message for record in caplog.records)
     assert any("choosing-a-forecaster" in record.message for record in caplog.records)
+
+
+def test_select_skills_no_trimmed_log_for_the_foundation_adapter_form(caplog):
+    """
+    Test that foundation-forecasting sent with the files of the adapters of
+    the question is not logged as trimmed: it is the form the selection
+    asks for, not one the budget imposed.
+    """
+    with caplog.at_level(logging.INFO, logger="skforecast_ai.llm.skills"):
+        select_skills(
+            task_type        = "foundation",
+            question         = "How do I backtest this model?",
+            foundation_model = "autogluon/chronos-2-small",
+        )
+
+    assert not any("trimmed" in record.message.lower() for record in caplog.records)
+
+
+def test_select_skills_logs_info_when_foundation_gives_up_references(caplog):
+    """
+    Test that select_skills emits an INFO log when the budget makes
+    foundation-forecasting give up a reference file, with the form it is
+    sent in.
+    """
+    with caplog.at_level(logging.INFO, logger="skforecast_ai.llm.skills"):
+        result = select_skills(
+            task_type        = "foundation",
+            question         = "Why was this model chosen?",
+            token_budget     = 6_000,
+            foundation_model = "autogluon/chronos-2-small",
+        )
+
+    assert result == ["foundation-forecasting/SKILL.md"]
+    assert [record.getMessage() for record in caplog.records] == [
+        "Skills trimmed to budget (6000 tokens): kept "
+        "['foundation-forecasting/SKILL.md'], dropped []"
+    ]
 
 
 def test_select_skills_logs_info_when_trimmed(caplog):

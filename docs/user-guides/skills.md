@@ -16,7 +16,7 @@ The skills are the ones skforecast publishes in its own repository, copied verba
 Each skill follows the open [Agent Skills](https://agentskills.io/specification) standard: a directory named after the skill with a `SKILL.md` file whose YAML front matter declares `name` and `description`, a Markdown body with the instructions, and an optional `references/` folder with longer material (API signatures, worked examples). Because the format is standard, any agent that supports it (GitHub Copilot, Claude Code and others) can load the same skills directly from the skforecast repository.
 
 !!! note "How `ask()` departs from the standard"
-    In the Agent Skills model the agent reads every `description` and decides on its own which skill to activate, loading the body only when needed. `ask()` does not leave that choice to the model: the skills are selected deterministically from the context and the question (see below), and each selected skill is sent whole, `SKILL.md` and `references/` included, or as its `SKILL.md` alone when the whole skill does not fit the token budget. The trade-off is reproducibility: the documentation the model saw is a function of the inputs and is recorded in `answer.skills`.
+    In the Agent Skills model the agent reads every `description` and decides on its own which skill to activate, loading the body only when needed. `ask()` does not leave that choice to the model: the skills are selected deterministically from the context and the question (see below), and each selected skill is sent whole, `SKILL.md` and `references/` included, or as its `SKILL.md` alone when the whole skill does not fit the token budget. The skill of the foundation models is sent with the references of the models the question is about (see below). The trade-off is reproducibility: the documentation the model saw is a function of the inputs and is recorded in `answer.skills`.
 
 ---
 
@@ -54,7 +54,7 @@ print(ALL_SKILLS)
 
 ## Automatic selection
 
-When `skills` is not passed, `ask()` selects them in three steps.
+When `skills` is not passed, `ask()` selects them in four steps.
 
 **1. Base skills from the context.** If `context` carries a profile (a `ForecastingProfile` or any result), its `task_type` picks the foundational skills. When the context also carries a plan whose forecaster has another task type (a `ForecasterStats` or `ForecasterEquivalentDate` chosen over the recommendation), the skills of that task type are added, and a `ComparisonResult` with a baseline row adds `baseline-forecasting`. Without a context, the general `choosing-a-forecaster` skill is used alone.
 
@@ -88,7 +88,9 @@ When `skills` is not passed, `ask()` selects them in three steps.
 
 **3. Conflict resolution and budget.** Some skills suppress others whose guidance would be misleading next to them: `foundation-forecasting` removes the lag, feature and interval skills (a foundation model needs none of them), `deep-learning-forecasting` removes the single and multi-series workflow skills, `statistical-models` removes them together with feature engineering and selection, and `forecasting-multiple-series` removes `baseline-forecasting` (`ForecasterEquivalentDate` fits a single series, and `compare()` adds no baseline with several). The remaining skills are sorted by the `ALL_SKILLS` priority and trimmed to a token budget, the same for every provider: the room a 32,768 token window (the `num_ctx` of Ollama, and the smallest window of the hosted models) leaves next to what the request sends, that is the role prompt, the rendered context, the API reference when `include_reference=True` and the room reserved for the answer, and at most 25,000 tokens, a ceiling of cost rather than of fit. A skill that does not fit whole is sent as its `SKILL.md` alone, without `references/`, when that fits, and is recorded with that suffix in `answer.skills` (`'hyperparameter-optimization/SKILL.md'`); the first skill that fits in neither form ends the selection, so trimming drops the last (least foundational) skills first.
 
-The final list is stored in the result:
+**4. The references of the foundation models.** `foundation-forecasting` is the one skill that is not sent whole. Its `references/` hold one file per foundation model (`adapter-chronos.md`, `adapter-timesfm25.md`...) and one that applies to all of them (`adapters-common.md`), and a question is about one or two models, not about the 14. The selection sends its `SKILL.md`, which has the table to choose a model, the common file and the files of the models the request is about: the model of the plan (and of the foundation candidates of a comparison), then the ones the question names. `answer.skills` lists the files after the name of the skill, joined by `+`: `'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md'`. With no model identified, the skill goes as its `SKILL.md` and the common file. It takes about 8,400 to 9,500 tokens with one model, against 17,850 whole; when the budget is short it gives up the files of the models from the last one, then the common file.
+
+The final list is stored in the result. The name of each skill is the part before the first `/`, whatever the form it was sent in:
 
 ```python
 answer = assistant.ask(
@@ -116,7 +118,7 @@ answer = assistant.ask(
 )
 ```
 
-Append `/SKILL.md` to a name (`'complete-api-reference/SKILL.md'`) to send that skill without its `references/`. A name that is not in `ALL_SKILLS` is skipped with a warning in the log; it does not raise. Pass `include_reference=True` to append the full skforecast API reference to the prompt on top of the skills. It is large, so use it for questions about exact signatures and defaults.
+A name sends the whole skill: `'foundation-forecasting'` goes with the references of every model. Append `/SKILL.md` to a name (`'complete-api-reference/SKILL.md'`) to send that skill without its `references/`, and name reference files after it, joined by `+`, to send those alone (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-moirai.md'`); if one of them is not in the skill, every reference is sent and the log says so. A name that is not in `ALL_SKILLS` is skipped with a warning in the log; it does not raise. Pass `include_reference=True` to append the full skforecast API reference to the prompt on top of the skills. It is large, so use it for questions about exact signatures and defaults.
 
 The CLI exposes the same option as a comma-separated list:
 

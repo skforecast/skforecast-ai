@@ -4608,7 +4608,9 @@ class ForecastingAssistant:
             If None, skills are selected automatically based on the
             task type and question content. See `skforecast_ai.ALL_SKILLS`
             for valid names; append `'/SKILL.md'` to a name to send it
-            without its references.
+            without its references. A name sends the whole skill: only the
+            automatic selection sends `'foundation-forecasting'` with the
+            reference files of the models of the question alone.
         include_reference : bool, default False
             Whether to include the skforecast API reference in the
             prompt.
@@ -4767,6 +4769,20 @@ class ForecastingAssistant:
                 and "baseline" not in task_types
             ):
                 task_types.append("baseline")
+            # The foundation models the context is about say which adapter
+            # references of `foundation-forecasting` are sent: the model of
+            # the plan, and those of the candidates of a comparison, where
+            # a foundation model that did not win is not in the plan.
+            plans = [plan] if plan is not None else []
+            if isinstance(context, ComparisonResult):
+                plans += [c.plan for c in context.candidates.values()]
+            foundation_models: list[str] = []
+            for candidate_plan in plans:
+                if (
+                    candidate_plan.task_type == "foundation"
+                    and candidate_plan.estimator not in foundation_models
+                ):
+                    foundation_models.append(candidate_plan.estimator)
             # Budget the skills against what the request actually sends: the
             # context block, and the API reference only when it goes. The
             # window is the smallest one `ask()` supports, the `num_ctx` of
@@ -4778,9 +4794,10 @@ class ForecastingAssistant:
                 include_reference  = include_reference,
             )
             resolved_skills = select_skills(
-                task_type    = task_types,
-                question     = prompt,
-                token_budget = token_budget,
+                task_type        = task_types,
+                question         = prompt,
+                token_budget     = token_budget,
+                foundation_model = foundation_models,
             )
 
         # --- LLM call ---
