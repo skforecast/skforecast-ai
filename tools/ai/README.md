@@ -23,4 +23,5 @@ mode.
 |:-----|:--------|
 | `update_golden_contexts.py` | Regenerates the golden LLM contexts in `tests/tests_llm/golden/`. Run it only after an intentional change, and review the diff. |
 | `check_ask_context.py` | Sends what `ForecastingAssistant.ask()` builds to a real model and writes a Markdown report. `--dry-run` prints the contexts without calling the LLM. |
+| `measure_skill_selection.py` | Counts, for each ceiling of skill tokens (`--ceilings`, by default 20,000 and 25,000), how many selections of a fixed matrix of questions and task types lose a skill or part of one against the selection without a ceiling, budgeted as `ask()` does. It is the measure to repeat before changing `MAX_SKILL_TOKENS` or after a sync that grows the skills; `--details` lists the selections. Nothing is written and no LLM is called. |
 | [`ask_context_reports/`](ask_context_reports/) | One reviewed `check_ask_context.py` report per release and dataset. See its README. |

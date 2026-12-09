@@ -10,10 +10,12 @@ import logging
 import re
 from functools import lru_cache
 from pathlib import Path
+from skforecast.foundation import list_adapters
 from .._constants import (
     MAX_SKILL_TOKENS,
     RESERVED_RESPONSE_TOKENS,
 )
+from .._foundation import resolve_foundation_model
 from .prompts import _DOCUMENTATION_PREAMBLE, _STATIC_ROLE_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -149,6 +151,29 @@ _REFERENCE_TOKEN_ESTIMATE = 13000  # llms-base.txt measured size
 # syncs of skforecast 0.27.0 grew the skills.
 SKILL_MD_ONLY_SUFFIX = "/SKILL.md"
 
+# The suffix can go on to name the reference files that are loaded after the
+# SKILL.md, in that order
+# (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md'`).
+# The name is the list of files sent, so the logs and `AskResult.skills` say
+# what the model read without a table at hand.
+SKILL_REFERENCE_SEPARATOR = "+"
+
+# `foundation-forecasting` is the only skill whose references follow a naming
+# contract (skforecast, `tools/ai/README.md`, "Foundation adapter
+# references"): one `adapter-<name>.md` per adapter, `<name>` being the name
+# of the adapter class without `Adapter` and in lowercase, self-sufficient
+# next to `adapters-common.md`. So a question gets the files of the adapters
+# it is about instead of those of every adapter, which is what took the skill
+# over the ceiling with the 14 of skforecast 0.28. The other skills have no
+# such contract: they go whole or as their SKILL.md alone.
+_FOUNDATION_SKILL = "foundation-forecasting"
+_FOUNDATION_COMMON_REFERENCE = "adapters-common.md"
+
+# What can follow the name of a model in a question: its version
+# (`Chronos-2`, `TimesFM 2.5`, `timesfm-3.0`), which the names derived from
+# the model ID prefixes leave out.
+_MODEL_VERSION_PATTERN = r"(?:[\s._-]?v?\d+(?:\.\d+)*)?"
+
 # Derived from the prompt rather than hardcoded. A hardcoded figure has to
 # be re-measured by hand after every prompt edit, and silently understates
 # the budget until someone does. `MAX_STATIC_PROMPT_TOKENS` is the ceiling
@@ -184,7 +209,11 @@ def skforecast_docs_version() -> str:
     return match.group(1) if match else "(bundled version)"
 
 
-@lru_cache(maxsize=None)
+# Bounded: the names with reference files depend on the question (which
+# models it names, and in which order), so their number has no ceiling in
+# a process that lives long. The 17 skills, whole and as their SKILL.md,
+# take 34 entries.
+@lru_cache(maxsize=128)
 def load_skill(skill_name: str) -> str:
     """
     Load a skill's SKILL.md content and its references.
@@ -194,17 +223,28 @@ def load_skill(skill_name: str) -> str:
     skill_name : str
         Name of the skill directory under `skforecast_ai/skills/`. With the
         suffix `'/SKILL.md'` (`'hyperparameter-optimization/SKILL.md'`),
-        only its SKILL.md is loaded, without the references.
+        only its SKILL.md is loaded, without the references. With reference
+        files named after that suffix and joined by `'+'`
+        (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md'`),
+        the SKILL.md is followed by those files of `references/`, in that
+        order.
 
     Returns
     -------
     content : str
         Full text of the SKILL.md file concatenated with any reference
-        files found in the skill's `references/` subdirectory.
+        files found in the skill's `references/` subdirectory, or with the
+        ones `skill_name` names.
+
+    Notes
+    -----
+    When a reference file named in `skill_name` is not in the skill (a
+    file renamed upstream, or assets older than this code), every reference
+    of the skill is loaded instead and a warning is logged: a skill with
+    more than the question needs is better than one without the file it
+    was selected for.
     """
-    skill_md_only = skill_name.endswith(SKILL_MD_ONLY_SUFFIX)
-    if skill_md_only:
-        skill_name = skill_name.removesuffix(SKILL_MD_ONLY_SUFFIX)
+    skill_name, references = _split_skill_name(skill_name)
     skill_dir = _SKILLS_DIR / skill_name
 
     if not skill_dir.exists():
@@ -221,17 +261,67 @@ def load_skill(skill_name: str) -> str:
         )
 
     content = skill_file.read_text(encoding="utf-8")
-    if skill_md_only:
+    if references == []:
         return content
 
     references_dir = skill_dir / "references"
-    if references_dir.exists() and references_dir.is_dir():
-        for ref_file in sorted(references_dir.iterdir()):
-            if ref_file.is_file():
-                ref_content = ref_file.read_text(encoding="utf-8")
-                content += f"\n\n---\n\n## Reference: {ref_file.name}\n\n{ref_content}"
+    if references is not None:
+        missing = _missing_references(skill_name, references)
+        if missing:
+            logger.warning(
+                "Skill '%s': reference file(s) %s not found in %s. Loading "
+                "every reference of the skill instead.",
+                skill_name,
+                missing,
+                references_dir,
+            )
+            references = None
+    if references is not None:
+        ref_files = [references_dir / reference for reference in references]
+    elif references_dir.is_dir():
+        ref_files = sorted(f for f in references_dir.iterdir() if f.is_file())
+    else:
+        ref_files = []
+
+    for ref_file in ref_files:
+        ref_content = ref_file.read_text(encoding="utf-8")
+        content += f"\n\n---\n\n## Reference: {ref_file.name}\n\n{ref_content}"
 
     return content
+
+
+def _split_skill_name(skill_name: str) -> tuple[str, list[str] | None]:
+    """
+    Split a skill name as `load_skill` takes it into the name of the skill
+    and the reference files it asks for: None for all of them (a bare
+    name), an empty list for none (`'<name>/SKILL.md'`), else the files
+    named after the SKILL.md.
+    """
+    name, suffix, references = skill_name.partition(SKILL_MD_ONLY_SUFFIX)
+    if not suffix:
+        return skill_name, None
+    if not references:
+        return name, []
+    # Anything else after the suffix is not a list of references: the whole
+    # string is taken as a skill name, which `load_skill` does not find.
+    if not references.startswith(SKILL_REFERENCE_SEPARATOR):
+        return skill_name, None
+    return name, references[1:].split(SKILL_REFERENCE_SEPARATOR)
+
+
+def _missing_references(skill_name: str, references: list[str]) -> list[str]:
+    """
+    Return the names in `references` that are not files of the
+    `references/` directory of the skill. A name with a directory in it is
+    never one, so a skill name cannot reach a file outside the skill.
+    """
+    references_dir = _SKILLS_DIR / skill_name / "references"
+    return [
+        reference
+        for reference in references
+        if Path(reference).name != reference
+        or not (references_dir / reference).is_file()
+    ]
 
 
 @lru_cache(maxsize=1)
@@ -258,6 +348,7 @@ def select_skills(
     task_type: str | list[str] | None,
     question: str,
     token_budget: int | None = None,
+    foundation_model: str | list[str] | None = None,
 ) -> list[str]:
     """
     Select relevant skills based on task_type and question keywords.
@@ -272,6 +363,13 @@ def select_skills(
 
     The result is ordered by `ALL_SKILLS`, so a trimmed selection keeps
     the most foundational skills.
+
+    `foundation-forecasting` has one reference file per foundation model
+    (adapter) and one common to all of them. When it is selected, it goes
+    as its SKILL.md, the common file and the files of the models the
+    request is about: those of `foundation_model` and those `question`
+    names. With none of them it goes as its SKILL.md and the common file:
+    the table to choose a model is in the SKILL.md.
 
     Parameters
     ----------
@@ -289,14 +387,26 @@ def select_skills(
         `compute_skill_token_budget`). It is never above `MAX_SKILL_TOKENS`,
         which alone applies if None. Skills are included in order until it
         is exhausted; a skill that does not fit whole is included as its
-        SKILL.md alone when that fits.
+        SKILL.md alone when that fits. `foundation-forecasting` gives up
+        the files of its models first, from the last one, then the common
+        file.
+    foundation_model : str, list of str, None, default None
+        Hugging Face model ID of the foundation model of the plan the
+        question is about (`ForecastPlan.estimator` of a plan whose
+        `task_type` is `'foundation'`), or a list of them. Each one adds the
+        reference file of its adapter to `foundation-forecasting`, before
+        those of the models the question names. It does not select the
+        skill by itself, and an ID that no adapter of skforecast serves is
+        ignored.
 
     Returns
     -------
     skills : list of str
-        Ordered list of skill names to load. A skill sent without its
-        references carries the suffix `'/SKILL.md'`
-        (`'hyperparameter-optimization/SKILL.md'`).
+        Ordered list of skill names to load, as `load_skill` takes them. A
+        skill sent without its references carries the suffix `'/SKILL.md'`
+        (`'hyperparameter-optimization/SKILL.md'`), and one sent with some
+        of them names them after it
+        (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md'`).
     """
     task_types = task_type if isinstance(task_type, list) else [task_type]
     base: list[str] = []
@@ -327,10 +437,18 @@ def select_skills(
         if token_budget is None
         else min(token_budget, MAX_SKILL_TOKENS)
     )
+    forms: dict[str, list[str]] = {}
+    if _FOUNDATION_SKILL in selected:
+        forms[_FOUNDATION_SKILL] = _foundation_skill_forms(
+            foundation_model = foundation_model,
+            question         = question,
+        )
+
     before_trim = list(selected)
-    selected = _trim_to_budget(selected, budget)
-    if selected != before_trim:
-        kept = {s.removesuffix(SKILL_MD_ONLY_SUFFIX) for s in selected}
+    preferred = [forms.get(s, [s])[0] for s in selected]
+    selected = _trim_to_budget(selected, budget, forms)
+    if selected != preferred:
+        kept = {_split_skill_name(s)[0] for s in selected}
         dropped = [s for s in before_trim if s not in kept]
         logger.info(
             "Skills trimmed to budget (%d tokens): kept %s, dropped %s",
@@ -350,19 +468,159 @@ def select_skills(
     return selected
 
 
-def _trim_to_budget(skills: list[str], budget: int) -> list[str]:
+def _foundation_skill_forms(
+    foundation_model: str | list[str] | None,
+    question: str,
+) -> list[str]:
+    """
+    Forms in which `foundation-forecasting` can be sent, from the one that
+    says the most to its SKILL.md alone: the SKILL.md with the common
+    reference and the files of the adapters the request is about (those of
+    the model IDs of `foundation_model` first, then those `question` names),
+    then the same with one adapter less each time, from the last one.
+
+    When one of those files is not in the bundled skill, the first form is
+    the whole skill, with a warning: the skill does not follow the naming
+    the selection relies on (assets older than this code, or a file renamed
+    in skforecast), so which file holds the adapter is not known.
+    """
+    model_ids = (
+        [foundation_model]
+        if isinstance(foundation_model, str)
+        else list(foundation_model or [])
+    )
+    references = [_FOUNDATION_COMMON_REFERENCE]
+    for reference in (
+        _foundation_references_of_models(model_ids)
+        + _foundation_references_in_question(question)
+    ):
+        if reference not in references:
+            references.append(reference)
+
+    skill_md = f"{_FOUNDATION_SKILL}{SKILL_MD_ONLY_SUFFIX}"
+    missing = _missing_references(_FOUNDATION_SKILL, references)
+    if missing:
+        logger.warning(
+            "Skill '%s': reference file(s) %s not found, so the files of "
+            "the models of the question cannot be told apart. Sending "
+            "every reference of the skill instead.",
+            _FOUNDATION_SKILL,
+            missing,
+        )
+        forms = [_FOUNDATION_SKILL]
+        if _FOUNDATION_COMMON_REFERENCE not in missing:
+            forms.append(
+                f"{skill_md}{SKILL_REFERENCE_SEPARATOR}"
+                f"{_FOUNDATION_COMMON_REFERENCE}"
+            )
+    else:
+        forms = [
+            SKILL_REFERENCE_SEPARATOR.join([skill_md, *references[:n]])
+            for n in range(len(references), 0, -1)
+        ]
+
+    return [*forms, skill_md]
+
+
+def _adapter_reference(adapter: str) -> str:
+    """
+    Reference file of `foundation-forecasting` for an adapter class of
+    skforecast (`'ChronosAdapter'`: `'adapter-chronos.md'`), by the naming
+    contract of the skill.
+    """
+    return f"adapter-{adapter.removesuffix('Adapter').lower()}.md"
+
+
+def _foundation_references_of_models(model_ids: list[str]) -> list[str]:
+    """
+    Reference files of the adapters that serve `model_ids`, in that order.
+    An ID that skforecast does not resolve gives none.
+    """
+    references: list[str] = []
+    for model_id in model_ids:
+        try:
+            adapter = resolve_foundation_model(model_id).adapter
+        except (TypeError, ValueError):
+            logger.debug(
+                "select_skills: %r is not a foundation model of skforecast; "
+                "no adapter reference for it.",
+                model_id,
+            )
+            continue
+        references.append(_adapter_reference(adapter))
+    return references
+
+
+@lru_cache(maxsize=1)
+def _foundation_adapter_patterns() -> dict[str, re.Pattern[str]]:
+    """
+    Pattern of the names a question can give each foundation adapter of
+    skforecast, by reference file.
+
+    The names come from `list_adapters()`, so an adapter added to skforecast
+    is recognized without a list kept by hand here: the adapter class
+    without `Adapter` (`chakrats`, `timesfm25`) and the model name of each
+    model ID prefix without its version (`autogluon/chronos-2`: `chronos`;
+    `taharnbl/TS-ICL`: `ts-icl`). A separator inside a name is optional
+    (`TSICL`, `ci proto`), and a version can follow it (`Chronos-2`). A name
+    shared by two adapters (`timesfm`) matches both.
+
+    The match is looser than the keywords that select the skill (`t0` here
+    also matches a time index). It only runs once the skill is selected, so
+    a false match costs the few hundred tokens of one more adapter file,
+    while a false keyword would also remove the lag, feature and interval
+    skills.
+    """
+    patterns: dict[str, re.Pattern[str]] = {}
+    for info in list_adapters():
+        names = {info.adapter.removesuffix("Adapter").lower()}
+        for prefix in info.model_id_prefixes:
+            model = prefix.rpartition("/")[2].lower()
+            names.add(re.sub(r"-\d+(?:\.\d+)*$", "", model))
+        alternatives = "|".join(
+            r"[\s._-]?".join(re.findall(r"[a-z0-9]+", name))
+            for name in sorted(names)
+        )
+        patterns[_adapter_reference(info.adapter)] = re.compile(
+            rf"(?<![a-z0-9])(?:{alternatives}){_MODEL_VERSION_PATTERN}(?![a-z0-9])",
+            re.I,
+        )
+    return patterns
+
+
+def _foundation_references_in_question(question: str) -> list[str]:
+    """
+    Reference files of the foundation adapters `question` names, in the
+    order it names them (that of skforecast for two at the same place).
+    """
+    found: list[tuple[int, str]] = []
+    for reference, pattern in _foundation_adapter_patterns().items():
+        match = pattern.search(question)
+        if match:
+            found.append((match.start(), reference))
+    return [reference for _, reference in sorted(found, key=lambda f: f[0])]
+
+
+def _trim_to_budget(
+    skills: list[str],
+    budget: int,
+    forms: dict[str, list[str]] | None = None,
+) -> list[str]:
     """
     Keep skills, already ordered by priority, until the budget is exhausted.
 
     A skill that does not fit whole is kept as its SKILL.md alone
     (`'<name>/SKILL.md'`) when that fits; the first skill that fits in
     neither form ends the selection, so a less foundational skill never
-    takes the room of a more foundational one.
+    takes the room of a more foundational one. A skill in `forms` is tried
+    in the forms listed there, in order, instead of those two.
     """
+    forms = forms or {}
     result: list[str] = []
     used = 0
     for skill in skills:
-        for candidate in (skill, f"{skill}{SKILL_MD_ONLY_SUFFIX}"):
+        candidates = forms.get(skill, [skill, f"{skill}{SKILL_MD_ONLY_SUFFIX}"])
+        for candidate in candidates:
             cost = _skill_tokens(candidate)
             if used + cost <= budget:
                 result.append(candidate)
@@ -375,13 +633,22 @@ def _trim_to_budget(skills: list[str], budget: int) -> list[str]:
 
 def _skill_tokens(skill: str) -> int:
     """
-    Estimated tokens of a skill as `load_skill` loads it. The SKILL.md alone
-    is measured from the file, as the role prompt is, so a sync cannot leave
-    the figure out of date.
+    Estimated tokens of a skill as `load_skill` loads it. The SKILL.md
+    alone, and the SKILL.md with the references the name lists, are measured
+    from the files, as the role prompt is, so a sync cannot leave the figure
+    out of date.
     """
-    if not skill.endswith(SKILL_MD_ONLY_SUFFIX):
+    name, references = _split_skill_name(skill)
+    if references is None:
         return _SKILL_TOKEN_ESTIMATES.get(skill, 5000)
-    return _skill_md_tokens(skill.removesuffix(SKILL_MD_ONLY_SUFFIX))
+    if not references:
+        return _skill_md_tokens(name)
+    # What `load_skill` returns, separators included, and it is cached. With
+    # a reference that is missing it is the whole skill, as it is loaded.
+    try:
+        return len(load_skill(skill)) // 4
+    except FileNotFoundError:
+        return 5000
 
 
 @lru_cache(maxsize=None)

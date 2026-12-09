@@ -175,7 +175,9 @@ def test_ask_budgets_the_skills_against_what_the_request_sends(
     monkeypatch.setattr(assistant_mod, "ensure_ollama_reachable", lambda url: None)
     budgets = []
 
-    def recording_select_skills(*, task_type, question, token_budget):
+    def recording_select_skills(
+        *, task_type, question, token_budget, foundation_model
+    ):
         budgets.append(token_budget)
         return []
 
@@ -234,6 +236,84 @@ def test_ask_routes_baseline_skill_when_comparison_has_baseline(monkeypatch):
         "forecasting-single-series",
         "baseline-forecasting",
     ]
+
+
+def test_ask_sends_the_adapter_reference_of_the_model_of_a_foundation_plan(
+    monkeypatch,
+):
+    """
+    Test that a foundation plan gets `foundation-forecasting` with the
+    reference file of the adapter of its model, not with those of every
+    adapter, and that the result records which files were sent.
+    """
+    assistant = ForecastingAssistant(llm="openai:fake-model")
+    patch_agent(monkeypatch, assistant, output="answer")
+    profile = assistant.profile(data=df_single, target="sales", date_column="date")
+    plan = assistant.plan(
+        profile,
+        steps      = 5,
+        forecaster = "ForecasterFoundation",
+        estimator  = "google/timesfm-3.0-pytorch",
+    )
+
+    result = assistant.ask(prompt="Explain this plan.", context=profile, plan=plan)
+
+    assert result.skills == [
+        "choosing-a-forecaster",
+        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-timesfm3.md",
+    ]
+
+
+def test_ask_sends_the_adapter_reference_of_a_foundation_candidate_that_lost(
+    monkeypatch,
+):
+    """
+    Test that a question about the foundation model of a comparison gets
+    the reference file of the adapter of that candidate, also when it did
+    not win and the plan of the result is not a foundation one.
+    """
+    assistant = ForecastingAssistant(llm="openai:fake-model", send_data_to_llm=True)
+    patch_agent(monkeypatch, assistant, output="answer")
+    comparison = make_comparison_result(assistant)
+    runner_up = comparison.candidates["runner_up"]
+    foundation_plan = assistant.plan(
+        runner_up.profile, steps=5, forecaster="ForecasterFoundation"
+    )
+    comparison = comparison.model_copy(
+        update={
+            "candidates": {
+                **comparison.candidates,
+                "runner_up": runner_up.model_copy(update={"plan": foundation_plan}),
+            }
+        }
+    )
+
+    result = assistant.ask(
+        prompt="Why did the foundation model lose?", context=comparison
+    )
+
+    assert comparison.best_candidate.plan.task_type == "single_series"
+    assert foundation_plan.estimator == "autogluon/chronos-2-small"
+    assert result.skills == [
+        "choosing-a-forecaster",
+        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md",
+    ]
+
+
+def test_ask_sends_foundation_forecasting_whole_when_given_explicitly(monkeypatch):
+    """
+    Test that `skills=['foundation-forecasting']`, chosen by hand, is sent
+    as it is named, the whole skill, also when the question names one
+    model: only the automatic selection narrows the references.
+    """
+    assistant = ForecastingAssistant(llm="openai:fake-model")
+    patch_agent(monkeypatch, assistant, output="answer")
+
+    result = assistant.ask(
+        prompt="Can Chronos-2 use covariates?", skills=["foundation-forecasting"]
+    )
+
+    assert result.skills == ["foundation-forecasting"]
 
 
 def test_ask_records_the_skills_when_given_explicitly(monkeypatch):

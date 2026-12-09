@@ -53,11 +53,18 @@ RESERVED_RESPONSE_TOKENS = 2048
 # Ceiling on the skill content of a single request, whatever room the
 # window leaves: every token of skills is paid on every call, so this is a
 # decision of cost and focus, not of fit. A skill that does not fit whole
-# goes as its SKILL.md alone (`select_skills`). It has to hold
-# `foundation-forecasting` whole (about 18,000 tokens with the adapters of
-# skforecast 0.28) next to `choosing-a-forecaster` and one more skill of
-# the question: with the 20,000 it was until 0.5.0, a question about a
-# foundation model lost the parameters of the adapters.
+# goes as its SKILL.md alone (`select_skills`).
+#
+# It does not have to hold `foundation-forecasting` whole, which is the
+# reason it went from 20,000 to 25,000 in 0.6.0: that skill is sent as its
+# SKILL.md, the reference common to every adapter and the files of the
+# adapters the question is about (about 8,400 to 9,500 tokens with one
+# adapter, against 17,850 whole), so its cost no longer grows with every
+# adapter skforecast adds. What the ceiling decides now is how many skills
+# a question about several topics gets: `choosing-a-forecaster`,
+# `foundation-forecasting` with one adapter, `metric-selection` and
+# `backtesting-configuration` add up to about 21,200 tokens.
+# `tools/ai/measure_skill_selection.py` counts what a value cuts.
 MAX_SKILL_TOKENS = 25_000
 
 # Ceiling for the static role prompt. It is paid on every call and is not

@@ -1,11 +1,12 @@
 # Unit test agent skforecast_ai.llm
 
+import logging
 import re
 
 import pytest
 
 from skforecast_ai.llm.context import build_context_message
-from skforecast_ai.llm.skills import load_llms_reference, load_skill
+from skforecast_ai.llm.skills import _SKILLS_DIR, load_llms_reference, load_skill
 
 
 @pytest.fixture(autouse=True)
@@ -64,6 +65,94 @@ def test_load_skill_output_skill_md_alone():
 
     assert "Reference:" not in result
     assert load_skill("feature-engineering").startswith(result)
+
+
+def test_load_skill_output_whole_skill_has_every_reference():
+    """
+    Test that load_skill with the bare name of foundation-forecasting, as
+    `ask(skills=[...])` passes it, returns the SKILL.md followed by every
+    file of its references, in the order of their names.
+    """
+    references = sorted(
+        (_SKILLS_DIR / "foundation-forecasting" / "references").iterdir()
+    )
+
+    result = load_skill("foundation-forecasting")
+
+    assert len(references) > 2
+    assert re.findall(r"^## Reference: (.+)$", result, flags=re.M) == [
+        file.name for file in references
+    ]
+    for file in references:
+        assert file.read_text(encoding="utf-8") in result
+
+
+def test_load_skill_output_skill_md_with_named_references():
+    """
+    Test that load_skill with reference files named after the suffix
+    '/SKILL.md' returns the SKILL.md followed by those files alone, in the
+    order they are named.
+    """
+    references = _SKILLS_DIR / "foundation-forecasting" / "references"
+    common = (references / "adapters-common.md").read_text(encoding="utf-8")
+    chronos = (references / "adapter-chronos.md").read_text(encoding="utf-8")
+
+    result = load_skill(
+        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md"
+    )
+
+    assert result == (
+        load_skill("foundation-forecasting/SKILL.md")
+        + f"\n\n---\n\n## Reference: adapters-common.md\n\n{common}"
+        + f"\n\n---\n\n## Reference: adapter-chronos.md\n\n{chronos}"
+    )
+    assert "## Reference: adapter-moirai.md" not in result
+
+
+@pytest.mark.parametrize(
+    "skill_name, missing",
+    [
+        (
+            "foundation-forecasting/SKILL.md+adapters-common.md+adapter-zzz.md",
+            "['adapter-zzz.md']",
+        ),
+        ("foundation-forecasting/SKILL.md+../SKILL.md", "['../SKILL.md']"),
+        ("foundation-forecasting/SKILL.md+", "['']"),
+    ],
+    ids=["file that does not exist", "file outside references", "empty name"],
+)
+def test_load_skill_output_every_reference_when_a_named_one_is_missing(
+    skill_name, missing, caplog
+):
+    """
+    Test that load_skill does not fail when a named reference is not a file
+    of the `references/` directory of the skill (a file that does not
+    exist, a path that leaves the directory or an empty name): it returns
+    the whole skill and logs a warning that names the file.
+    """
+    load_skill.cache_clear()
+
+    with caplog.at_level(logging.WARNING, logger="skforecast_ai.llm.skills"):
+        result = load_skill(skill_name)
+
+    assert result == load_skill("foundation-forecasting")
+    assert len(caplog.records) == 1
+    message = caplog.records[0].getMessage()
+    assert message.startswith(
+        f"Skill 'foundation-forecasting': reference file(s) {missing} not found in "
+    )
+    assert message.endswith("Loading every reference of the skill instead.")
+
+
+def test_load_skill_FileNotFoundError_when_text_follows_the_skill_md_suffix():
+    """
+    Test that load_skill raises FileNotFoundError when the suffix
+    '/SKILL.md' is followed by something other than '+' and reference
+    files: the name is not one of a skill.
+    """
+    msg = re.escape("Skill 'feature-engineering/SKILL.mdx' not found.")
+    with pytest.raises(FileNotFoundError, match=msg):
+        load_skill("feature-engineering/SKILL.mdx")
 
 
 def test_load_llms_reference_output():
@@ -237,6 +326,38 @@ def test_agent_loads_the_skill_md_alone_of_a_trimmed_skill():
     assert '<skill name="hyperparameter-optimization/SKILL.md">' in instructions
     assert load_skill("hyperparameter-optimization/SKILL.md") in instructions
     assert "## Reference: search-parameters.md" not in instructions
+
+
+def test_agent_loads_the_named_references_of_a_skill():
+    """
+    Test that a skill named with reference files after '/SKILL.md', as the
+    selection sends foundation-forecasting, reaches the instructions with
+    those references and without the others of the skill.
+    """
+    pytest.importorskip("pydantic_ai")
+    from pydantic_ai.messages import ModelResponse, TextPart
+    from pydantic_ai.models.function import FunctionModel
+
+    from skforecast_ai.llm.agent import AskDeps, create_forecasting_agent
+
+    captured = {}
+
+    def respond(messages, info):
+        captured["instructions"] = info.instructions
+        return ModelResponse(parts=[TextPart(content="ok")])
+
+    skill = "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md"
+    agent = create_forecasting_agent(FunctionModel(respond))
+    deps = AskDeps(profile=None, plan=None, skills=[skill])
+    agent.run_sync("Can Chronos-2 use covariates?", deps=deps)
+
+    instructions = captured["instructions"]
+    assert f'<skill name="{skill}">' in instructions
+    assert load_skill(skill) in instructions
+    assert re.findall(r"^## Reference: (.+)$", instructions, flags=re.M) == [
+        "adapters-common.md",
+        "adapter-chronos.md",
+    ]
 
 
 def test_agent_wraps_the_skills_in_a_tagged_documentation_block():
