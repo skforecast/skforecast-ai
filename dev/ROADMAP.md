@@ -47,8 +47,9 @@ check con agentes de la 0.4.0.
 
 ## 1. Ligado a una publicación
 
-skforecast 0.28.0 y skforecast-ai 0.6.0 salen el mismo día (D41). La fecha
-la pone skforecast. Hasta entonces, `skforecast>=0.28.0` no se resuelve
+skforecast-ai 0.6.0 sale después de skforecast 0.28.0, no necesariamente
+el mismo día (D43, que cambia D41): cuando estén hechas las filas de esta
+sección. Hasta que skforecast publique, `skforecast>=0.28.0` no se resuelve
 desde PyPI: en local se instala antes skforecast desde git
 (`pip install "skforecast @ git+https://github.com/skforecast/skforecast@0.28.x"`),
 y el hook de inicio de las sesiones en la nube lo hace solo
@@ -57,11 +58,12 @@ y el hook de inicio de las sesiones en la nube lo hace solo
 | ID | Qué | Cuándo | Esfuerzo | Estado | Detalle |
 |:--|:--|:--|:-:|:--|:--|
 | REL-anthropic-directory | La ficha del directorio de plugins de Anthropic rechazó la 0.5.0 por dos bloqueos: solo admite servidores MCP locales de organizaciones verificadas, y una versión de PyPI no cuenta como fijación (pide un wheel en el plugin, git con el commit completo o un `uv.lock` con `uv run --locked`). Sigue en la 0.4.2, que se rompe el día que salga skforecast 0.28 (D41). Opciones: (A) pedir la verificación y fijar con el `uv.lock`; (B) dejarla en la 0.4.2; (C) quitar el servidor del plugin del directorio (no recomendado) | Ya: la A tarda lo que tarde Anthropic | S | Decisión pendiente (Joaquín) | R06 "Lo que queda de la 0.5.0", punto 2 |
-| REL-sync-028 | Repetir el sync de `skills/` y `llms-base.txt` con la `0.28.x` final. El de [#157](https://github.com/skforecast/skforecast-ai/pull/157) (2026-11-27) dejó los mismos 17 skills; `troubleshooting-common-errors` ganó las secciones de pandas 3. En Windows, `sync_skforecast_assets.py --check` falla aunque los ficheros coincidan (TOOL-sync-check-windows) | Con la `0.28.x` final | XS | Pendiente: lo lanza Joaquín con `/sync-skforecast-assets`. Texto que lee el LLM: `/llm-context-change` | |
+| REL-foundation-adapters-028 | skforecast 0.28 añade tres adaptadores de foundation después de la revisión del 2026-11-24 (TimeH2O, skforecast#1563; ChakraTS, skforecast#1581; ci-proto, skforecast#1582) y cuatro tests fallan contra la `0.28.x` de hoy, así que fallaría la CI del PR de la release. Añadir `h2oai/timeh2o`, `yhatlabs/ChakraTS-OS` y `ContinuousIntelligence/ci-proto` a `FOUNDATION_MODEL_ID_PREFIXES` (`_constants.py`, con el golden `tests/tests_mcp/golden/tool_schemas.json`), a las listas de `test_is_permissive.py` y `test_security_regressions.py`, al SKILL.md del servidor (y su copia del plugin) y a la tabla de licencias de `docs/user-guides/mcp-server.md`; nota en `releases.md`. Según lo que registra skforecast: TimeH2O (no comercial, pesos con acceso restringido en Hugging Face, backend `h2ofm` solo con Python 3.12 o superior) y ChakraTS (no comercial, cuenta del proveedor) piden `--allow-model`; ci-proto corre por defecto. El resto funciona sin tocar nada: `plan()` resuelve los tres modelos y su explicación da la licencia y el acceso. A decidir: si ci-proto, con una licencia propia (`ci-proto-licence`) que skforecast registra sin restricción comercial, debe correr por defecto en el servidor. Sin comprobar: el `ModelDownloadNotice` de ci-proto con `context_length` mayor que 16384, que carga un segundo checkpoint | Ya: los tres están en `0.28.x` | S | Pendiente. Visto en la revisión del 2026-12-09 (REL-final-028-review) | |
+| REL-sync-028 | Repetir el sync de `skills/` y `llms-base.txt` con la `0.28.x` final. El de [#157](https://github.com/skforecast/skforecast-ai/pull/157) (2026-11-27) dejó los mismos 17 skills; `troubleshooting-common-errors` ganó las secciones de pandas 3. El 2026-12-09 (`b7756f3`) ya difieren 13 ficheros de 8 skills y `llms-base.txt`, con los mismos 17 skills: los tres adaptadores nuevos, las fechas predichas que no están en la serie (skforecast#1556), las exógenas `category` de multiserie (skforecast#1548), el `n_jobs` de las búsquedas bayesianas y las tablas de métodos por forecaster. En Windows, `sync_skforecast_assets.py --check` falla aunque los ficheros coincidan (TOOL-sync-check-windows) | Con la `0.28.x` final | XS | Pendiente: lo lanza Joaquín con `/sync-skforecast-assets`. Texto que lee el LLM: `/llm-context-change` | |
 | REL-paid-check | Una sola pasada de `tools/ai/check_ask_context.py` con todos los cambios de texto de la release: REL-sync-028 y lo que cambió [#157](https://github.com/skforecast/skforecast-ai/pull/157) (el error por paso en el resumen de `backtest` y en el contexto del script, el periodo del baseline en el de `compare`, las frases sobre las fechas de test sin valor y el sync de los skills). Renueva las 6 respuestas guardadas que citan "(last training value)" (`backtest_code`, `plan`, `cv_defaults`). Falta un escenario: si `ask(context=profile, plan=plan)` explica el script sin la codificación ni el formato de fecha de las exógenas (pregunta 4 de #97) | Con la `0.28.x` congelada | S | Pendiente: la lanza Joaquín | R06 "Checks de la release" |
 | REL-notebooks | Volver a ejecutar `agentic-forecasting` y `agentic-forecasting-step-by-step`, que guardan "(last training value)". Desde una sesión de Claude Code, con `PYDANTIC_AI_NO_BANNER=1` | Después de REL-paid-check | S | Pendiente | |
 | REL-final-028-review | Repetir la revisión de compatibilidad sobre la `0.28.x` final: la suite con pandas 2.3.3 y 3.1.1 | Con el código final de skforecast 0.28.0 | S | La última, el 2026-11-24 sobre `d42a411` | R06 "Compatibilidad con skforecast 0.28" |
-| REL-publish-060 | Publicar: `skforecast-ai` y `skforecast-ai-mcp` 0.6.0 en PyPI, la ficha del registro de MCP, el comando del plugin (`uvx skforecast-ai-mcp==0.6.0`) en nuestro marketplace, y Deploy y Make Release en Glama. El PR de la release a `main`, con merge commit (la 0.5.0 entró con squash y hubo que mergear `main` de vuelta). Al mergear, el README choca en las filas del badge de Glama: quedarse con las de `0.6.x` | El día que salga skforecast 0.28.0 | S | | R06 "Lo que queda de la 0.5.0", punto 1 |
+| REL-publish-060 | Publicar: `skforecast-ai` y `skforecast-ai-mcp` 0.6.0 en PyPI, la ficha del registro de MCP, el comando del plugin (`uvx skforecast-ai-mcp==0.6.0`) en nuestro marketplace, y Deploy y Make Release en Glama. El PR de la release a `main`, con merge commit (la 0.5.0 entró con squash y hubo que mergear `main` de vuelta). Al mergear, el README choca en las filas del badge de Glama: quedarse con las de `0.6.x` | Después de skforecast 0.28.0, con el resto de la sección hecho (D43) | S | | R06 "Lo que queda de la 0.5.0", punto 1 |
 | REL-notify-skforecast-py311 | Avisar a skforecast de que la 0.6.0 pide Python 3.11 (#151), para cerrar su `REL-skforecast-ai-python311` y actualizar `docs/skforecast-ai/skforecast-ai.md` | Al publicar | XS | Pendiente | |
 
 ## 2. Hecho desde la última versión publicada (0.5.0)
@@ -84,7 +86,7 @@ y el hook de inicio de las sesiones en la nube lo hace solo
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
-| FEAT-hpo | Un paso acotado de búsqueda de hiperparámetros con las funciones de skforecast, con su coste en `CostNotice` como los backtests. Hoy `compare()` solo ordena configuraciones fijas. Las búsquedas de un paso adelante dependen de arreglos de skforecast 0.27 que aún no se ejercen aquí (series que acaban o empiezan tarde, skforecast#1430; un candidato que no puede evaluar nada se salta). Si se admite una métrica en la que mayor es mejor, el ranking (hoy siempre ascendente) sigue su dirección, como skforecast desde #1431 | P3 | | L | Desbloqueado desde skforecast 0.27; la 0.28 acelera las búsquedas en paralelo (skforecast#1503) | R06 "Ajuste de hiperparámetros" |
+| FEAT-hpo | Un paso acotado de búsqueda de hiperparámetros con las funciones de skforecast, con su coste en `CostNotice` como los backtests. Hoy `compare()` solo ordena configuraciones fijas. Las búsquedas de un paso adelante dependen de arreglos de skforecast 0.27 que aún no se ejercen aquí (series que acaban o empiezan tarde, skforecast#1430; un candidato que no puede evaluar nada se salta). Si se admite una métrica en la que mayor es mejor, el ranking (hoy siempre ascendente) sigue su dirección, como skforecast desde #1431 | P3 | | L | Desbloqueado desde skforecast 0.27; la 0.28 acelera las búsquedas en paralelo (skforecast#1503), y sus búsquedas bayesianas ignoran el `n_jobs` de `kwargs_study_optimize` y evalúan los trials de uno en uno (skforecast#1553) | R06 "Ajuste de hiperparámetros" |
 | FEAT-ms-out-of-sample-residuals | Intervalos multiserie con residuos fuera de muestra (`set_out_sample_residuals`). Hoy usan residuos dentro de muestra y la cobertura real queda muy por debajo de la nominal (lo mide y avisa 2c-ii). Hace falta un tramo de validación: cambia el coste del backtest y los scripts | P3 | | M | Lo que D11 dejó fuera de la 0.5.0 | R05 (D11) |
 | FEAT-parquet-excel | Leer Parquet y Excel por ruta en la CLI y el servidor MCP; la API ya los admite como DataFrame. Toca el script (`pd.read_parquet`, `pd.read_excel`), la lectura de la librería, `resolve_csv_path` del servidor, sus textos y el SKILL.md. Decisiones: extras (no en el lanzador), hoja de Excel y fechas como número de serie, seguridad del `.xlsx` (`/security-review`), URLs | P3 | | L | Alcance comprobado el 2026-10-11 sobre `0.4.x`: revisarlo | R06 "Leer Parquet y Excel por ruta" |
 | FEAT-custom-business-day | Días de cierre fijos con `CustomBusinessDay` y `weekmask`: unos datos diarios sin domingos no tendrían huecos. skforecast ya ajusta, predice y hace backtest con ese índice; el `freqstr` `'C'` pierde la `weekmask`, así que el script tiene que emitir el offset y el perfil guardarla. Revisar todo lo que lee la frecuencia como texto | P3 | | M | Comprobado el 2026-10-16 con skforecast 0.26 | R06 "Días de cierre con `CustomBusinessDay` y `weekmask`" |
@@ -97,8 +99,9 @@ y el hook de inicio de las sesiones en la nube lo hace solo
 Cada fila cambia lo que lee el LLM: goldens con `/llm-context-change` y
 check de pago. Conviene agruparlas en REL-paid-check.
 
-Ninguna fila abierta: las tres últimas entraron en
-[#157](https://github.com/skforecast/skforecast-ai/pull/157) (sección 2).
+| ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
+|:--|:--|:-:|:--|:-:|:--|:--|
+| LLM-foundation-skill-keywords | El skill `foundation-forecasting` solo se elige por palabra clave con `chronos`, `timesfm`, `moirai`, `tabicl`, `tabpfn` o `foundation` (`_KEYWORD_SKILLS` en `llm/skills.py`): una pregunta de `ask()` que nombre otro de los modelos de skforecast (TiRex, T0, Nori, TS-ICL, Timestral y, desde la 0.28, TimeH2O, ChakraTS o ci-proto) no lo carga, salvo que el plan ya sea de foundation. Añadir sus nombres, con la fila de palabras clave de `docs/user-guides/skills.md` y los tests de `select_skills` | P3 | | XS | Visto en la revisión del 2026-12-09. Los cinco primeros ya faltaban en la 0.5.0 | |
 
 ## 5. Servidor MCP y distribución
 
@@ -114,6 +117,7 @@ Ninguna fila abierta: las tres últimas entraron en
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
 | BUG-forecast-test-missing | `forecast()` con `test_size` rechaza las fechas de test sin valor, que `backtest()` deja fuera de las métricas desde D38. Alinearlo es escribir en el script la máscara de las fechas con valor (y `n_evaluated`), lo que cambia todos los scripts de evaluación. Con varias series, `validate_evaluation_partition` tiene la misma regla | P2 | | M | No empezado | R06 "Los valores que faltan en el tramo de test de `forecast()`" |
+| BUG-backtest-dates-not-in-data | Desde skforecast#1556, una fecha predicha que no está en la serie lleva `step` e `y_true` a NaN y queda fuera de las métricas, con un `MissingValuesWarning` que los scripts de `backtest()` callan (`suppress_warnings=True`). Ocurre con datos diarios con zona horaria a una hora local que solo es medianoche UTC parte del año (01:00 en `Europe/Madrid`, 20:00 en `America/New_York`): skforecast fecha una hora después las predicciones que siguen a un cambio de hora (fila de la sección 7). Con 900 días a la 01:00 de Madrid y 14 pasos, 6 de 270 predicciones; con dos series, 12 de 540; igual con pandas 2.3.3 y 3.1.2, con `ForecasterRecursive`, multiserie y el baseline (`ForecasterStats` no). Aquí: (1) el resumen lo atribuye a los datos ("The metrics leave out 6 test dates without an observed value of the target"), cuando esas fechas tienen valor y lo que falla es la fecha de la predicción; con varias series no da motivo; (2) ningún aviso llega al usuario; (3) `step` pasa a float en `predictions` y en `error_by_step`, y el contexto del LLM dice "Steps of the horizon: 1.0 to 14.0". `compare()` sí avisa de que los candidatos no se miden sobre los mismos puntos (264 y 270). Arreglo: contar aparte las predicciones con `step` NaN, decirlo en el resumen y avisar con el remedio de skforecast (quitar la zona horaria si las fechas siguen el calendario local), y decidir si `step` vuelve a entero. Cambia textos que lee el LLM: `/llm-context-change` | P2 | | S | Reproducido el 2026-12-09 sobre `b7756f3`. Antes de skforecast#1556 era peor: esas predicciones se medían contra el último valor de la serie, sin aviso | |
 | BUG-text-dates-spaces | Dos divergencias entre `forecast()` y el script ejecutado como fichero, con espacios alrededor de fechas leídas como texto: con separador de miles, la fecha se lee con `dtype={'date': str}` y conserva los espacios; con datos fechados por el índice y un CSV de exógenas futuras con `" 20200501 "`, `read_csv(..., index_col=..., date_format=...)` no las lee como fechas | P3 | | S | Ya estaban con pandas 2.3 y 3.1 | R06 "Lo que queda de pandas 3" |
 | MAINT-quarterly-text-dates | Las fechas trimestrales de texto (`'2005Q1'`) avisan con `Pandas4Warning` desde `parse_text_dates` en `profile()` y `forecast()` (una versión futura dejará de leerlas). El arreglo cambia el script (`pd.Period('2005Q1').to_timestamp()` o un `PeriodIndex`). Sin comprobar si el script también avisa | P3 | | S | Los floats con `date_format` avisan igual: límite aceptado | R06 "Lo que queda de pandas 3" |
 | BUG-utc-midnight-dst-remedy | El error de los datos diarios anclados a medianoche UTC cuyo horizonte cruza un cambio de hora (límite aceptado) propone "Drop the rows before ..." con la primera fila del propio `exog`, que no se puede seguir. Un mensaje correcto pide detectar ese caso | P3 | | S | | R06 "Lo que queda de pandas 3" |
@@ -123,8 +127,10 @@ Ninguna fila abierta: las tres últimas entraron en
 | Qué | En skforecast | Estado | Efecto aquí |
 |:--|:--|:--|:--|
 | `RollingFeatures`: `transform_batch` (entrenamiento) da NaN en toda ventana con un valor que falta y `transform` (predicción) lo salta, sin leer `min_periods` | `BUG-rollingfeatures-nan` (P2) | Sin empezar | Con huecos y un estimador que no acepta NaN, el forecast de Ridge del check con agentes de la 0.5.0 entrenó con 15 de 84 filas; con uno que los acepta, predice con un estadístico que nunca vio |
-| Los forecasters de ML deciden si las fechas avanzan en hora local o en pasos de UTC (`_is_utc_anchored_index`) con `last_window.index`, solo las filas de la ventana | Sin ID (otro caso del mismo helper que `BUG-utc-midnight-anchored-freq`) | Borrador del issue escrito el 2026-11-27; lo abre Joaquín | `_forecast_dates` reconstruye las fechas desde la primera de los datos, y difieren con datos a una hora local que solo es medianoche UTC parte del año (diarios a las 20:00 de Nueva York) y un horizonte que cruza un cambio de hora. Con pandas 3.1.1 ningún `exog` pasa las dos comprobaciones; con pandas 2.3 el forecast fecha las predicciones a las 19:00 tras el cambio |
+| Los forecasters de ML deciden si las fechas avanzan en hora local o en pasos de UTC (`_is_utc_anchored_index`) con `last_window.index`, solo las filas de la ventana | `BUG-utc-midnight-anchored-freq` (P2), que desde el 2026-12-01 recoge la variante diaria (datos en calendario local a la hora que en invierno es medianoche UTC), y `BUG-daily-utc-steps-ambiguous` (P2), el caso contrario | Sin empezar; no entran en la 0.28.0. Borrador del issue escrito el 2026-11-27; lo abre Joaquín | `_forecast_dates` reconstruye las fechas desde la primera de los datos, y difieren con datos a una hora local que solo es medianoche UTC parte del año (diarios a las 20:00 de Nueva York) y un horizonte que cruza un cambio de hora. Con pandas 3.1.1 ningún `exog` pasa las dos comprobaciones; con pandas 2.3 el forecast fecha las predicciones a las 19:00 tras el cambio. Sin `exog`, `forecast()` devuelve esas fechas una hora después sin aviso, con pandas 2.3.3 y 3.1.2 (2026-12-09). En `backtest()`, BUG-backtest-dates-not-in-data |
 | `_pandas_compat.infer_freq` pone `future.infer_freq_returns_offset` con `pd.option_context`, global para todos los hilos | Sin ID | Borrador del issue escrito el 2026-11-27; lo abre Joaquín | `infer_freq_name` usa el mismo patrón y el servidor MCP ejecuta las herramientas en hilos: con dos hilos entrelazados, uno recibe el `Pandas4Warning` y la opción puede quedar en `True` para todo el proceso. Reproducido con el entrelazado en un solo hilo. Un lock aquí no cubre las llamadas de skforecast |
+| `get_model_info` da `allow_exog=True` para todos los checkpoints de TimeH2O, y `h2oai/timeh2o-v1-tiny` ignora las covariables (lo dice el docstring del adaptador; `h2ofm` avisa al predecir) | Sin ID | Por reportar. Visto el 2026-12-09 en `b7756f3`, sin ejecutar el modelo | El plan de ese checkpoint dice "Exogenous variables included", aunque el modelo no las usa |
+| Una exógena `bool` pasa a `object` cuando `FoundationModel` rellena con NaN una fecha ausente: Chronos-2, Timestral, ChakraTS y ci-proto la tratan como categórica sin aviso, y los demás dan `ValueError` | `BUG-found-bool-exog-nan` (P2 propuesto, por valorar) | Sin empezar; no entra en la 0.28.0 | Sin comprobar aquí: afectaría a un plan de `ForecasterFoundation` (por defecto, Chronos-2) con una exógena `bool` y series con fechas ausentes |
 
 ## 8. Herramientas de mantenimiento y checks con agentes
 
@@ -134,6 +140,7 @@ Ninguna fila abierta: las tres últimas entraron en
 | CHECK-dirty-data-denied | En `dirty_data` y `dirty_data_keep_gaps` el cliente deniega el comando de shell que escribe la copia acordada (10 de 12 sesiones con sonnet, 3 de 12 con haiku): sin cambiarlo, esos escenarios no concluyen | P3 | | S | Visto en `0.5.0-final` | R06 "Checks de la release" |
 | TOOL-check-mcp-agent-tests | Tests unitarios de `tools/mcp/check_mcp_agent.py`: no tiene, y casi todos los defectos de sus dos revisiones estaban en sus heurísticas (redirecciones, fallos falsos, herramientas que se escapaban) | P3 | | M | No empezado | |
 | TOOL-sync-check-windows | `sync_skforecast_assets.py --check` falla en Windows aunque los ficheros coincidan: `_dir_hash` mete en el hash las rutas relativas con `\` y el del tarball con `/`. Usar `as_posix()` (CI corre en Linux y no lo ve) | P3 | | XS | Visto al preparar [#157](https://github.com/skforecast/skforecast-ai/pull/157): con `/` el hash local es el remoto | |
+| TEST-pandas30-quarter-start | Tres tests de `tests/tests_profiling/` (`test_infer_frequency`, `test_frequency_name`, `test_coarser_frequency`) fallan con pandas 3.0.x, que `pandas>=2.3` admite: `QUARTER_START` de `tests/fixtures_pandas.py` cambia con pandas 3, pero el nombre de los trimestres desde enero cambia en pandas 3.1 (con 3.0.5, `pd.infer_freq` da `'QS-OCT'`, como pandas 2; con 3.1, `'QS-JAN'`). Solo los tests: son dos nombres de las mismas fechas y el resto de la suite pasa con 3.0.5. Cambiar la condición a pandas 3.1. La CI no lo ve: prueba `pandas<3` y el último pandas 3 | P3 | | XS | Visto el 2026-12-09 (REL-final-028-review) | |
 | TOOL-bash-guard-worktree | El guard de Bash (`.claude/hooks/pre_bash_guard.py`) resuelve la rama desde `CLAUDE_PROJECT_DIR` antes que desde el `cwd` de la llamada: en un worktree comprueba la rama del checkout principal | P3 | | S | | |
 | TOOL-h11-false-warn | El `WARN` de H11 avisa en falso cuando el plan se reconstruye igual con un intervalo. Leer el `UnmeasuredPlanNotice` de la respuesta de `forecast` en vez de comparar ids, que quita también el falso aviso del ganador de `compare` | P4 | | S | Anotado en el README del check | |
 | TOOL-check-builtin-skills | Una sesión del check puede cargar los skills de fábrica de Claude Code con `Skill` | P4 | | XS | | |
@@ -141,8 +148,9 @@ Ninguna fila abierta: las tres últimas entraron en
 
 ## 9. Decisiones
 
-Siguen la numeración de R05 (D01 a D40). La siguiente es D43. Abiertas:
-REL-anthropic-directory.
+Siguen la numeración de R05 (D01 a D40). La siguiente es D44. Abiertas:
+REL-anthropic-directory y si ci-proto corre por defecto en el servidor MCP
+(REL-foundation-adapters-028).
 
 - **D41 (2026-11-25): sin 0.5.1; skforecast 0.28.0 y skforecast-ai 0.6.0
   salen a la vez**, y la 0.6.0 pide los mínimos de skforecast 0.28 desde el
@@ -166,6 +174,21 @@ REL-anthropic-directory.
   fechas ya leídas por `load_data` y `load_exog`, el `astype(str)` las
   vuelve `'2020-01-01'` y el formato no casa. Además perdía el mensaje de
   c48630f (`_exog_dates` leería los enteros como nanosegundos).
+- **D43 (2026-12-09, Javier): la 0.6.0 no tiene que salir el mismo día que
+  skforecast 0.28.0; puede salir después.** Cambia esa parte de D41; lo
+  demás sigue (sin 0.5.1 por defecto, y la 0.6.0 pide los mínimos de
+  skforecast 0.28). Mientras tanto, `pip install skforecast-ai` y
+  `uvx skforecast-ai-mcp` en un entorno nuevo reciben la 0.5.0 con
+  skforecast 0.28.0 y pandas 3. Probado el 2026-12-09 con la 0.5.0 de PyPI,
+  skforecast `0.28.x` (`b7756f3`) y pandas 3.1.2: `forecast()` desde un CSV
+  (puntual, con intervalo, con `test_size`, con una exógena de texto y con
+  sus valores futuros), en formato largo y en memoria, y `backtest()`,
+  terminan; `forecast()` emite un `Pandas4Warning` por llamada. No se
+  repitió la suite de la 0.5.0: el 2026-11-24 fallaban 339 de sus tests con
+  pandas 3 (las cinco causas de R06 "Lo que falla con pandas 3"), así que
+  fuera de esos flujos hay casos que fallan. Si el intervalo se alarga o
+  aparecen usuarios afectados, la reserva es la 0.5.1 con `pandas<3`
+  (sección 10).
 
 ## 10. Aparcado y descartado
 
@@ -173,5 +196,5 @@ REL-anthropic-directory.
 |:--|:--|:--|
 | Referencias de los skills a demanda: `ask()` leería con una herramienta una sección de `references/` | Aparcado hasta que un check con un modelo real muestre respuestas a las que les falten esos detalles. En contra: ayuda poco a los modelos alojados, Ollama es donde peor van las herramientas, lo que ve el modelo deja de ser reproducible y puede no leer la sección que importa | R06 "Referencias de los skills a demanda" (D39, D40) |
 | Renombrar las herramientas del MCP para que sigan un mismo patrón (Glama puntúa los nombres con 3) | Descartado: rompe la API | R06 "Lo que queda de la 0.5.0", punto 3 |
-| Una 0.5.1 con `pandas<3` | Reserva, ver D41 | |
+| Una 0.5.1 con `pandas<3` | Reserva, ver D41 y D43: cubriría los días entre skforecast 0.28.0 y la 0.6.0 | |
 | `ForecasterRnn`, `select_features` y guardar el modelo entrenado | Aparcado: sin demanda, y poco valor para un asistente determinista frente a su coste | |
