@@ -3,6 +3,7 @@
 import pytest
 
 from skforecast_ai._constants import (
+    FOUNDATION_MODEL_ID_PREFIXES,
     MAX_SKILL_TOKENS,
     OLLAMA_MAX_CONTEXT_TOKENS,
     RESERVED_RESPONSE_TOKENS,
@@ -94,6 +95,74 @@ def test_select_skills_keyword_augmentation(question, expected_skill):
     """
     result = select_skills(task_type=None, question=question)
     assert expected_skill in [s.removesuffix("/SKILL.md") for s in result]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Is TiRex better than this model?",
+        "Can I use T0 with my exogenous variables?",
+        "How do I install TFC-T0?",
+        "What does t0-alpha need to run?",
+        "Would Nori work on a short series?",
+        "Which quantiles does TS-ICL give?",
+        "Can a company use Timestral?",
+        "How do I download TimeH2O?",
+        "Is ChakraTS free for commercial use?",
+        "What context length does ci-proto read?",
+    ],
+    ids=[
+        "TiRex", "T0", "TFC-T0", "t0-alpha", "Nori", "TS-ICL", "Timestral",
+        "TimeH2O", "ChakraTS", "ci-proto",
+    ],
+)
+def test_select_skills_foundation_when_question_names_a_foundation_model(question):
+    """
+    Test that a question naming a foundation model of skforecast other than
+    Chronos, TimesFM, Moirai, TabICL and TabPFN selects
+    foundation-forecasting, also when the data are those of a plan that is
+    not a foundation one.
+    """
+    result = select_skills(task_type="single_series", question=question)
+    assert "foundation-forecasting" in result
+
+
+@pytest.mark.parametrize(
+    "model_id_prefix", FOUNDATION_MODEL_ID_PREFIXES, ids=lambda v: v
+)
+def test_select_skills_foundation_when_question_quotes_a_model_id(model_id_prefix):
+    """
+    Test that a question quoting the model ID of any foundation adapter of
+    skforecast selects foundation-forecasting. `FOUNDATION_MODEL_ID_PREFIXES`
+    is compared with skforecast in its own test, so an adapter added
+    upstream fails here until the keywords know its name.
+    """
+    result = select_skills(
+        task_type = "single_series",
+        question  = f"Can I use {model_id_prefix} instead of this model?",
+    )
+    assert "foundation-forecasting" in result
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the value of the series at t0?",
+        "Why does the h2o dataset have a trend?",
+        "Is this a prototype of the final model?",
+    ],
+    ids=["t0 as a time index", "h2o dataset", "prototype"],
+)
+def test_select_skills_no_foundation_on_words_close_to_a_model_name(question):
+    """
+    Test that words close to the short names of the foundation models (`t0`
+    as a time index, the `h2o` dataset, `prototype`) do NOT select
+    foundation-forecasting, which would also remove the lag, feature and
+    interval skills from the answer.
+    """
+    result = select_skills(task_type="single_series", question=question)
+    assert "foundation-forecasting" not in result
+    assert "forecasting-single-series" in result
 
 
 @pytest.mark.parametrize(

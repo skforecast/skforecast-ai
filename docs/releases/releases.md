@@ -58,6 +58,8 @@ The main changes in this release are:
 
 + Fixed an issue in [<code>ForecastingAssistant.forecast()</code>][assistant] with `exog` where daily data in a time zone with daylight saving time, whose last date is the day of a change, accepted no future values: the dates to forecast were expected 24 hours after the last date (at 01:00 or 23:00) instead of at midnight, as skforecast dates them ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
++ Fixed an issue in [<code>ForecastingAssistant.ask()</code>][assistant] where a question naming TiRex, T0, Nori, TS-ICL or Timestral did not load the skill of the foundation models unless the plan already used one, so the answer came without their documentation. Every foundation model of skforecast is now recognised by name, the three new ones included. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158)).
+
 + Fixed an issue in the [CLI][cli] where `ask`, `check-llm --test-call`, `refine-plan --prompt` and `backtest --prompt` printed the Logfire banner of pydantic-ai 2.62 or later on stderr, in a terminal or under a coding agent. The Python API leaves it to `pydantic_ai.BANNER_ENABLED` ([#155](https://github.com/skforecast/skforecast-ai/pull/155)).
 
 + A text exogenous variable of dtype `string` in data passed in memory was read as numeric, and the run failed with `could not convert string to float`. It is now categorical, as text of dtype `object` ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).

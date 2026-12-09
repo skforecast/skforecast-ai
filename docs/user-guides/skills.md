@@ -79,7 +79,7 @@ When `skills` is not passed, `ask()` selects them in three steps.
 | feature selection, rfecv, feature importance | `feature-selection` |
 | metric, mae, mape, rmse, mase, pinball, coverage | `metric-selection` |
 | lstm, gru, rnn, keras, neural | `deep-learning-forecasting` |
-| chronos, timesfm, moirai, tabpfn, foundation, zero-shot, cold start | `foundation-forecasting` |
+| foundation, zero-shot, cold start, pre-trained, and the name of a foundation model: chronos, timesfm, moirai, tabicl, tabpfn, tirex, T0, nori, ts-icl, timestral, timeh2o, chakrats, ci-proto | `foundation-forecasting` |
 | arima, sarimax, ets, arar, statistical | `statistical-models` |
 | drift, monitor, production, distribution shift | `drift-detection` |
 | baseline, naive, benchmark, equivalent date | `baseline-forecasting` |

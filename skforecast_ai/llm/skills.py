@@ -68,7 +68,12 @@ _KEYWORD_SKILLS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"feature.selection|rfecv|select.feature|select_features|selectfrommodel|feature.importance", re.I), "feature-selection"),
     (re.compile(r"metric|\bmae\b|\bmse\b|\bmape\b|\brmse\b|smape|\bmase\b|rmsse|pinball|\bcrps\b|coverage|scoring|loss.function", re.I), "metric-selection"),
     (re.compile(r"\brnn\b|lstm|\bgru\b|deep.learn|keras|tensorflow|neural|ForecasterRnn", re.I), "deep-learning-forecasting"),
-    (re.compile(r"chronos|timesfm|moirai|foundation|zero.shot|cold.start|tabicl|tabpfn|pre.?trained|ForecasterFoundation", re.I), "foundation-forecasting"),
+    # Every foundation model of skforecast by name, so a question about one
+    # loads the skill whatever the plan is. The short names are bounded:
+    # `T0` only in capitals or with its provider (`t0` is also a time
+    # index), `nori` and `ci-proto` as whole words, and TimeH2O never as
+    # `h2o` alone, which is the name of a dataset.
+    (re.compile(r"chronos|timesfm|moirai|foundation|zero.shot|cold.start|tabicl|tabpfn|pre.?trained|ForecasterFoundation|tirex|\bts.?icl\b|timestral|time.?h2o|chakra|\bci.?proto\b|\bnori\b|theforecastingcompany|tfc.?t0|\bt0.alpha|(?-i:\bT0\b)", re.I), "foundation-forecasting"),
     (re.compile(r"arima|sarimax|\bets\b|\barar\b|\bstatistical\b|exponential.smoothing|seasonal.order|ForecasterStats", re.I), "statistical-models"),
     (re.compile(r"drift|monitor|deploy|production|distribution.shift|out.of.range|RangeDrift|PopulationDrift", re.I), "drift-detection"),
     (re.compile(r"\bbaselines?\b|\bnaive\b|seasonal.naive|\bbenchmark|equivalent.date|ForecasterEquivalentDate|grid_search_equivalent_date", re.I), "baseline-forecasting"),
