@@ -68,7 +68,12 @@ _KEYWORD_SKILLS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"feature.selection|rfecv|select.feature|select_features|selectfrommodel|feature.importance", re.I), "feature-selection"),
     (re.compile(r"metric|\bmae\b|\bmse\b|\bmape\b|\brmse\b|smape|\bmase\b|rmsse|pinball|\bcrps\b|coverage|scoring|loss.function", re.I), "metric-selection"),
     (re.compile(r"\brnn\b|lstm|\bgru\b|deep.learn|keras|tensorflow|neural|ForecasterRnn", re.I), "deep-learning-forecasting"),
-    (re.compile(r"chronos|timesfm|moirai|foundation|zero.shot|cold.start|tabicl|tabpfn|pre.?trained|ForecasterFoundation", re.I), "foundation-forecasting"),
+    # Every foundation model of skforecast by name, so a question about one
+    # loads the skill whatever the plan is. The short names are bounded:
+    # `T0` only in capitals or with its provider (`t0` is also a time
+    # index), `nori` and `ci-proto` as whole words, and TimeH2O never as
+    # `h2o` alone, which is the name of a dataset.
+    (re.compile(r"chronos|timesfm|moirai|foundation|zero.shot|cold.start|tabicl|tabpfn|pre.?trained|ForecasterFoundation|tirex|\bts.?icl\b|timestral|time.?h2o|chakra|\bci.?proto\b|\bnori\b|theforecastingcompany|tfc.?t0|\bt0.alpha|(?-i:\bT0\b)", re.I), "foundation-forecasting"),
     (re.compile(r"arima|sarimax|\bets\b|\barar\b|\bstatistical\b|exponential.smoothing|seasonal.order|ForecasterStats", re.I), "statistical-models"),
     (re.compile(r"drift|monitor|deploy|production|distribution.shift|out.of.range|RangeDrift|PopulationDrift", re.I), "drift-detection"),
     (re.compile(r"\bbaselines?\b|\bnaive\b|seasonal.naive|\bbenchmark|equivalent.date|ForecasterEquivalentDate|grid_search_equivalent_date", re.I), "baseline-forecasting"),
@@ -117,25 +122,25 @@ _SKILL_OVERRIDES: dict[str, set[str]] = {
 # Measured token estimates (chars / 4) for each skill (SKILL.md + references/).
 _SKILL_TOKEN_ESTIMATES: dict[str, int] = {
     "autocorrelation-and-lag-selection": 2035,
-    "backtesting-configuration": 3089,
+    "backtesting-configuration": 3153,
     "baseline-forecasting": 2080,
-    "choosing-a-forecaster": 3055,
-    "complete-api-reference": 12778,
+    "choosing-a-forecaster": 3086,
+    "complete-api-reference": 13004,
     "deep-learning-forecasting": 6301,
     "drift-detection": 1256,
-    "feature-engineering": 11069,
+    "feature-engineering": 11344,
     "feature-selection": 1734,
     "forecasting-multiple-series": 2094,
     "forecasting-single-series": 1532,
-    "foundation-forecasting": 13197,
-    "hyperparameter-optimization": 6876,
+    "foundation-forecasting": 18123,
+    "hyperparameter-optimization": 6912,
     "metric-selection": 6485,
-    "prediction-intervals": 5106,
+    "prediction-intervals": 5185,
     "statistical-models": 4363,
-    "troubleshooting-common-errors": 3877,
+    "troubleshooting-common-errors": 4011,
 }
 
-_REFERENCE_TOKEN_ESTIMATE = 10970  # llms-base.txt measured size
+_REFERENCE_TOKEN_ESTIMATE = 13000  # llms-base.txt measured size
 
 # A skill named with this suffix (`'hyperparameter-optimization/SKILL.md'`)
 # is loaded without its `references/`. The budget trimming sends it this

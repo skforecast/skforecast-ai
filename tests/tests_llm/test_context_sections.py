@@ -24,6 +24,7 @@ from skforecast_ai.llm.context import (
 )
 
 from tests.fixtures_assistant import df_single, make_comparison_result
+from tests.tests_execution.fixtures_prediction_dates import predictions_shifted
 from tests.fixtures_llm import (
     metrics_backtest_single,
     metrics_interval_multi,
@@ -749,6 +750,22 @@ def test_render_predictions_section_treats_step_as_identifier(send_data):
     assert "fold:" not in section
     if not send_data:
         assert "Folds: 4\nSteps of the horizon: 1 to 5" in section
+
+
+def test_render_predictions_section_steps_range_with_predictions_off_the_data():
+    """
+    Test that the range of the steps is given in whole numbers when some
+    predictions have no step: skforecast leaves it missing in the
+    predictions dated at times that are not in the data, which turns the
+    column into floats ("1.0 to 3.0" before).
+    """
+    section = render_predictions_section(
+        predictions_shifted, send_data=False, send_observed=True
+    )
+
+    assert predictions_shifted["step"].tolist()[:3] == [1.0, 2.0, 3.0]
+    assert predictions_shifted["step"].isna().tolist() == [False] * 3 + [True] * 3
+    assert "Folds: 2\nSteps of the horizon: 1 to 3\n" in section
 
 
 def test_render_predictions_section_counts_rows_without_prediction():

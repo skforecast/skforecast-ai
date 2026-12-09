@@ -17,6 +17,8 @@ The main changes in this release are:
 
 + <span class="badge text-bg-feature">Feature</span> [<code>ForecastingAssistant.backtest()</code>][assistant] gives the mean absolute error by step of the horizon (`error_by_step`, by series with several), computed by its script and stated in its summary, so the growth of the error with the horizon is visible without reading the predictions ([#157](https://github.com/skforecast/skforecast-ai/pull/157)).
 
++ <span class="badge text-bg-feature">Feature</span> The foundation models new in skforecast 0.28.0, TimeH2O of H2O.ai, ChakraTS of YHat Labs and ci-proto of Continuous Intelligence, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs ci-proto by default and the other two with `--allow-model` ([#158](https://github.com/skforecast/skforecast-ai/pull/158)).
+
 + <span class="badge text-bg-enhancement">Enhancement</span> skforecast-ai works with pandas 3, the version a new environment gets with skforecast 0.28, with the same plans and predictions as with pandas 2.3, which is still supported ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
 !!! warning "Before upgrading"
@@ -36,14 +38,20 @@ The main changes in this release are:
 
 + Compatibility with pandas 3, the version a new environment gets with skforecast 0.28. skforecast-ai 0.5.0 could be installed with it and failed: daily data were profiled with frequency `'86400ms'`, text exogenous variables were read as numbers... pandas 2.3 is still supported, with the same plans and predictions ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
++ The TimeH2O models of H2O.ai (`h2oai/timeh2o-v1`, `h2oai/timeh2o-v1-tiny`), ChakraTS of YHat Labs (`yhatlabs/ChakraTS-OS-10M`) and ci-proto of Continuous Intelligence (`ContinuousIntelligence/ci-proto`), new in skforecast 0.28.0, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs ci-proto by default; TimeH2O (non-commercial license, gated weights) and ChakraTS (non-commercial license, account of its provider) need `--allow-model`. See the [MCP server guide][mcp-guide] ([skforecast#1563](https://github.com/skforecast/skforecast/pull/1563), [skforecast#1581](https://github.com/skforecast/skforecast/pull/1581), [skforecast#1582](https://github.com/skforecast/skforecast/pull/1582), [#158](https://github.com/skforecast/skforecast-ai/pull/158)).
+
++ New `PredictionDatesWarning` of [<code>ForecastingAssistant.backtest()</code>][assistant] and `compare()` when skforecast 0.28 dates predictions at times that are not in the data (daily data in a time zone, in a fold that crosses a daylight saving time change), which leaves them out of the metrics. The warning and the summary count them and say how to evaluate them. See [Exceptions][exceptions] ([skforecast#1556](https://github.com/skforecast/skforecast/pull/1556), [#158](https://github.com/skforecast/skforecast-ai/pull/158)).
+
 
 **Changed**
 
-+ With pandas 3, four outputs follow pandas: quarterly data that start in January have frequency `'QS-JAN'` instead of `'QS-OCT'` (same plan), the predictions of a CSV file are dated in `datetime64[us]` instead of `datetime64[ns]`, a missing `estimator` or `error` in the table of [<code>ForecastingAssistant.compare()</code>][assistant] is `NaN` instead of `None`, and dates with a time zone name pandas 3 does not read (`'CET'`) raise `InvalidInputError`, where pandas 2.3 drops the zone ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
++ With pandas 3, four outputs follow pandas: quarterly data that start in January have frequency `'QS-JAN'` instead of `'QS-OCT'` (from pandas 3.1; same plan), the predictions of a CSV file are dated in `datetime64[us]` instead of `datetime64[ns]`, a missing `estimator` or `error` in the table of [<code>ForecastingAssistant.compare()</code>][assistant] is `NaN` instead of `None`, and dates with a time zone name pandas 3 does not read (`'CET'`) raise `InvalidInputError`, where pandas 2.3 drops the zone ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
 + The generated scripts convert dates written as whole numbers (`20200131`) to text before reading them with their format (`data['date'] = data['date'].astype(str)`), since pandas 3.1 deprecates reading whole numbers with a format. The predictions are the same ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
 + The summaries that `ask()` and coding agents read are more precise: that of [<code>ForecastingAssistant.compare()</code>][assistant] says which period the baseline repeats, that of a backtest of one series with missing values says when no test date lacks one, and the plan and `create_cv()` state what happens to a test date without a value as a condition ([#157](https://github.com/skforecast/skforecast-ai/pull/157)).
+
++ [<code>ForecastingAssistant.ask()</code>][assistant] answers from the skills of skforecast 0.28.0, which cover its three new foundation models, and sends up to 25,000 tokens of them per question instead of 20,000: the skill of the foundation models grew, and under the previous ceiling a question about one of them lost the parameters of the models. Such a question sends about 5,000 input tokens more than in 0.5.0. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158)).
 
 + skforecast-ai now requires `skforecast>=0.28.0` and Python 3.11 or later: with Python 3.10, pip keeps installing 0.5.0. The minimum versions of numpy, pandas, scipy and statsmodels rise to those of skforecast 0.28 (2.0, 2.3, 1.13 and 0.14.6), and installing skforecast-ai 0.6.0 upgrades them if they are older ([#151](https://github.com/skforecast/skforecast-ai/pull/151)).
 
@@ -51,6 +59,8 @@ The main changes in this release are:
 **Fixed**
 
 + Fixed an issue in [<code>ForecastingAssistant.forecast()</code>][assistant] with `exog` where daily data in a time zone with daylight saving time, whose last date is the day of a change, accepted no future values: the dates to forecast were expected 24 hours after the last date (at 01:00 or 23:00) instead of at midnight, as skforecast dates them ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
+
++ Fixed an issue in [<code>ForecastingAssistant.ask()</code>][assistant] where a question naming TiRex, T0, Nori, TS-ICL or Timestral did not load the skill of the foundation models unless the plan already used one, so the answer came without their documentation. Every foundation model of skforecast is now recognised by name, the three new ones included. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158)).
 
 + Fixed an issue in the [CLI][cli] where `ask`, `check-llm --test-call`, `refine-plan --prompt` and `backtest --prompt` printed the Logfire banner of pydantic-ai 2.62 or later on stderr, in a terminal or under a coding agent. The Python API leaves it to `pydantic_ai.BANNER_ENABLED` ([#155](https://github.com/skforecast/skforecast-ai/pull/155)).
 

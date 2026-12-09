@@ -27,6 +27,10 @@ from ..schemas import DataProfile, ForecastPlan, RenderedScript
 from ..exceptions import InvalidInputError
 from .comparison import aggregate_metrics
 from .interval_coverage import INTERVAL_METRICS, describe_interval_coverage
+from .prediction_dates import (
+    describe_predictions_not_in_data,
+    predictions_not_in_data,
+)
 from ._exec import exec_rendered
 
 # Column of the mean absolute error in `error_by_step`, the table of the
@@ -86,10 +90,13 @@ def run_backtest(
         Dictionary with keys `'metrics'`, `'predictions'`, `'error_by_step'`
         (the mean absolute error by step of the horizon, and by series with
         several, that the script computes), `'rendered_code'`,
-        `'explanation'` and `'left_out_of_folds'`: the text about the series
+        `'explanation'`, `'left_out_of_folds'` (the text about the series
         that the backtest did not forecast in some test fold where they have
-        a value (see `series_left_out_of_folds`), also at the end of the
-        explanation, or None.
+        a value, see `series_left_out_of_folds`; also at the end of the
+        explanation, or None) and `'not_in_data'` (the text about the
+        predictions dated at times that are not in the data, see
+        `describe_predictions_not_in_data`; also in the explanation, or
+        None).
     """
 
     # Render backtesting code
@@ -124,6 +131,11 @@ def run_backtest(
         plan     = plan,
     )
 
+    # skforecast warns about the predictions whose date is not in the data,
+    # which the script silences too (`suppress_warnings=True`): they are
+    # read from the predictions, where their `step` is missing.
+    not_in_data = describe_predictions_not_in_data(predictions)
+
     # Build explanation
     explanation = _build_backtest_explanation(
         cv_explanation = cv_explanation,
@@ -135,6 +147,7 @@ def run_backtest(
             profile.n_series == 1
             and (bool(profile.missing_target) or profile.has_gaps)
         ),
+        not_in_data    = not_in_data,
     )
     if left_out is not None:
         explanation = f"{explanation} {left_out}"
@@ -146,6 +159,7 @@ def run_backtest(
         "rendered_code": rendered,
         "explanation": explanation,
         "left_out_of_folds": left_out,
+        "not_in_data": not_in_data,
     }
 
 
@@ -230,9 +244,11 @@ def _dates_without_value(predictions: pd.DataFrame | None) -> int | None:
     Count the test dates of a backtest of a single series whose target has
     no observed value (`y_true` missing), which skforecast leaves out of the
     metrics. A date that overlapping folds predict twice counts once, as in
-    `n_evaluated`. None when they cannot be counted: for several series (a
-    `level` column), whose backtest drops them per series, and for
-    predictions without `y_true`.
+    `n_evaluated`. The predictions dated at times that are not in the data
+    do not count (see `predictions_not_in_data`): the data have no such
+    date, and the summary counts them apart. None when they cannot be
+    counted: for several series (a `level` column), whose backtest drops
+    them per series, and for predictions without `y_true`.
     """
     if (
         predictions is None
@@ -240,8 +256,12 @@ def _dates_without_value(predictions: pd.DataFrame | None) -> int | None:
         or "level" in predictions.columns
     ):
         return None
+    without_value = predictions[OBSERVED_COLUMN].isna()
+    not_in_data = predictions_not_in_data(predictions)
+    if not_in_data is not None:
+        without_value &= ~not_in_data
 
-    return int(predictions.index[predictions[OBSERVED_COLUMN].isna()].nunique())
+    return int(predictions.index[without_value].nunique())
 
 
 def _fewest_predictions_per_step(predictions: pd.DataFrame | None) -> int | None:
@@ -366,6 +386,7 @@ def _build_backtest_explanation(
     interval: list[float] | None = None,
     error_by_step: pd.DataFrame | None = None,
     target_missing: bool = False,
+    not_in_data: str | None = None,
 ) -> str:
     """
     Build the full backtesting explanation.
@@ -379,7 +400,9 @@ def _build_backtest_explanation(
     sentence after the results states it, and with a single series another
     one counts the test dates without an observed value, which skforecast
     leaves out of the metrics (or says that there is none, when the target
-    has missing values elsewhere). Then the mean absolute error by step of
+    has missing values elsewhere). The predictions dated at times that are
+    not in the data, which the metrics leave out too, have their own
+    sentences (`not_in_data`). Then the mean absolute error by step of
     the horizon that the script computes (see `_describe_error_by_step`),
     unless a step is measured on a single prediction: its error would give
     the observed value, so the summary only says where the table is.
@@ -401,6 +424,9 @@ def _build_backtest_explanation(
         Whether the target of a single series has missing values or
         missing timestamps, so the summary also says when no test date is
         left out of the metrics.
+    not_in_data : str, default None
+        Text about the predictions dated at times that are not in the data
+        (see `describe_predictions_not_in_data`).
 
     Returns
     -------
@@ -443,13 +469,15 @@ def _build_backtest_explanation(
                 f"{explanation} The metrics leave out {without_value} {dates} "
                 f"without an observed value of the target."
             )
-        elif target_missing and without_value == 0:
+        elif target_missing and without_value == 0 and not_in_data is None:
             # The plan and `create_cv()` say what happens to a test date
             # without a value; this says that no test date had one.
             explanation = (
                 f"{explanation} Every test date has an observed value of the "
                 f"target: the metrics leave none out."
             )
+        if not_in_data is not None:
+            explanation = f"{explanation} {not_in_data}"
         if error_by_step is not None and _fewest_predictions_per_step(predictions) == 1:
             # The error of a single prediction, next to the prediction,
             # gives its observed value, which the summary never states.
@@ -462,6 +490,8 @@ def _build_backtest_explanation(
             by_step = _describe_error_by_step(error_by_step)
             if by_step is not None:
                 explanation = f"{explanation} {by_step}"
+    elif not_in_data is not None:
+        explanation = f"{explanation} {not_in_data}"
     coverage = describe_interval_coverage(metrics, predictions, interval)
     if coverage is not None:
         explanation = f"{explanation} {coverage}"

@@ -513,8 +513,13 @@ def _summarize_dataframe(df: Any, send_observed: bool = False) -> str:
     # range of the steps are given.
     if "fold" in df.columns:
         parts.append(f"Folds: {df['fold'].nunique()}")
-    if "step" in df.columns and len(df) > 0:
-        parts.append(f"Steps of the horizon: {df['step'].min()} to {df['step'].max()}")
+    # skforecast leaves the step missing in the predictions dated at times
+    # that are not in the data, which turns the column into floats.
+    steps = df["step"].dropna() if "step" in df.columns else []
+    if len(steps) > 0:
+        parts.append(
+            f"Steps of the horizon: {int(steps.min())} to {int(steps.max())}"
+        )
     missing_notice = _missing_predictions_note(df)
     if missing_notice:
         parts.append(missing_notice)

@@ -287,11 +287,14 @@ The server reads the license of each foundation model from skforecast. By defaul
 | TabICL | `soda-inria/tabicl` | Yes | |
 | Nori | `Synthefy/Nori` | Yes | |
 | t0 | `theforecastingcompany/t0` | Yes | |
+| ci-proto | `ContinuousIntelligence/ci-proto` | Yes | |
 | TimesFM 3.0 | `google/timesfm-3.0` | With `--allow-model` | Non-commercial |
 | Moirai | `Salesforce/moirai-2` | With `--allow-model` | CC-BY-NC-4.0 |
 | TabPFN | `priorlabs/tabpfn` | With `--allow-model` | Non-commercial; Prior Labs requires an account and accepting its license |
 | TS-ICL | `taharnbl/TS-ICL` | With `--allow-model` | Non-commercial |
 | Timestral | `mistralai/Timestral` | With `--allow-model` | Modified MIT: no rights for companies above USD 20 million of monthly revenue |
+| TimeH2O | `h2oai/timeh2o` | With `--allow-model` | Non-commercial; the weights are gated on the Hugging Face Hub |
+| ChakraTS | `yhatlabs/ChakraTS-OS` | With `--allow-model` | Non-commercial; YHat Labs requires an account and accepting its license |
 
 Without the option, `plan`, `refine_plan` and `compare` reject those models with `model_not_allowed`, whose hint tells the agent which option to ask you for.
 

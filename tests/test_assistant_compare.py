@@ -45,6 +45,7 @@ from skforecast_ai import (
     InvalidInputTypeError,
     MissingBackendWarning,
     PlanEditsDiscardedWarning,
+    PredictionDatesWarning,
 )
 
 from tests.fixtures_csv_dialect import df_dialect, write_dialect
@@ -74,6 +75,7 @@ from tests.fixtures_datasets import (
 )
 from tests.fixtures_assistant import (
     df_crossing_zero,
+    df_daily_0100_madrid,
     df_multi_wide,
     df_no_exog,
     df_single,
@@ -1876,6 +1878,59 @@ def test_compare_FoldsLeftOutWarning_once_names_candidates_that_left_series_out_
     ]
     assert left_out == [warn_msg]
     assert result.explanation.endswith(f" {warn_msg}")
+
+
+def test_compare_PredictionDatesWarning_once_names_candidates_with_predictions_off_the_data():
+    """
+    Test that a comparison gives one PredictionDatesWarning, also at the end
+    of its explanation, naming the candidates whose backtest has predictions
+    dated at times that are not in the data, with how many each: daily data
+    at 01:00 in Europe/Madrid, whose predictions after the daylight saving
+    time change of 2025-03-30 are dated at 02:00. The warning of the
+    backtest of each candidate, which would not say which candidate it is
+    about, is not given.
+    """
+    profile = assistant.profile(df_daily_0100_madrid, target="y", date_column="date")
+    plan = assistant.plan(profile, steps=7, forecaster="ForecasterEquivalentDate")
+    cv = assistant.create_cv(profile, plan)
+    candidates = [
+        ("naive", {"forecaster": "ForecasterEquivalentDate"}),
+        ("arima", {"forecaster": "ForecasterStats"}),
+    ]
+    warn_msg = (
+        "The backtests of these candidates have predictions dated at a time "
+        "that is not in the data (number of predictions in brackets): 'naive' "
+        "(6), 'arima' (6). The first is at 2025-03-31 02:00:00+02:00. They "
+        "have no observed value, so the metrics leave them out. With dates in "
+        "a time zone (Europe/Madrid), this usually happens when a test fold "
+        "crosses a daylight saving time change. If the dates follow the local "
+        "calendar (the same local time at every date), pass them without the "
+        "time zone (`.dt.tz_localize(None)` in pandas) to evaluate those "
+        "predictions."
+    )
+
+    with pytest.warns(
+        PredictionDatesWarning, match=f"^{re.escape(warn_msg)}$"
+    ) as caught:
+        result = assistant.compare(
+            data          = df_daily_0100_madrid,
+            cv            = cv,
+            target        = "y",
+            date_column   = "date",
+            candidates    = candidates,
+            profile       = profile,
+            baseline      = False,
+            show_progress = False,
+        )
+
+    off_the_data = [
+        str(w.message)
+        for w in caught
+        if issubclass(w.category, PredictionDatesWarning)
+    ]
+    assert off_the_data == [warn_msg]
+    assert result.explanation.endswith(f" {warn_msg}")
+    assert result.results["n_evaluated"].tolist() == [39, 39]
 
 
 def test_compare_AllCandidatesFailedError_when_every_candidate_forecasts_a_series_in_no_fold():

@@ -71,6 +71,19 @@ df_biweekly = pd.DataFrame(
     }
 )
 
+# --- Daily series at 01:00 in Europe/Madrid (150 observations) ---
+# It crosses the daylight saving time change of 2025-03-30. skforecast dates
+# the predictions of a backtest that follow the change at 02:00, one hour
+# after the dates of the data, so they have no observed value.
+df_daily_0100_madrid = pd.DataFrame(
+    {
+        "date": pd.date_range(
+            "2024-12-01 01:00", periods=150, freq="D", tz="Europe/Madrid"
+        ),
+        "y": 10.0 + np.arange(150) % 7,
+    }
+)
+
 # --- Short series fixture (25 daily observations) ---
 _n_obs_short = 25
 _dates_short = pd.date_range("2023-01-01", periods=_n_obs_short, freq="D")

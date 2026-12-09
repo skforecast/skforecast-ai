@@ -23,6 +23,14 @@ Usage
     # Print the local skill inventory as a Markdown table (no network)
     python tools/ai/sync_skforecast_assets.py --inventory
 
+    # Sync, or check, from an archive file instead of downloading it, where
+    # github.com cannot be reached (a cloud session, whose proxy answers 403).
+    # The archive needs a top-level directory, as the ones GitHub serves:
+    git -C ../skforecast archive --format=tar.gz --prefix=skforecast/ \
+        0.28.x -o /tmp/skforecast.tar.gz
+    python tools/ai/sync_skforecast_assets.py --archive /tmp/skforecast.tar.gz
+    python tools/ai/sync_skforecast_assets.py --check --archive /tmp/skforecast.tar.gz
+
 Both the sync and the check report the skills added, removed or whose
 description changed, because the skill inventory is mirrored by hand in
 `skforecast_ai/llm/skills.py`, `docs/user-guides/skills.md` and the tests.
@@ -41,7 +49,7 @@ import re
 import shutil
 import sys
 import tarfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -129,11 +137,36 @@ def _download(url: str, branch: str) -> bytes:
         sys.exit(f"Error: could not reach {url}: {exc.reason}")
 
 
+def _read_archive(archive: Path) -> bytes:
+    """Return the content of the local archive file *archive* as bytes."""
+    try:
+        return archive.read_bytes()
+    except OSError as exc:
+        sys.exit(f"Error: could not read the archive {archive}: {exc.strerror}")
+
+
+def _fetch(branch: str, archive: Path | None) -> bytes:
+    """
+    Return the bytes of the skforecast archive: those of the file *archive*
+    when one is given, otherwise the download of *branch* from GitHub.
+    """
+    if archive is not None:
+        print(f"Reading skforecast archive from {archive} ...")
+        return _read_archive(archive)
+    print(f"Downloading skforecast archive (branch: {branch}) ...")
+    return _download(_archive_url(branch), branch)
+
+
 def _extract_from_tarball(
     data: bytes,
 ) -> tuple[bytes | None, dict[str, bytes]]:
     """
     Extract llms-base.txt and skills from tarball bytes.
+
+    Exits when the bytes are not a tar archive, when a skill file would be
+    written outside the skills directory, or when the archive holds neither
+    llms-base.txt nor skills under a top-level directory: syncing would
+    write nothing and the check would pass without comparing anything.
 
     Returns
     -------
@@ -144,7 +177,12 @@ def _extract_from_tarball(
     llms_data = None
     skills: dict[str, bytes] = {}
 
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+    try:
+        tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:*")
+    except tarfile.TarError as exc:
+        sys.exit(f"Error: the archive is not a tar file: {exc}")
+
+    with tf:
         for member in tf.getmembers():
             if not member.isfile():
                 continue
@@ -164,7 +202,20 @@ def _extract_from_tarball(
                 if f:
                     # e.g. "skills/complete-api-reference/references/method-signatures.md"
                     skill_rel = rel_path[len(TARBALL_SKILLS_PREFIX):]
+                    # The path becomes a file under the skills directory.
+                    if ".." in PurePosixPath(skill_rel).parts:
+                        sys.exit(
+                            f"Error: unsafe path in the archive: {member.name}"
+                        )
                     skills[skill_rel] = f.read()
+
+    if llms_data is None and not skills:
+        sys.exit(
+            f"Error: the archive holds neither {TARBALL_LLMS_PATH} nor "
+            f"{TARBALL_SKILLS_PREFIX} under a top-level directory.\n"
+            "Hint: an archive made with `git archive` needs "
+            "`--prefix=skforecast/`."
+        )
 
     return llms_data, skills
 
@@ -366,11 +417,12 @@ def print_inventory() -> None:
 # ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
-def sync(branch: str) -> None:
-    """Download and write llms-base.txt and skills/ from the tarball."""
-    url = _archive_url(branch)
-    print(f"Downloading skforecast archive (branch: {branch}) ...")
-    data = _download(url, branch)
+def sync(branch: str, archive: Path | None = None) -> None:
+    """
+    Write llms-base.txt and skills/ from the tarball of *branch*, or from
+    the file *archive* when one is given.
+    """
+    data = _fetch(branch, archive)
 
     llms_data, skills = _extract_from_tarball(data)
 
@@ -414,11 +466,12 @@ def sync(branch: str) -> None:
         _print_manual_files_reminder()
 
 
-def check(branch: str) -> None:
-    """Verify local assets match the pinned remote version."""
-    url = _archive_url(branch)
-    print(f"Fetching skforecast archive (branch: {branch}) for check ...")
-    data = _download(url, branch)
+def check(branch: str, archive: Path | None = None) -> None:
+    """
+    Verify local assets match the pinned remote version, or the file
+    *archive* when one is given.
+    """
+    data = _fetch(branch, archive)
 
     llms_data, skills = _extract_from_tarball(data)
     failed = False
@@ -463,9 +516,10 @@ def check(branch: str) -> None:
             print(f"  skills/: OK ({len(skills)} files)")
 
     if failed:
+        source = f"--branch {branch}" if archive is None else f"--archive {archive}"
         sys.exit(
             "\nCheck failed. Run "
-            f"`python tools/ai/sync_skforecast_assets.py --branch {branch}` to update."
+            f"`python tools/ai/sync_skforecast_assets.py {source}` to update."
         )
 
     print("\nAll checks passed.")
@@ -499,18 +553,32 @@ def main() -> None:
             "from pyproject.toml skforecast version pin (e.g. >=0.22 -> 0.22.x)."
         ),
     )
+    parser.add_argument(
+        "--archive",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help=(
+            "Read the skforecast archive from this tar file (gzip or not) "
+            "instead of downloading it, for a machine that cannot reach "
+            "github.com. It needs a top-level directory, as the archives of "
+            "GitHub: `git archive --format=tar.gz --prefix=skforecast/ "
+            "<branch> -o FILE` in a clone of skforecast. --branch is not used."
+        ),
+    )
     args = parser.parse_args()
 
     if args.inventory:
         print_inventory()
         return
 
-    branch = _resolve_branch(args.branch)
+    # The archive file is the version to sync: no branch to resolve.
+    branch = args.branch if args.archive else _resolve_branch(args.branch)
 
     if args.check:
-        check(branch)
+        check(branch, args.archive)
     else:
-        sync(branch)
+        sync(branch, args.archive)
 
 
 if __name__ == "__main__":
