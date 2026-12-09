@@ -59,6 +59,25 @@ asked about twice: with `refit` passed by the user (`cv`, the one the
 backtest and the comparisons run) and with every parameter left to the
 rules (`cv_defaults`), whose summary gives the reason of the defaults.
 
+Three more read what a foundation model, a file and missing values add.
+`foundation_named_model` runs on the four datasets: questions that name a
+foundation model (Timestral, ci-proto) with only a profile, so the file of
+the adapter comes from the name in the question. The single series get a
+target with missing values, as a plan (`missing_target_plan`) and as its
+backtest (`missing_target_backtest`): the test dates the metrics leave out
+on `bike_sharing`, none on `h2o`, whose estimator does not accept them.
+`exog_file_format` runs on `bike_sharing`, the only dataset with exogenous
+variables: its data written as a CSV in cp1252, with `;` and dates written
+day first, and whether the answer says how the script reads
+`exog_future.csv`, which the context does not state.
+
+Every question reports the skills of the answer (`answer.skills`) and the
+files of each one that were sent, which is where to check that
+`foundation-forecasting` goes with the file of the adapter of the model of
+the plan or of the question, and the tokens the provider reports. The
+report ends with the totals of the run. A dry run reports the same skills
+and an estimate of the tokens, without calling a model.
+
 The backtest of a foundation model (`foundation_backtest`), the only
 scenario with the `inference_windows` of a strategy, loads the weights of
 Chronos-2 small: it needs `chronos-forecasting` installed and the weights
@@ -66,8 +85,9 @@ in the Hugging Face cache or network access to download them. Without
 them the script says so and skips the scenario, and the default comparison
 of `h2o` runs without ForecasterFoundation.
 
-A full run makes 43 to 45 calls per dataset. With `google:gemini-3.8-flash`
-that is a few cents. Ad hoc reports land in this folder with a timestamped
+A full run makes 51 to 57 calls per dataset, 216 on the four, with about
+2.3 million input tokens by the estimate of the dry run. With
+`google:gemini-3.8-flash` that is a few cents. Ad hoc reports land in this folder with a timestamped
 name and are ignored by git.
 
 ## What to keep
