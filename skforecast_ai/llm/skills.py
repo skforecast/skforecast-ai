@@ -117,25 +117,25 @@ _SKILL_OVERRIDES: dict[str, set[str]] = {
 # Measured token estimates (chars / 4) for each skill (SKILL.md + references/).
 _SKILL_TOKEN_ESTIMATES: dict[str, int] = {
     "autocorrelation-and-lag-selection": 2035,
-    "backtesting-configuration": 3089,
+    "backtesting-configuration": 3153,
     "baseline-forecasting": 2080,
-    "choosing-a-forecaster": 3055,
-    "complete-api-reference": 12778,
+    "choosing-a-forecaster": 3086,
+    "complete-api-reference": 13004,
     "deep-learning-forecasting": 6301,
     "drift-detection": 1256,
-    "feature-engineering": 11069,
+    "feature-engineering": 11344,
     "feature-selection": 1734,
     "forecasting-multiple-series": 2094,
     "forecasting-single-series": 1532,
-    "foundation-forecasting": 13197,
-    "hyperparameter-optimization": 6876,
+    "foundation-forecasting": 18123,
+    "hyperparameter-optimization": 6912,
     "metric-selection": 6485,
-    "prediction-intervals": 5106,
+    "prediction-intervals": 5185,
     "statistical-models": 4363,
-    "troubleshooting-common-errors": 3877,
+    "troubleshooting-common-errors": 4011,
 }
 
-_REFERENCE_TOKEN_ESTIMATE = 10970  # llms-base.txt measured size
+_REFERENCE_TOKEN_ESTIMATE = 13000  # llms-base.txt measured size
 
 # A skill named with this suffix (`'hyperparameter-optimization/SKILL.md'`)
 # is loaded without its `references/`. The budget trimming sends it this
