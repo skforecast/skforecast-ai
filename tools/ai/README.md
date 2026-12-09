@@ -11,7 +11,7 @@ repository and never edited here.
 
 | Path | Purpose |
 |:-----|:--------|
-| `sync_skforecast_assets.py` | Downloads the skills and `llms-base.txt` from a skforecast branch or tag, then rewrites the token estimates in `skforecast_ai/llm/skills.py`. `--check` compares them without writing; `--inventory` prints the local skill table. |
+| `sync_skforecast_assets.py` | Downloads the skills and `llms-base.txt` from a skforecast branch or tag, then rewrites the token estimates in `skforecast_ai/llm/skills.py`. `--check` compares them without writing; `--inventory` prints the local skill table; `--archive FILE` reads a tar archive of skforecast instead of downloading it, where `github.com` cannot be reached (a cloud session): `git archive --format=tar.gz --prefix=skforecast/ <branch> -o FILE` in a clone of skforecast makes one. |
 | `measure_skill_tokens.py` | Estimates the tokens of each skill and of `llms-base.txt`. `--update` rewrites the constants in `skforecast_ai/llm/skills.py` (the sync already does it); `--check` and `--report` are used by CI. |
 
 The workflow `.github/workflows/ai-context-check.yml` runs both in `--check`

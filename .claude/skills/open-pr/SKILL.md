@@ -53,6 +53,8 @@ ones before merge.
    python tools/ai/measure_skill_tokens.py --check
    python tools/ai/sync_skforecast_assets.py --check --branch auto
    ```
+   Without access to `github.com` (a cloud session), the second one takes
+   `--archive FILE` instead of `--branch`: see `/sync-skforecast-assets`.
    Changes to `skforecast_ai/skills/` or
    `skforecast_ai/resources/llms-base.txt` must come from the sync script,
    never from a hand edit.
