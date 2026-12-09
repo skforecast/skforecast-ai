@@ -88,6 +88,9 @@ FOUNDATION_MODEL_ID_PREFIXES: tuple[str, ...] = (
     "Synthefy/Nori",
     "taharnbl/TS-ICL",
     "mistralai/Timestral",
+    "h2oai/timeh2o",
+    "yhatlabs/ChakraTS-OS",
+    "ContinuousIntelligence/ci-proto",
 )
 
 BASELINE_FORECASTERS: set[str] = {

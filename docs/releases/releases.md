@@ -17,6 +17,8 @@ The main changes in this release are:
 
 + <span class="badge text-bg-feature">Feature</span> [<code>ForecastingAssistant.backtest()</code>][assistant] gives the mean absolute error by step of the horizon (`error_by_step`, by series with several), computed by its script and stated in its summary, so the growth of the error with the horizon is visible without reading the predictions ([#157](https://github.com/skforecast/skforecast-ai/pull/157)).
 
++ <span class="badge text-bg-feature">Feature</span> The foundation models new in skforecast 0.28.0, TimeH2O of H2O.ai, ChakraTS of YHat Labs and ci-proto of Continuous Intelligence, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs ci-proto by default and the other two with `--allow-model`.
+
 + <span class="badge text-bg-enhancement">Enhancement</span> skforecast-ai works with pandas 3, the version a new environment gets with skforecast 0.28, with the same plans and predictions as with pandas 2.3, which is still supported ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
 !!! warning "Before upgrading"
@@ -35,6 +37,8 @@ The main changes in this release are:
 + [<code>ForecastingAssistant.backtest()</code>][assistant] gives the mean absolute error by step of the horizon, by series with several: the script computes it from the predictions, the result carries it in `error_by_step`, the summary and the CLI show it, and the `backtest` tool of the MCP server writes it to a file. See [Results][results] ([#157](https://github.com/skforecast/skforecast-ai/pull/157)).
 
 + Compatibility with pandas 3, the version a new environment gets with skforecast 0.28. skforecast-ai 0.5.0 could be installed with it and failed: daily data were profiled with frequency `'86400ms'`, text exogenous variables were read as numbers... pandas 2.3 is still supported, with the same plans and predictions ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
+
++ The TimeH2O models of H2O.ai (`h2oai/timeh2o-v1`, `h2oai/timeh2o-v1-tiny`), ChakraTS of YHat Labs (`yhatlabs/ChakraTS-OS-10M`) and ci-proto of Continuous Intelligence (`ContinuousIntelligence/ci-proto`), new in skforecast 0.28.0, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs ci-proto by default; TimeH2O (non-commercial license, gated weights) and ChakraTS (non-commercial license, account of its provider) need `--allow-model`. See the [MCP server guide][mcp-guide] ([skforecast#1563](https://github.com/skforecast/skforecast/pull/1563), [skforecast#1581](https://github.com/skforecast/skforecast/pull/1581), [skforecast#1582](https://github.com/skforecast/skforecast/pull/1582)).
 
 
 **Changed**
