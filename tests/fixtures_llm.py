@@ -25,6 +25,7 @@ from skforecast_ai.execution.comparison import (
 
 from .fixtures_assistant import (
     df_categorical_exog,
+    df_hourly_madrid,
     df_multi_long,
     df_no_exog,
     df_single,
@@ -353,6 +354,19 @@ code_backtest = "# backtest script\nbacktesting_forecaster(forecaster, y, cv)\n"
 # ForecasterStats on the monthly h2o data, with the strategy `create_cv()`
 # gives it (a refit in every fold on a fixed window) and hand-written
 # predictions and metrics, so no ARIMA model is fitted.
+# Hourly data in Europe/Madrid across the change to summer time, from
+# midnight to midnight: the dates of the profile and the default
+# `initial_train_size` (2024-04-03 00:00) are written with their time, the
+# context without UTC offset. Three lags, so that `describe()` cuts no list
+# and stays the context of `ask()`.
+profile_hourly_madrid = assistant.profile(
+    data=df_hourly_madrid, target="load", date_column="date"
+)
+plan_hourly_madrid = assistant.plan(
+    profile_hourly_madrid, steps=24, lags=[1, 2, 24]
+)
+cv_hourly_madrid = assistant.create_cv(profile_hourly_madrid, plan_hourly_madrid)
+
 profile_h2o = assistant.profile(data=df_h2o, target="x")
 plan_stats = assistant.plan(profile_h2o, steps=12, forecaster="ForecasterStats")
 plan_stats_single = assistant.plan(
@@ -1009,6 +1023,7 @@ GOLDEN_SCENARIOS = {
         code    = code_stats_backtest,
     ),
     "cv_strategy_stats": lambda: cv_stats,
+    "cv_strategy_hourly_time_zone": lambda: cv_hourly_madrid,
     "backtest_stats": lambda: make_backtest_result(
         profile     = profile_h2o,
         plan        = plan_stats,

@@ -84,6 +84,20 @@ df_daily_0100_madrid = pd.DataFrame(
     }
 )
 
+# --- Hourly series in Europe/Madrid, from midnight to midnight (480 obs) ---
+# It crosses the daylight saving time change of 2024-03-31, so its first
+# date is at UTC+01:00 and its last one, 2024-04-09 00:00, at UTC+02:00. The
+# default `initial_train_size` (70%, 336 observations) is also at midnight:
+# 2024-04-03 00:00.
+df_hourly_madrid = pd.DataFrame(
+    {
+        "date": pd.date_range(
+            "2024-03-20 00:00", periods=480, freq="h", tz="Europe/Madrid"
+        ),
+        "load": 10.0 + np.arange(480) % 24,
+    }
+)
+
 # --- Short series fixture (25 daily observations) ---
 _n_obs_short = 25
 _dates_short = pd.date_range("2023-01-01", periods=_n_obs_short, freq="D")

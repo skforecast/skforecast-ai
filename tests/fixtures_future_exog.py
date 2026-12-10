@@ -9,6 +9,7 @@ from tests.fixtures_assistant import (
     df_categorical_exog,
     df_day_first,
     df_day_first_exog,
+    df_hourly_madrid,
 )
 from tests.fixtures_datasets import df_items_sales_long
 
@@ -173,6 +174,22 @@ profile_dst, (plan_dst,) = _profile_and_plans(data_dst, ["Ridge"], target="y")
 exog_dst = pd.DataFrame(
     {"x": np.arange(7.0)},
     index=pd.date_range("2021-03-29", periods=7, freq="D", tz="Europe/Madrid"),
+)
+
+# --- Hourly time zone aware data ending at 2024-04-08 23:00 ---
+# The 7 dates to forecast run from midnight, 2024-04-09 00:00 (UTC+02:00),
+# to 06:00: the messages write the time also at midnight.
+data_hourly_madrid = df_hourly_madrid.iloc[:-1].assign(
+    temp=15.0 + np.arange(479) % 5
+)
+profile_hourly_madrid, (plan_hourly_madrid,) = _profile_and_plans(
+    data_hourly_madrid, ["Ridge"], target="load", date_column="date"
+)
+exog_hourly_madrid = pd.DataFrame(
+    {"temp": 15.0},
+    index=pd.date_range(
+        "2024-04-09 00:00", periods=7, freq="h", tz="Europe/Madrid"
+    ),
 )
 
 # --- Business-hour data (last date 2020-02-21 12:00) ---

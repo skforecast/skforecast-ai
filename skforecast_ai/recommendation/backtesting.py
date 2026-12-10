@@ -119,6 +119,7 @@ def default_initial_train_size(
         start_date=profile.data_profile.span_start_date,
         frequency=profile.data_profile.frequency,
         time_zone=profile.data_profile.time_zone,
+        with_time=profile.data_profile.dates_have_time,
     )
 
     # What skforecast needs to run, which is less than the minimum the rule
@@ -1259,11 +1260,11 @@ def _resolve_initial_train_size(
             )
         return int(value * data_profile.span_index_length)
     if isinstance(value, pd.Timestamp):
-        return _timestamp_to_str(value)
+        return _timestamp_to_str(value, data_profile.dates_have_time)
     return value
 
 
-def _timestamp_to_str(ts: pd.Timestamp) -> str:
+def _timestamp_to_str(ts: pd.Timestamp, with_time: bool = False) -> str:
     """
     Render a Timestamp as a date string, keeping the time only when set.
 
@@ -1271,17 +1272,26 @@ def _timestamp_to_str(ts: pd.Timestamp) -> str:
     ----------
     ts : pandas Timestamp
         Timestamp to render.
+    with_time : bool, default False
+        Whether to write the time also at midnight: True when the dates of
+        the data have a time of day (`DataProfile.dates_have_time`), where
+        the date alone was read as a time that is missing.
 
     Returns
     -------
     text : str
-        `'YYYY-MM-DD'` when the time component is midnight, otherwise the
-        full `'YYYY-MM-DD HH:MM:SS'` form. A Timestamp with a time zone
-        keeps the full form with its UTC offset, also at midnight: the date
-        alone would be read in the time zone of the data.
+        `'YYYY-MM-DD'` when the time component is midnight and `with_time`
+        is False, otherwise the full `'YYYY-MM-DD HH:MM:SS'` form, without
+        UTC offset for a Timestamp without time zone (the local times of a
+        strategy). A Timestamp with a time zone keeps the full form with
+        its UTC offset, also at midnight: the date alone would be read in
+        the time zone of the data.
     """
 
-    if ts.tz is not None or ts.hour != 0 or ts.minute != 0 or ts.second != 0:
+    if (
+        with_time or ts.tz is not None
+        or ts.hour != 0 or ts.minute != 0 or ts.second != 0
+    ):
         return str(ts)
     return str(ts.date())
 
@@ -1352,7 +1362,7 @@ def resolve_cv_config(
         # A Timestamp as text, as `build_cv` stores it: the configuration
         # serializes to JSON and the explanation reads a date.
         "initial_train_size": (
-            _timestamp_to_str(cv.initial_train_size)
+            _timestamp_to_str(cv.initial_train_size, data_profile.dates_have_time)
             if isinstance(cv.initial_train_size, pd.Timestamp)
             else cv.initial_train_size
         ),
@@ -1946,6 +1956,7 @@ def _position_to_date(
     start_date: str | None,
     frequency: str | None,
     time_zone: str | None = None,
+    with_time: bool = False,
 ) -> int | str:
     """
     Convert an integer position to a date string.
@@ -1965,6 +1976,9 @@ def _position_to_date(
     time_zone : str, default None
         Time zone of the dates (`DataProfile.time_zone`): the date is then
         the local time at that position (see `_local_index`).
+    with_time : bool, default False
+        Whether to write the time also at midnight (see
+        `_timestamp_to_str`), without UTC offset.
 
     Returns
     -------
@@ -1977,6 +1991,6 @@ def _position_to_date(
 
     try:
         idx = _local_index(start_date, position, frequency, time_zone)
-        return _timestamp_to_str(idx[-1])
+        return _timestamp_to_str(idx[-1], with_time)
     except Exception:
         return position

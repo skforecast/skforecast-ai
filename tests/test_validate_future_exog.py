@@ -27,6 +27,7 @@ from tests.fixtures_future_exog import (
     data_day_first,
     data_day_first_parsed,
     data_dst,
+    data_hourly_madrid,
     data_long,
     data_long_early,
     data_long_single,
@@ -39,6 +40,7 @@ from tests.fixtures_future_exog import (
     exog_daily,
     exog_day_first,
     exog_dst,
+    exog_hourly_madrid,
     exog_long,
     exog_long_early,
     exog_range,
@@ -51,6 +53,7 @@ from tests.fixtures_future_exog import (
     plan_daily_ridge,
     plan_day_first,
     plan_dst,
+    plan_hourly_madrid,
     plan_long_early_foundation,
     plan_long_early_ridge,
     plan_long_ridge,
@@ -65,6 +68,7 @@ from tests.fixtures_future_exog import (
     profile_daily_promo,
     profile_day_first,
     profile_dst,
+    profile_hourly_madrid,
     profile_long,
     profile_long_early,
     profile_long_single,
@@ -164,6 +168,27 @@ def test_validate_future_exog_InvalidInputError_when_dates_wrong(exog, err_msg):
         validate_future_exog(exog, data_daily, profile_daily, plan_daily_ridge)
 
     assert exc_info.value.field == "exog"
+
+
+def test_validate_future_exog_InvalidInputError_when_hourly_date_at_midnight_missing():
+    """
+    Test that the dates of hourly data are written with their time also at
+    midnight, where the date alone was read as a time that is missing: the
+    missing first date to forecast and the range it must hold.
+    """
+    err_msg = (
+        "`exog` has no row for 1 of the 7 dates to forecast, such as "
+        "2024-04-09 00:00:00+02:00. It must hold the dates from "
+        "2024-04-09 00:00:00+02:00 to 2024-04-09 06:00:00+02:00 at frequency "
+        "'h'."
+    )
+    with pytest.raises(InvalidInputError, match=re.escape(err_msg)):
+        validate_future_exog(
+            exog_hourly_madrid.iloc[1:],
+            data_hourly_madrid,
+            profile_hourly_madrid,
+            plan_hourly_madrid,
+        )
 
 
 def test_validate_future_exog_InvalidInputError_when_day_first_dates():

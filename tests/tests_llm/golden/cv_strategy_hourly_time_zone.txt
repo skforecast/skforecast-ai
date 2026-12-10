@@ -1,0 +1,47 @@
+<forecast_context>
+<dataset>
+- Observations: 480
+- Series: 1
+- Frequency: h
+- Date range: 2024-03-20 00:00:00 to 2024-04-09 00:00:00
+- Time zone of the dates: Europe/Madrid (dates are written as local times)
+- Target: load
+- Exogenous columns: none
+- Target statistics: min 10, max 33, mean 21.5, std 6.929
+- Missing values: none
+- Index irregularities: none detected
+</dataset>
+<profile_decision>
+A single-series ML forecaster (ForecasterRecursive) is recommended. Data: 480 observations, 'h' frequency. Alternative forecasters: ['ForecasterDirect', 'ForecasterFoundation']. Estimator: LGBMRegressor. A gradient boosting model is preferred for a dataset of this size (480 observations). Alternative estimators: ['XGBRegressor', 'Ridge'].
+- Significant lags (partial autocorrelation, strongest first): 25, 24, 1, 49, 23, 73, 97, 48, 17, 16, 18, 15, 14, 22, 13 (first 15 of 20)
+- Suggested window features: mean(window=3), std(window=3), mean(window=24), mean(window=72)
+- Suggested calendar features: hour, day_of_week, weekend
+</profile_decision>
+<forecast_plan>
+- Forecaster: ForecasterRecursive
+- Steps: 24 (forecast horizon, given by the user)
+- Estimator: LGBMRegressor
+- Lags: [1, 2, 24]
+- Window features: [{'stats': ['mean', 'std'], 'window_size': 3}, {'stats': ['mean'], 'window_size': 24}, {'stats': ['mean'], 'window_size': 72}]
+- Primary metric: mean_absolute_error
+- Chosen by the user instead of the rules: lags
+- Plan: ForecasterRecursive + LGBMRegressor. Lags: [1, 2, 24]. Window features: ['mean(window=3)', 'std(window=3)', 'mean(window=24)', 'mean(window=72)']. Calendar features: ['hour', 'day_of_week', 'weekend'] (raw ordinal encoding). MAE is interpretable, robust to outliers, and works at any scale.
+
+Note: A validated Python script implementing this plan is generated separately. Do not generate code yourself.
+</forecast_plan>
+<backtesting_strategy>
+- steps: 24
+- initial_train_size: 2024-04-03 00:00:00
+- refit: False
+- fixed_train_size: False
+- gap: 0
+- fold_stride: 24
+- skip_folds: None
+- allow_incomplete_fold: True
+- n_folds: 6
+- n_fits: 1
+</backtesting_strategy>
+<deterministic_summary>
+Initial training up to 2024-04-03 00:00:00, trained once (no refit), 24-step horizon, 6 folds. Initial training size by default: 70% of the 480 observations (336), up to 2024-04-03 00:00:00. Trained once by default: refitting in every fold would multiply the training cost by the 6 folds.
+</deterministic_summary>
+</forecast_context>
