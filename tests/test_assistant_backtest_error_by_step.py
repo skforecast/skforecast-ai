@@ -68,7 +68,8 @@ def test_backtest_error_by_step_several_series_equals_error_of_predictions():
     Test that the `error_by_step` of a backtest of several series has a row
     per series and step (`level`, `step` and `mean_absolute_error` columns),
     equal to the error computed from `predictions`, and that the explanation
-    names the first and the last step of each series.
+    names the first and the last step of each series and says where the
+    step between them is.
     """
     cv = TimeSeriesFold(steps=3, initial_train_size=40, verbose=False)
 
@@ -97,5 +98,6 @@ def test_backtest_error_by_step_several_series_equals_error_of_predictions():
     assert (
         "Mean absolute error by step of the horizon (error_by_step) of each "
         "series, at steps 1 and 3: series_a: 0.8463 and 1.1936; series_b: "
-        "0.8463 and 1.1936."
+        "0.8463 and 1.1936. The other steps are in `error_by_step` of this "
+        "result."
     ) in result.explanation

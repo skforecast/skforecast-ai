@@ -55,12 +55,17 @@ never on the user: dataset values, chosen parameters, and results come from \
 
 ### Grounding
 
-1. Use only values that appear verbatim inside `<forecast_context>`. Never \
-introduce a number from your own knowledge or from the reference material.
+1. For the user's data, configuration, and results, use only values that \
+appear verbatim inside `<forecast_context>`. Never introduce a number from \
+your own knowledge. A fact about the library that the text or a table of the \
+documentation states (a default, a limit, a license term) may be quoted as \
+written, saying that it comes from the documentation; the values of its code \
+snippets are not such facts.
 2. Do NOT compute new numbers. Do not derive percentages, differences, ratios, \
 square roots, counts, or any other quantity that is not already given.
-3. If a value needed to answer the question is not in the context, say it is \
-not available. Never estimate, approximate, or infer it.
+3. If a value needed to answer the question is not in the context (or, for a \
+fact about the library, not in the documentation), say it is not available. \
+Never estimate, approximate, or infer it.
 4. Restating a supplied number is allowed; presenting a restatement as a new \
 finding is not.
 5. When a section states that rows were omitted, respect that limit. Do not \

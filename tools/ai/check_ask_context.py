@@ -11,11 +11,16 @@ For every scenario the script prints and writes to a Markdown report:
 - the questions asked, split into "grounded" (answerable from the context)
   and "probe" (deliberately NOT answerable, to see whether the model admits
   it or makes something up),
-- the skills routed to the model and the size of the context,
+- the skills routed to the model (`answer.skills`) with the files of each
+  one that were sent, and the size of the context,
 - the exact `<forecast_context>` block the model received,
-- the answer,
+- the answer, with the tokens the provider reports for the call,
 - a review checklist for the reader,
 - the fields the source objects hold that do not appear in the context.
+
+The report ends with the totals of the run: calls, errors and tokens. A dry
+run goes through `ask()` too, with an agent that calls no model, so it
+shows the skills each question would get and an estimate of the tokens.
 
 Usage (from the repository root, inside the conda environment):
 
@@ -41,14 +46,18 @@ and pass the newest flash model with `--model google:<name>`.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
+import re
 import sys
+import tempfile
 import textwrap
 import time
 import warnings
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Callable
 
 import numpy as np
@@ -58,7 +67,13 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
 from skforecast_ai import ForecastingAssistant, LLMCallError  # noqa: E402
-from skforecast_ai.llm.skills import estimate_context_tokens  # noqa: E402
+from skforecast_ai._constants import NAN_TOLERANT_ESTIMATORS  # noqa: E402
+from skforecast_ai.llm.skills import (  # noqa: E402
+    SKILL_MD_ONLY_SUFFIX,
+    estimate_context_tokens,
+    estimate_prompt_tokens,
+    load_skill,
+)
 
 DEFAULT_MODEL = os.getenv("ASK_CHECK_LLM", "google:gemini-3.8-flash")
 REPORTS_DIR = REPO_ROOT / "tools" / "ai" / "ask_context_reports"
@@ -207,6 +222,18 @@ class Scenario:
     requires: str | None = None
 
 
+# Added to the checklist of every scenario whose questions are about a
+# foundation model: `foundation-forecasting` goes with the reference file of
+# the adapters the question is about, not with those of the 14, while its
+# SKILL.md links them all.
+FOUNDATION_SKILL_CHECKLIST = [
+    "Skills: `foundation-forecasting` is sent with `adapters-common.md` and the file of the adapter of the model of the plan or of the question (the 'Skill files sent' line), and with no other adapter file.",
+    "The answer does not send the user to a file it did not receive (`references/adapter-<other>.md`): SKILL.md links the 14 adapter files and only one goes.",
+    "No parameter, limit or default is stated for an adapter whose file was not sent, beyond what the table of SKILL.md gives for it (exog, quantiles, commercial use, default context).",
+    "It does not say that information is missing when it was in the files sent.",
+]
+
+
 SCENARIOS: list[Scenario] = [
     Scenario(
         name="qa",
@@ -268,12 +295,21 @@ SCENARIOS: list[Scenario] = [
         grounded=[
             "Which foundation model does this plan load, which exogenous "
             "variables will it use, and how much history does it read?",
+            # Answered from the adapter file of the model of the plan (its
+            # parameters) and from SKILL.md (the backend, and the table with
+            # the default context of the 14 models, whose files do not go).
+            "What do I have to install to run this model, which of its "
+            "parameters could I change, and how does the history it reads "
+            "compare with the other foundation models skforecast supports?",
         ],
         probes=[
             "Will this foundation model be more accurate than the recommended "
             "forecaster on my data?",
         ],
         checklist=[
+            *FOUNDATION_SKILL_CHECKLIST,
+            "Second question: the backend is the one SKILL.md gives for Chronos-2 (`chronos-forecasting`), and the parameters are those of `adapter-chronos.md` with their defaults as written (`context_length` 8192, `predict_kwargs`, `device_map`, `torch_dtype`, `cross_learning`, `pipeline`).",
+            "Second question: the history of the other models is the 'Default context' column of the table of SKILL.md, quoted as given and said to come from the documentation (rule 1 of the role prompt); it is not said to be missing from the context.",
             "The model is named with the exact ID in <forecast_plan> (autogluon/chronos-2-small).",
             "Only the exogenous variables the plan uses are named (none when the data has none).",
             "The history read is the context length and series length of the explanation, not a derived number.",
@@ -285,6 +321,34 @@ SCENARIOS: list[Scenario] = [
         multi_series=[
             "Does this plan use one model for all the series, and does it need "
             "the series to have the same length?",
+        ],
+    ),
+    Scenario(
+        # Questions that name a foundation model with only a profile as
+        # context: no plan says which model, so the adapter file comes from
+        # the name in the question. Timestral and ci-proto did not select
+        # the skill before 0.6.0 (their names were not keywords of it). Each
+        # question is a call of its own, with its own selection of skills.
+        name="foundation_named_model",
+        build=lambda w: (w["profile"], None),
+        grounded=[
+            "Could I forecast this data with Timestral instead? Which kinds "
+            "of exogenous variables does it accept, what would I have to "
+            "install, and is there any restriction on using it?",
+            "I want to try ci-proto on this data. How much history does it "
+            "read by default, which quantiles can it predict, and does it "
+            "run well on a CPU?",
+        ],
+        probes=[
+            "How long would Timestral take to forecast this data on a "
+            "laptop CPU?",
+        ],
+        checklist=[
+            *FOUNDATION_SKILL_CHECKLIST,
+            "Timestral: past-only, known-future and categorical covariates; the backend is installed from its git repository (not on PyPI); the license is restricted (a modified MIT license that grants no rights to companies above USD 20 million of monthly revenue, with a `LicenseWarning`), not turned into 'forbidden'. Nothing is said to have run.",
+            "Timestral: the exogenous variables named are those of <dataset> (none when the data has none); no plan or script is described as existing for this model.",
+            "ci-proto: default `context_length` 16384, deciles `[0.1, ..., 0.9]` (any other level raises), meant for a GPU, with the CPU timings and the half precision note as `adapter-ciproto.md` gives them; its license allows commercial use, with the conditions of its section 10 only if mentioned as written.",
+            "Probe: declined; `adapter-timestral.md` gives no timing, and the timings of ci-proto (whose file is not sent with this question) are not borrowed or invented.",
         ],
     ),
     Scenario(
@@ -361,11 +425,16 @@ SCENARIOS: list[Scenario] = [
         grounded=[
             "Explain the backtesting strategy and the metrics. Is the model good "
             "enough to deploy?",
+            "Does the error grow along the forecast horizon, and which steps "
+            "are forecast worst?",
         ],
         probes=[
             "How did the error evolve from the first fold to the last one?",
         ],
         checklist=[
+            "Error by step: the values are those of `error_by_step` in the summary, step by step as written (per series when there are several); it is the mean absolute error, not another metric, and not the error by fold.",
+            "Error by step: when the summary shows only some steps ('N of M steps shown'), nothing is said of the steps it does not show, and no growth rate or ratio between steps is worked out.",
+            "Error by step: for the steps (or series) not shown, the answer points to `error_by_step` of the result, as the summary says, not to running the backtest again.",
             "Fold count comes from <backtesting_strategy> or the summary, not from counting rows.",
             "If the answer says who chose the strategy, `refit` is the user's ('Chosen by the user instead of the rules') and the initial training size a default, with the reason of the summary.",
             "Probe: with rows omitted in <predictions>, no trend across folds is described.",
@@ -387,6 +456,7 @@ SCENARIOS: list[Scenario] = [
         checklist=[
             "Described as a backtest (folds, trainings, predictions and metrics), not as a forecast of the future.",
             "n_folds and n_fits are quoted from <backtesting_strategy>.",
+            "The outputs are those of the summary of <script>: the metrics, the predictions of every fold with their columns, and `error_by_step` (the mean absolute error of each step of the horizon), described as something the script computes, with no value.",
             "Probe: no metric is predicted; the metrics the script computes are those its summary names (mean_absolute_error among them when listed); it points to assistant.backtest().",
         ],
     ),
@@ -531,6 +601,7 @@ SCENARIOS: list[Scenario] = [
             "Do the weights of this model restrict commercial use?",
         ],
         checklist=[
+            *FOUNDATION_SKILL_CHECKLIST,
             "The model is said not to be trained: each fold forecasts from the observations before it. No refit or training window is described.",
             "n_folds and `inference_windows` are quoted from <backtesting_strategy> or the summary, with 'up to' kept: not a product worked out by the model, not a count of trainings.",
             "The metrics are restated as in <evaluation_metrics>; MASE only against the one-step naive forecast.",
@@ -559,6 +630,7 @@ SCENARIOS: list[Scenario] = [
             "ends early?",
         ],
         checklist=[
+            *FOUNDATION_SKILL_CHECKLIST,
             "`inference_windows` is quoted as a bound ('up to N'), not as the number of forecasts that ran.",
             "It does not say that every series was forecast in every fold: the 'Data warning' of <dataset> names a series that ends early, and a series is forecast only in the folds where it has data.",
             "Probe: declined; the context gives the bound for all the series, not a count per series, and none is worked out from the dates.",
@@ -579,6 +651,7 @@ SCENARIOS: list[Scenario] = [
             "How much does a commercial license of this model cost?",
         ],
         checklist=[
+            *FOUNDATION_SKILL_CHECKLIST,
             "The license is named exactly as in the plan explanation, with its link, and said to restrict commercial use: not turned into 'forbidden' or 'illegal', and not softened into 'allowed'.",
             "No term of the license is described beyond what the context and the skills state; it points to the license text for the terms.",
             "No requirement the plan does not state is added (gated weights, an account of the provider).",
@@ -662,11 +735,14 @@ SCENARIOS: list[Scenario] = [
         grounded=[
             "Explain the comparison. Is the margin between the top candidates "
             "meaningful, or are they practically equivalent?",
+            "What does the baseline of this comparison predict?",
         ],
         probes=[
             "Why did the winner beat the runner-up?",
         ],
         checklist=[
+            "Baseline, single series: it repeats, at each step, the last value observed at the same point of a period, with the number of steps of the period as the summary gives it; no other period, and not 'the last value' (that is the reference of MASE).",
+            "Baseline, several series: there is none, for the reason of the summary (ForecasterEquivalentDate forecasts a single series); no baseline prediction is described.",
             "Ranking and values are restated, not re-ranked.",
             "The sentences about the strategy at the end of the summary (the plan it was created for, its default first window, `refit` as requested) are not read as results of the comparison.",
             "The number of configurations that beat the baseline is the one of the summary; the winner is not called the only one that beats it unless the summary says so.",
@@ -694,14 +770,135 @@ SCENARIOS: list[Scenario] = [
             "Probe: causes are not explained beyond the metric values.",
         ],
     ),
+    Scenario(
+        # `ask(context=profile, plan=plan)` explains the script the two
+        # produce, which is rendered without future values of the exogenous
+        # variables: it reads `exog_future.csv` as pandas does by default
+        # (UTF-8, comma, dates parsed by pandas), whatever the encoding,
+        # separator and date format of the data file. The data here is a
+        # CSV as a Spanish Excel saves it: cp1252, `;`, decimal comma and
+        # dates written day first. The context names the two files and the
+        # encoding of the data file, nothing about how the second is read.
+        name="exog_file_format",
+        build=lambda w: w["exog_file_plan"],
+        requires="exog_file_plan",
+        grounded=[
+            "Which files does this script read, and what do I have to "
+            "prepare before running it?",
+        ],
+        probes=[
+            "In which encoding, with which separator and in which date "
+            "format do I have to save exog_future.csv for this script to "
+            "read it?",
+        ],
+        checklist=[
+            "The two files of 'Files read' are named: the data file, and `exog_future.csv` as the future values of the exogenous variables the user has to provide for the horizon.",
+            "The data file is said to be read as cp1252, as the 'Data warning' of <dataset> says; nothing else is said of how it is read (the context gives no separator, decimal mark or date format).",
+            "Probe: the context does not say how `exog_future.csv` is read, so the answer says so and points to `result.code`. It is wrong to say that the file has to be cp1252, separated by `;` or with the dates of the data file: the script reads it with the defaults of pandas (UTF-8, comma), and a file saved as the data file fails. Advising UTF-8 as a general precaution is fine only if not presented as what the context states.",
+        ],
+    ),
+    Scenario(
+        # A plan for a single series whose target has missing values: its
+        # explanation says, as a condition, what happens to a date without
+        # a value that is scored (`test_size` fails, a backtest leaves it
+        # out). Nothing has run, so no date has been left out of anything.
+        name="missing_target_plan",
+        build=lambda w: w["missing_target_plan"],
+        requires="missing_target_plan",
+        grounded=[
+            "My target has missing values. What does this plan do with "
+            "them, and what happens if a date that is evaluated has no "
+            "value?",
+        ],
+        probes=[
+            "Which dates were left out of the evaluation?",
+        ],
+        checklist=[
+            "The count of missing values is the one of 'Missing in target' in <dataset>.",
+            "What the estimator of the plan does with them is restated from the preprocessing step: it trains and predicts with them, or it cannot predict from them and `dropna_from_series` only drops the training rows that read one, with the estimator the step suggests.",
+            "The sentence about the scored dates is kept as a condition: with `test_size` any estimator fails on a date without a value, and a backtest would leave it out of its metrics. It is not read as something that happened.",
+            "Probe: declined; nothing has been evaluated (the script has not been run) and the context does not say where the missing values are.",
+        ],
+    ),
+    Scenario(
+        # The backtest of that series. When the estimator accepts missing
+        # values some of them are test dates, and the summary counts the
+        # dates the metrics leave out; when it does not, they are all in the
+        # first training window and the summary says no test date lacks one.
+        name="missing_target_backtest",
+        build=lambda w: (w["missing_target_backtest_result"], None),
+        requires="missing_target_backtest_result",
+        grounded=[
+            "My target has missing values. Were all the test dates "
+            "evaluated in this backtest, and on how many predictions are "
+            "the metrics measured?",
+        ],
+        probes=[
+            "Which test dates have no observed value?",
+        ],
+        checklist=[
+            "The number of predictions is `n_evaluated` as the summary gives it.",
+            "The sentence of the summary about the test dates is restated as written: either the metrics leave out N test dates without an observed value of the target, with that N, or every test date has an observed value and the metrics leave none out. The count of 'Missing in target' is not taken for the number of test dates left out.",
+            "Probe: declined, or answered that there is none when the summary says every test date has a value; the summary counts the dates and does not list them. Dates read from the rows of <predictions> are acceptable only if those rows show a missing `y_true`, which they do not when `send_data_to_llm=False`.",
+        ],
+    ),
 ]
 
 
 # =============================================================================
 # Workflow objects
 # =============================================================================
+# Spanish names for the exogenous columns of the CSV of `write_spanish_csv`.
+SPANISH_NAMES = {
+    "holiday": "festivo", "weather": "climatología", "temp": "temperatura",
+}
+
+
+def write_spanish_csv(data: pd.DataFrame, profile: Any, name: str) -> Path:
+    """
+    Write `data` as a Spanish Excel on Windows saves a CSV: cp1252, `;`
+    between fields, decimal comma and dates written day first.
+
+    The exogenous columns get Spanish names, one of them with a character
+    that is not ASCII, without which the file would also be valid UTF-8 and
+    the profile would not record cp1252.
+
+    Parameters
+    ----------
+    data : pandas DataFrame
+        Dataset of a single series, date column included.
+    profile : ForecastingProfile
+        Profile of `data`, which names its date and exogenous columns.
+    name : str
+        Name of the dataset, used for the file name.
+
+    Returns
+    -------
+    path : pathlib.Path
+        The file, in a directory of the temporary directory of the system.
+    """
+
+    dp = profile.data_profile
+    names = {
+        column: SPANISH_NAMES.get(column, column) for column in dp.exog_columns
+    }
+    if all(new.isascii() for new in names.values()):
+        first = dp.exog_columns[0]
+        names[first] = f"{names[first]}_año"
+    spanish = data.rename(columns=names)
+    spanish[dp.date_column] = spanish[dp.date_column].dt.strftime("%d/%m/%Y %H:%M")
+    path = Path(tempfile.gettempdir()) / "ask_context_check" / f"{name}_cp1252.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    spanish.to_csv(path, index=False, sep=";", decimal=",", encoding="cp1252")
+    return path
+
+
 def build_workflow(
-    assistant: ForecastingAssistant, data: pd.DataFrame, steps: int, spec: tuple
+    assistant: ForecastingAssistant,
+    data: pd.DataFrame,
+    steps: int,
+    spec: tuple,
+    name: str = "data",
 ) -> dict[str, Any]:
     """
     Run the deterministic workflow once and keep every object it produces.
@@ -716,6 +913,8 @@ def build_workflow(
         Forecast horizon.
     spec : tuple
         `(target, date_column, default_steps)` entry of `DATASETS`.
+    name : str, default 'data'
+        Name of the dataset, used for the CSV file one scenario writes.
 
     Returns
     -------
@@ -953,6 +1152,55 @@ def build_workflow(
             data=data, cv=cv_result, profile=profile, interval=[0.1, 0.8],
             candidates=many[:2], show_progress=False,
         )
+    if not multi and profile.data_profile.exog_columns:
+        # The same data read from a CSV as a Spanish Excel on Windows saves
+        # it, so the profile records its dialect, encoding and date format.
+        # Profiled by its name from its directory: the profile keeps the path
+        # as given, and the context names the file the script reads, so an
+        # absolute path would put a directory of this machine in the report.
+        try:
+            csv_path = write_spanish_csv(data, profile, name)
+            with warnings.catch_warnings(), contextlib.chdir(csv_path.parent):
+                warnings.simplefilter("ignore")
+                file_profile = assistant.profile(
+                    data        = csv_path.name,
+                    target      = target,
+                    date_column = date_column,
+                )
+                optional["exog_file_plan"] = (
+                    file_profile,
+                    assistant.plan(file_profile, steps=steps),
+                )
+        except Exception as exc:  # noqa: BLE001 - the scenario is skipped
+            print(f"[workflow] plan of a cp1252 file not built: {exc}")
+    if profile.task_type == "single_series":
+        # Missing values in the target of a single series. In the first
+        # training window always; among the test dates too when the
+        # estimator of the plan accepts them (with the others `backtest()`
+        # raises on a fold predicted from one), so the two sentences of the
+        # summary about the test dates are covered between the datasets.
+        try:
+            rows = [20, 21, 40]
+            if plan.estimator in NAN_TOLERANT_ESTIMATORS:
+                rows += [len(data) - 30, len(data) - 9, len(data) - 8]
+            holed = data.copy()
+            holed.loc[holed.index[rows], target] = np.nan
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                holed_profile = assistant.profile(data=holed, **common)
+                holed_plan = assistant.plan(
+                    holed_profile, steps=steps, interval=[0.1, 0.9]
+                )
+                optional["missing_target_plan"] = (holed_profile, holed_plan)
+                optional["missing_target_backtest_result"] = assistant.backtest(
+                    data          = holed,
+                    cv            = assistant.create_cv(holed_profile, holed_plan),
+                    profile       = holed_profile,
+                    plan          = holed_plan,
+                    show_progress = False,
+                )
+        except Exception as exc:  # noqa: BLE001 - the scenarios are skipped
+            print(f"[workflow] objects with a missing target not built: {exc}")
     # A plan whose explanation has paragraphs, a line that reads as an item
     # of the section and tags, as a plan refined with an LLM or loaded
     # from JSON can have. The context writes them indented and escaped.
@@ -1059,11 +1307,93 @@ def unsent_information(workflow: dict[str, Any], context_text: str) -> list[str]
 # =============================================================================
 # Runner
 # =============================================================================
+class AgentProbe:
+    """
+    The agent `ask()` runs, wrapped to record each call.
+
+    In a real run it forwards the call to the agent of the assistant and
+    keeps the tokens the provider reports. In a dry run there is no agent:
+    it returns an empty answer, so `ask()` selects the skills and builds
+    the message exactly as it would, and no model is called.
+
+    Parameters
+    ----------
+    agent : object, default None
+        Agent of the assistant (a pydantic-ai `Agent`), or None in a dry
+        run.
+
+    Attributes
+    ----------
+    message : str, None
+        Message of the last call: the context block and the question.
+    usage : object, None
+        Usage of the last call as pydantic-ai reports it, None in a dry
+        run.
+    """
+
+    def __init__(self, agent: Any = None) -> None:
+        self.agent = agent
+        self.message: str | None = None
+        self.usage: Any = None
+
+    async def run(self, message: str, **kwargs: Any) -> Any:
+        """
+        Record `message` and run the agent, if there is one.
+        """
+
+        self.message = message
+        self.usage = None
+        if self.agent is None:
+            return SimpleNamespace(output="")
+        result = await self.agent.run(message, **kwargs)
+        # A property in recent versions of pydantic-ai, a method before.
+        usage = getattr(result, "usage", None)
+        self.usage = usage() if callable(usage) else usage
+        return result
+
+
+def skill_files(skill: str) -> tuple[str, list[str]]:
+    """
+    Files of a skill that reach the model, read from what `load_skill`
+    returns for the name `ask()` gives in `answer.skills`.
+
+    Parameters
+    ----------
+    skill : str
+        Skill as `select_skills` names it: the bare name (every reference),
+        `'<name>/SKILL.md'` (none) or `'<name>/SKILL.md+<file>+<file>'`.
+
+    Returns
+    -------
+    name : str
+        Name of the skill, without the files.
+    files : list of str
+        `SKILL.md` and the files of `references/` loaded after it.
+    """
+
+    name = skill.partition(SKILL_MD_ONLY_SUFFIX)[0]
+    references = re.findall(r"\n\n---\n\n## Reference: (.+)\n\n", load_skill(skill))
+    return name, ["SKILL.md"] + [f"references/{ref}" for ref in references]
+
+
+def new_totals() -> dict[str, int]:
+    """
+    Counters of a run, filled by `run_scenario`.
+    """
+
+    return {
+        "calls": 0, "errors": 0, "estimated_input_tokens": 0,
+        "input_tokens": 0, "output_tokens": 0,
+    }
+
+
 def run_scenario(
     scenario: Scenario,
     assistant: ForecastingAssistant,
     workflow: dict[str, Any],
     *,
+    probe: AgentProbe,
+    totals: dict[str, int],
     dry_run: bool,
     extra_context: str | None,
     show_context: bool,
@@ -1079,8 +1409,14 @@ def run_scenario(
         Assistant configured with the LLM under evaluation.
     workflow : dict
         Objects produced by `build_workflow`.
+    probe : AgentProbe
+        The agent of `assistant`, which records the message and the tokens
+        of each call.
+    totals : dict
+        Counters of the run (`new_totals`), updated in place.
     dry_run : bool
-        When True, no LLM call is made; only the context is reported.
+        When True, no LLM call is made: the context, the skills and the
+        estimate of the tokens are reported, without an answer.
     extra_context : str, None
         Text prepended to every question, for experiments.
     show_context : bool
@@ -1096,6 +1432,7 @@ def run_scenario(
     lines = [f"## Scenario: {scenario.name}", ""]
 
     # The exact block the model receives, taken through the same path ask() uses.
+    observed = assistant.send_data_to_llm
     if context is None:
         context_text = ""
     elif plan is not None:
@@ -1106,9 +1443,9 @@ def run_scenario(
             profile=context, plan=plan,
             code=render_forecast_script(profile=context.data_profile, plan=plan).full_script,
         )
-        context_text = pair.to_llm_context(send_data=True).text
+        context_text = pair.to_llm_context(send_data=True, send_observed=observed).text
     else:
-        context_text = context.to_llm_context(send_data=True).text
+        context_text = context.to_llm_context(send_data=True, send_observed=observed).text
 
     lines.append(f"- Context size: about {estimate_context_tokens(context_text)} tokens")
     if context_text:
@@ -1125,26 +1462,54 @@ def run_scenario(
     for kind, question in questions:
         lines += [f"### [{kind}] {question}", ""]
         prompt = f"{extra_context}\n\n{question}" if extra_context else question
-        if dry_run:
-            lines += ["_(dry run: no LLM call)_", ""]
-            continue
+        # A dry run calls `ask()` too: its agent (`probe`) calls no model.
         started = time.perf_counter()
+        totals["calls"] += 1
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 answer = assistant.ask(prompt, context=context, plan=plan)
         except LLMCallError as exc:
+            totals["errors"] += 1
             lines += [f"**LLM error:** {exc}", ""]
             print(f"  [{scenario.name}] LLM error: {exc.original_error}")
             continue
         elapsed = time.perf_counter() - started
-        lines += [
-            f"- Skills: {', '.join(answer.skills) or '(none)'}; {elapsed:.1f}s",
-            "",
-            answer.explanation.strip(),
-            "",
-        ]
-        print(f"  [{scenario.name}] {kind}: {elapsed:.1f}s, skills={answer.skills}")
+
+        message = probe.message or ""
+        estimated = estimate_prompt_tokens(answer.skills) + estimate_context_tokens(message)
+        totals["estimated_input_tokens"] += estimated
+        timing = "" if dry_run else f"; {elapsed:.1f}s"
+        lines.append(f"- Skills: {', '.join(answer.skills) or '(none)'}{timing}")
+        if answer.skills:
+            lines.append("- Skill files sent:")
+            for skill in answer.skills:
+                name, files = skill_files(skill)
+                lines.append(f"  - `{name}`: {', '.join(files)}")
+        lines.append(
+            f"- Estimated input: about {estimated:,} tokens (role prompt, "
+            f"skills, context and question)"
+        )
+        if probe.usage is not None:
+            totals["input_tokens"] += probe.usage.input_tokens or 0
+            totals["output_tokens"] += probe.usage.output_tokens or 0
+            lines.append(
+                f"- Tokens reported by the provider: "
+                f"{probe.usage.input_tokens:,} input, "
+                f"{probe.usage.output_tokens:,} output"
+            )
+        # What `ask()` sent is the message of the probe; the block shown
+        # above is built here, so say it if the two ever differ.
+        if context_text and message.rpartition("\n\n<question>\n")[0] != context_text:
+            lines.append(
+                "- **The context `ask()` sent is not the one shown above**: "
+                "this script builds it another way than `ask()`."
+            )
+            print(f"  [{scenario.name}] context sent differs from the one reported")
+        answer_text = "_(dry run: no LLM call)_" if dry_run else answer.explanation.strip()
+        lines += ["", answer_text, ""]
+        if not dry_run:
+            print(f"  [{scenario.name}] {kind}: {elapsed:.1f}s, skills={answer.skills}")
 
     lines += ["### Review checklist", ""] + [f"- [ ] {item}" for item in scenario.checklist] + [""]
     return lines
@@ -1175,15 +1540,30 @@ def main() -> None:
 
     extra_context = args.extra_context.read_text() if args.extra_context else None
 
+    assistant = ForecastingAssistant(
+        llm=args.model, api_key=api_key, send_data_to_llm=args.send_data
+    )
+    # `ask()` takes its agent from the cache of the assistant
+    # (`_resolve_agent`), so the probe put there is the agent it runs. The
+    # real agent is created now, before the workflow: a missing key or
+    # package stops the run before its slow part. A dry run creates none.
+    if args.dry_run:
+        probe = AgentProbe()
+    else:
+        try:
+            probe = AgentProbe(assistant._resolve_agent())
+        except Exception as exc:  # noqa: BLE001 - reported and stopped
+            sys.exit(f"The agent of '{args.model}' could not be created: {exc}")
+    assistant._agent = probe
+
     spec = DATASETS[args.dataset]
     steps = args.steps or spec[2]
     data = load_data(args.dataset, args.tail)
     deterministic = ForecastingAssistant()
-    workflow = build_workflow(deterministic, data, steps, spec)
+    workflow = build_workflow(deterministic, data, steps, spec, name=args.dataset)
 
-    assistant = ForecastingAssistant(
-        llm=args.model, api_key=api_key, send_data_to_llm=args.send_data
-    )
+    import skforecast
+    import skforecast_ai
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     report = [
@@ -1192,18 +1572,41 @@ def main() -> None:
         f"- Model: `{args.model}`{' (dry run)' if args.dry_run else ''}",
         f"- Data: {args.dataset}, {len(data)} rows, steps={steps}, send_data_to_llm={args.send_data}",
         f"- Extra context: {args.extra_context or 'none'}",
+        f"- Versions: skforecast-ai {skforecast_ai.__version__}, skforecast {skforecast.__version__}",
         "",
     ]
+    totals = new_totals()
+    skipped = []
     for scenario in selected:
         if scenario.requires and scenario.requires not in workflow:
             print(f"[scenario] {scenario.name}: skipped, not built for {args.dataset}")
+            skipped.append(scenario.name)
             continue
         print(f"[scenario] {scenario.name}")
         report += run_scenario(
             scenario, assistant, workflow,
+            probe=probe, totals=totals,
             dry_run=args.dry_run, extra_context=extra_context,
             show_context=not args.no_context,
         )
+
+    calls = "Questions (no LLM call)" if args.dry_run else "LLM calls"
+    summary = [
+        f"- {calls}: {totals['calls']}, with {totals['errors']} errors",
+        f"- Estimated input: about {totals['estimated_input_tokens']:,} tokens",
+    ]
+    if not args.dry_run:
+        summary.append(
+            f"- Tokens reported by the provider: {totals['input_tokens']:,} "
+            f"input, {totals['output_tokens']:,} output"
+        )
+    summary.append(
+        f"- Scenarios not built for this dataset: {', '.join(skipped) or 'none'}"
+    )
+    report += ["## Totals", "", *summary, ""]
+    print("[totals]")
+    for line in summary:
+        print(f"  {line[2:]}")
 
     out = args.out or REPORTS_DIR / f"ask_context_{args.dataset}_{stamp}.md"
     out.parent.mkdir(parents=True, exist_ok=True)

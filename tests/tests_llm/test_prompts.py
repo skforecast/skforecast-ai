@@ -46,7 +46,12 @@ def test_role_prompt_structure(name, prompt):
     "directive",
     [
         # Grounding: values must come from the context, never from arithmetic.
-        "Use only values that appear verbatim inside `<forecast_context>`",
+        "use only values that appear verbatim inside `<forecast_context>`",
+        "Never introduce a number from your own knowledge.",
+        # Facts about the library come from the documentation and say so:
+        # without this the model declines the defaults of a table it was sent.
+        "may be quoted as written, saying that it comes from the documentation",
+        "the values of its code snippets are not such facts",
         "Do NOT compute new numbers",
         "say it is not available",
         "Do not describe trends or progressions from a partial sample",
@@ -98,6 +103,8 @@ def test_static_role_prompt_documents_context_tags():
         "interpret them relative to baselines",
         "Structure explanations with clear headings for distinct aspects",
         "Be concise and focus on practical guidance",
+        "Never introduce a number from your own knowledge or from the "
+        "reference material",
     ],
     ids=lambda dt: f"superseded: {dt[:45]}"
 )

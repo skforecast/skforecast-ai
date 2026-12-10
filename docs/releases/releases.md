@@ -53,6 +53,8 @@ The main changes in this release are:
 
 + [<code>ForecastingAssistant.ask()</code>][assistant] answers from the skills of skforecast 0.28.0, which cover its three new foundation models. The skill of the foundation models goes with the reference of the models the question is about (that of the plan, those it names) instead of all 14, about 4,700 input tokens fewer than in 0.5.0, and `answer.skills` lists the files sent. A question on several topics gets up to 25,000 tokens of skills instead of 20,000. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158), [#159](https://github.com/skforecast/skforecast-ai/pull/159)).
 
++ [<code>ForecastingAssistant.ask()</code>][assistant] can quote a fact about the library from its skills (a default, a limit), saying that it comes from the documentation, where it used to say the value was not available. The values of your data and results still come only from the context. ([#160](https://github.com/skforecast/skforecast-ai/pull/160))
+
 + skforecast-ai now requires `skforecast>=0.28.0` and Python 3.11 or later: with Python 3.10, pip keeps installing 0.5.0. The minimum versions of numpy, pandas, scipy and statsmodels rise to those of skforecast 0.28 (2.0, 2.3, 1.13 and 0.14.6), and installing skforecast-ai 0.6.0 upgrades them if they are older ([#151](https://github.com/skforecast/skforecast-ai/pull/151)).
 
 
