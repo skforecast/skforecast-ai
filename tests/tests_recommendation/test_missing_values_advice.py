@@ -27,8 +27,8 @@ def _profile(**kwargs):
 
 
 _SCORED = (
-    " If a date that `test_size` scores has no value, any estimator fails; a "
-    "backtest would leave that date out of its metrics."
+    " If a test date has no value, the metrics of a backtest or of "
+    "`test_size` leave it out."
 )
 _IMPUTE = " Imputing the target, after asking the user, avoids these errors."
 _SNIPPET_RIDGE = (
@@ -62,7 +62,7 @@ _EXOG_RIDGE = (
                 "cannot predict from them, and `dropna_from_series` only drops "
                 "the training rows that read one. An estimator that accepts "
                 "missing values (such as 'RandomForestRegressor') predicts from "
-                "them." + _SCORED + _IMPUTE,
+                "them." + _IMPUTE + _SCORED,
                 _SNIPPET_RIDGE,
             ),
         ),
@@ -72,7 +72,7 @@ _EXOG_RIDGE = (
             (
                 "The target has missing timestamps (asfreq() restores them as "
                 "missing values): LGBMRegressor trains and predicts with them."
-                + _SCORED + _IMPUTE,
+                + _SCORED,
                 _SNIPPET_LGBM,
             ),
         ),
@@ -81,9 +81,9 @@ _EXOG_RIDGE = (
             "ForecasterRecursive", "LGBMRegressor", "single_series", 1,
             (
                 "The target has missing values: LGBMRegressor trains and "
-                "predicts with them." + _SCORED + " With the differentiation, a "
-                "missing value among the last 1 value(s) before a prediction "
-                "gives missing predictions whatever the estimator." + _IMPUTE,
+                "predicts with them. With the differentiation, a missing value "
+                "among the last 1 value(s) before a prediction gives missing "
+                "predictions whatever the estimator." + _IMPUTE + _SCORED,
                 _SNIPPET_LGBM,
             ),
         ),
@@ -96,7 +96,7 @@ _EXOG_RIDGE = (
                 "out of the folds predicted from one), and `dropna_from_series` "
                 "only drops the training rows that read one. An estimator that "
                 "accepts missing values (such as 'LGBMRegressor') predicts from "
-                "them." + _SCORED + _IMPUTE,
+                "them." + _IMPUTE + _SCORED,
                 "# Option 1: an estimator that accepts missing values, "
                 "estimator='LGBMRegressor'\n"
                 "# Option 2: impute them in the data, after asking the user",

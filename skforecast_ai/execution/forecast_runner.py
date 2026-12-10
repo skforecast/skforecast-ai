@@ -10,8 +10,10 @@ from __future__ import annotations
 from typing import Any, Callable
 import pandas as pd
 
+from .._constants import N_EVALUATED_COLUMN
 from ..rendering._helpers import _metric_info
 from ..profiling.data_profile import compact_dates_as_text, series_ids_as_text
+from ..recommendation.missing_values import holdout_masks_missing
 from ..schemas import DataProfile, ForecastPlan, FutureExogFile, RenderedScript
 
 from ..rendering.single_series import render_forecast_single_series
@@ -21,6 +23,10 @@ from ..rendering.foundation import render_forecast_foundation
 from ..rendering.baseline import render_forecast_baseline
 from ..exceptions import InvalidInputError
 from ._exec import exec_rendered
+
+# Series named one by one in the description of a hold-out evaluation; the
+# rest are counted.
+_SHOWN_SERIES = 5
 
 _RENDER_DISPATCH: dict[str, Callable[..., RenderedScript]] = {
     "single_series": render_forecast_single_series,
@@ -125,6 +131,9 @@ def run_forecast(
     series and with ForecasterDirectMultiVariate. The script of several
     series builds that table (`metrics_df`); with one series, the script
     computes one variable per metric and the table is built from them.
+    When the script leaves out the test dates without an observed value
+    (see `holdout_masks_missing`), the last column is `n_evaluated`, the
+    number of test dates each row is measured on, as in a backtest.
     """
     rendered = render_forecast_script(profile, plan, exog_file)
     if exog is not None:
@@ -167,6 +176,10 @@ def run_forecast(
                 row["levels"] = target_name
             for m in plan.metrics_to_compute:
                 row[m] = namespace.get(_metric_info(m)["var"])
+            # The script that leaves out the test dates without a value
+            # counts the dates it measures, as the backtesting does.
+            if holdout_masks_missing(profile, plan):
+                row[N_EVALUATED_COLUMN] = int(namespace["n_evaluated"])
             metrics = pd.DataFrame([row])
 
     # Ensure predictions is a DataFrame
@@ -178,6 +191,89 @@ def run_forecast(
         "predictions": predictions,
         "rendered_code": rendered,
     }
+
+
+def describe_holdout_evaluation(
+    metrics: pd.DataFrame | None,
+    steps: int,
+) -> str | None:
+    """
+    Say which test dates the metrics of a hold-out evaluation (`forecast()`
+    with `test_size`) leave out because they have no observed value, from
+    the `n_evaluated` column of its metrics. With several series, also the
+    series without an observed value on any test date, whose metrics are
+    missing. The result of `forecast()` shows the text next to its metrics,
+    in Python, in the CLI and in its description for the LLM and the MCP
+    server.
+
+    Parameters
+    ----------
+    metrics : pandas DataFrame, None
+        Metrics of the evaluation.
+    steps : int
+        Number of test dates of each series (the horizon of the plan).
+
+    Returns
+    -------
+    text : str, None
+        The sentences, or None without an `n_evaluated` column: the script
+        of data without missing values scores every test date and does not
+        count them.
+    """
+
+    if metrics is None or N_EVALUATED_COLUMN not in metrics.columns:
+        return None
+    counts = [int(count) for count in metrics[N_EVALUATED_COLUMN]]
+
+    # One row: a single series, or the level of ForecasterDirectMultiVariate.
+    if "levels" not in metrics.columns or len(metrics) == 1:
+        left_out = steps - counts[0]
+        if left_out == 0:
+            return (
+                "Every test date has an observed value of the target: the "
+                "metrics leave none out."
+            )
+        return (
+            f"The metrics leave out {left_out} of the {steps} test dates, "
+            f"without an observed value of the target, and are measured on "
+            f"the other {counts[0]} (n_evaluated)."
+        )
+
+    names = [str(name) for name in metrics["levels"]]
+    partial = [
+        (name, steps - count)
+        for name, count in zip(names, counts) if 0 < count < steps
+    ]
+    without = [name for name, count in zip(names, counts) if count == 0]
+    if not partial and not without:
+        return (
+            "Every test date has an observed value in every series: the "
+            "metrics leave none out."
+        )
+
+    sentences = []
+    if partial:
+        listed = ", ".join(
+            f"{name!r} ({left_out} of {steps})"
+            for name, left_out in partial[:_SHOWN_SERIES]
+        )
+        if len(partial) > _SHOWN_SERIES:
+            listed += f" and {len(partial) - _SHOWN_SERIES} more series"
+        sentences.append(
+            f"The metrics leave out the test dates without an observed value "
+            f"of the target, and n_evaluated counts the dates measured. Test "
+            f"dates left out: {listed}."
+        )
+    if without:
+        listed = ", ".join(repr(name) for name in without[:_SHOWN_SERIES])
+        if len(without) > _SHOWN_SERIES:
+            listed += f" and {len(without) - _SHOWN_SERIES} more"
+        sentences.append(
+            f"Series without an observed value on any test date, so without "
+            f"metrics (n_evaluated 0): {listed}."
+        )
+
+    return " ".join(sentences)
 
 
 def exog_as_injected(exog: pd.DataFrame, profile: DataProfile) -> pd.DataFrame:

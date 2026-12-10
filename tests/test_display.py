@@ -1001,3 +1001,47 @@ def test_render_profile_shows_the_thousands_separator_of_the_csv_file(sample_pro
     text = _render_to_text(render_profile(profile))
 
     assert "separator ';', decimal ',', thousands '.'" in text
+
+
+@pytest.mark.parametrize(
+    "metrics, expected",
+    [
+        (
+            pd.DataFrame({
+                "levels": ["a", "b", "c"],
+                "mean_absolute_error": [1.0, 2.0, np.nan],
+                "n_evaluated": [10, 8, 0],
+            }),
+            "Hold-out Evaluation The metrics leave out the test dates without "
+            "an observed value of the target, and n_evaluated counts the dates "
+            "measured. Test dates left out: 'b' (2 of 10). Series without an "
+            "observed value on any test date, so without metrics (n_evaluated "
+            "0): 'c'.",
+        ),
+        (pd.DataFrame({"mean_absolute_error": [1.0]}), None),
+    ],
+    ids=["n_evaluated", "complete_data"],
+)
+def test_forecast_result_display_says_which_test_dates_it_leaves_out(
+    sample_profile, sample_plan, sample_dataframe, metrics, expected
+):
+    """
+    Test that the rich display of a forecast whose metrics count the dates
+    evaluated says, after the metrics, which test dates and series they
+    leave out, and shows no such panel for metrics of complete data.
+    """
+    result = ForecastResult(
+        code="print('x')",
+        profile=sample_profile,
+        plan=sample_plan,
+        metrics=metrics,
+        predictions=sample_dataframe,
+    )
+
+    shown = " ".join(re.sub("[│╭╮╰╯─]", " ", str(result)).split())
+
+    if expected is None:
+        assert "Hold-out Evaluation" not in shown
+    else:
+        assert expected in shown
+        assert shown.index("n_evaluated") < shown.index("Hold-out Evaluation")

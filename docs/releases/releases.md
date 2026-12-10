@@ -21,6 +21,8 @@ The main changes in this release are:
 
 + <span class="badge text-bg-enhancement">Enhancement</span> skforecast-ai works with pandas 3, the version a new environment gets with skforecast 0.28, with the same plans and predictions as with pandas 2.3, which is still supported ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
++ <span class="badge text-bg-danger">Fix</span> [<code>ForecastingAssistant.forecast()</code>][assistant] with `test_size` measures the test dates that have a value of the target and leaves out those without one, as `backtest()` does, instead of raising `DataContentError` ([#162](https://github.com/skforecast/skforecast-ai/pull/162)).
+
 !!! warning "Before upgrading"
 
     Some results change with this version, without any change in your code:
@@ -29,7 +31,9 @@ The main changes in this release are:
 
     + The backtest scripts end with the mean absolute error by step of the horizon (`error_by_step`). The metrics and predictions are the same.
 
-    See **Changed**.
+    + `forecast()` with `test_size` on data with missing values or missing timestamps, or with series that do not cover the same dates: the script leaves the test dates without a value out of the metrics, which end with `n_evaluated`. The values of the metrics are the same.
+
+    See **Changed** and **Fixed**.
 
 
 **Added**
@@ -59,6 +63,8 @@ The main changes in this release are:
 
 
 **Fixed**
+
++ [<code>ForecastingAssistant.forecast()</code>][assistant] with `test_size` raised `DataContentError` when a test date had no value of the target, which `backtest()` leaves out of its metrics. It now measures the dates with a value: the metrics end with `n_evaluated`, and the result, the CLI and the MCP server name the test dates and series left out. See [Results][results] ([#162](https://github.com/skforecast/skforecast-ai/pull/162)).
 
 + Fixed an issue in [<code>ForecastingAssistant.forecast()</code>][assistant] with `exog` where daily data in a time zone with daylight saving time, whose last date is the day of a change, accepted no future values: the dates to forecast were expected 24 hours after the last date (at 01:00 or 23:00) instead of at midnight, as skforecast dates them ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 

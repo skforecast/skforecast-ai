@@ -11,10 +11,12 @@ from .fixtures_rendering import (
     plan_foundation_with_intervals,
     profile_multi_long,
     profile_multi_long_exog,
+    profile_multi_long_uneven,
     profile_multi_wide,
     profile_multi_wide_exog,
     profile_single_mixed_exog,
     profile_single_no_exog,
+    profile_single_no_exog_missing,
     profile_single_unused_columns,
 )
 
@@ -728,5 +730,174 @@ def test_render_forecast_foundation_output_when_multi_series_excludes_categorica
         "# NOTE: This script uses a train/test split for demonstration purposes.\n"
         "# For production forecasting, pass all available data as context\n"
         "# and provide future exogenous values covering the forecast horizon.\n"
+    )
+    assert result.full_script == expected
+
+
+# =============================================================================
+# Tests: render_forecast_foundation: metrics without the test dates lacking a value
+# =============================================================================
+def test_render_forecast_foundation_output_when_target_has_missing_values():
+    """
+    Test that render_forecast_foundation produces the expected full script for
+    a foundation model in evaluation mode when the target has missing values:
+    the metrics leave out the test dates without an observed value.
+    """
+    result = render_forecast_foundation(plan_foundation, profile_single_no_exog_missing)
+
+    assert isinstance(result, RenderedScript)
+
+    expected = (
+        "import pandas as pd\n"
+        "from sklearn.metrics import mean_absolute_error, root_mean_squared_error\n"
+        "from skforecast.metrics import mean_absolute_scaled_error\n"
+        "from skforecast.foundation import FoundationModel, ForecasterFoundation\n"
+        "\n"
+        "# Load data\n"
+        "data = pd.read_csv('data.csv')\n"
+        "\n"
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        "data = data.sort_index()\n"
+        "\n"
+        "series = data['sales']\n"
+        "\n"
+        "# Train/test split\n"
+        "end_train = '2023-03-12'  # last training date, adjust to change the split point\n"
+        "series_train = series.loc[:end_train]\n"
+        "series_test  = series.loc[series.index > end_train]\n"
+        "\n"
+        "# Create foundation model (chronos-2-small)\n"
+        "estimator = FoundationModel(\n"
+        "    model_id       = 'autogluon/chronos-2-small',\n"
+        "    context_length = 512,\n"
+        ")\n"
+        "\n"
+        "# Create forecaster\n"
+        "forecaster = ForecasterFoundation(estimator=estimator)\n"
+        "\n"
+        "# Fit (stores context only, no training)\n"
+        "forecaster.fit(series=series_train)\n"
+        "\n"
+        "# Predict\n"
+        "steps = 10\n"
+        "predictions = forecaster.predict(steps=steps)\n"
+        "print(predictions)\n"
+        "\n"
+        "# Evaluate on test set, leaving out the dates without an observed value\n"
+        "actual = series_test.iloc[:steps]\n"
+        "evaluated = actual.notna().to_numpy()\n"
+        "n_evaluated = int(evaluated.sum())\n"
+        "actual = actual[evaluated]\n"
+        "pred = predictions['pred'].values[evaluated]\n"
+        "mae = mean_absolute_error(actual, pred)\n"
+        "rmse = root_mean_squared_error(actual, pred)\n"
+        "mase = mean_absolute_scaled_error(\n"
+        "    y_true  = actual,\n"
+        "    y_pred  = pred,\n"
+        "    y_train = series_train,\n"
+        ")\n"
+        "\n"
+        'print(f"MAE  : {mae:.4f}")\n'
+        'print(f"RMSE : {rmse:.4f}")\n'
+        'print(f"MASE : {mase:.4f}")\n'
+        'print(f"Dates evaluated: {n_evaluated} of {len(evaluated)}")\n'
+        "\n"
+        "# NOTE: This script uses a train/test split for demonstration purposes.\n"
+        "# For production forecasting, pass all available data as context\n"
+        "# and call predict() on the desired horizon.\n"
+    )
+    assert result.full_script == expected
+
+
+def test_render_forecast_foundation_output_when_multi_series_cover_different_dates():
+    """
+    Test that render_forecast_foundation produces the expected full script for
+    a foundation model in evaluation mode when the series of a long format
+    dataset end on different dates: each series is measured on the test dates
+    it has, with n_evaluated in the last column.
+    """
+    result = render_forecast_foundation(plan_foundation, profile_multi_long_uneven)
+
+    assert isinstance(result, RenderedScript)
+
+    expected = (
+        "import pandas as pd\n"
+        "from sklearn.metrics import mean_absolute_error, root_mean_squared_error\n"
+        "from skforecast.metrics import mean_absolute_scaled_error\n"
+        "from skforecast.preprocessing import reshape_series_long_to_dict\n"
+        "from skforecast.foundation import FoundationModel, ForecasterFoundation\n"
+        "\n"
+        "# Load data\n"
+        "data = pd.read_csv('data.csv', dtype={'series_id': str})\n"
+        "\n"
+        "data['series_id'] = data['series_id'].map(str, na_action='ignore')\n"
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.sort_values('date')\n"
+        "\n"
+        "# Reshape to dict format (one entry per series)\n"
+        "series_dict = reshape_series_long_to_dict(\n"
+        "    data      = data,\n"
+        "    series_id = 'series_id',\n"
+        "    index     = 'date',\n"
+        "    values    = 'value',\n"
+        "    freq      = 'D',\n"
+        ")\n"
+        "\n"
+        "# Train/test split\n"
+        "end_train = '2023-03-12'  # last training date, adjust to change the split point\n"
+        "series_dict_train = {k: v.loc[:end_train] for k, v in series_dict.items()}\n"
+        "series_dict_test  = {k: v.loc[v.index > end_train] for k, v in series_dict.items()}\n"
+        "\n"
+        "# Create foundation model (chronos-2-small)\n"
+        "estimator = FoundationModel(\n"
+        "    model_id       = 'autogluon/chronos-2-small',\n"
+        "    context_length = 512,\n"
+        ")\n"
+        "\n"
+        "# Create forecaster\n"
+        "forecaster = ForecasterFoundation(estimator=estimator)\n"
+        "\n"
+        "# Fit (stores context only, no training)\n"
+        "forecaster.fit(series=series_dict_train)\n"
+        "\n"
+        "# Predict\n"
+        "steps = 10\n"
+        "predictions = forecaster.predict(steps=steps)\n"
+        "print(predictions)\n"
+        "\n"
+        "# Evaluate on test set (per series), leaving out the dates without an observed value\n"
+        "metrics_list = []\n"
+        "for level in predictions['level'].unique():\n"
+        "    mask = predictions['level'] == level\n"
+        "    pred = predictions.loc[mask, 'pred']\n"
+        "    actual = series_dict_test[level].reindex(pred.index)\n"
+        "    evaluated = actual.notna().to_numpy()\n"
+        "    actual, pred = actual[evaluated], pred[evaluated]\n"
+        '    row = {"levels": level}\n'
+        "    if evaluated.any():\n"
+        "        row.update({\n"
+        '            "mean_absolute_error": mean_absolute_error(actual, pred),\n'
+        '            "root_mean_squared_error": root_mean_squared_error(actual, pred),\n'
+        '            "mean_absolute_scaled_error": mean_absolute_scaled_error(\n'
+        "                actual, pred, y_train=series_dict_train[level]\n"
+        "            ),\n"
+        "        })\n"
+        '    row["n_evaluated"] = int(evaluated.sum())\n'
+        "    metrics_list.append(row)\n"
+        "columns = [\n"
+        '    "levels",\n'
+        '    "mean_absolute_error",\n'
+        '    "root_mean_squared_error",\n'
+        '    "mean_absolute_scaled_error",\n'
+        '    "n_evaluated",\n'
+        "]\n"
+        "metrics_df = pd.DataFrame(metrics_list, columns=columns)\n"
+        "print(metrics_df.to_string(index=False))\n"
+        "\n"
+        "# NOTE: This script uses a train/test split for demonstration purposes.\n"
+        "# For production forecasting, pass all available data as context\n"
+        "# and call predict() on the desired horizon.\n"
     )
     assert result.full_script == expected

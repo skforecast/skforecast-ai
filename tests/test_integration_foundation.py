@@ -10,7 +10,6 @@ from skforecast.exceptions import MissingValuesWarning
 from skforecast.model_selection import TimeSeriesFold
 
 from skforecast_ai import BacktestResult, ComparisonResult, ForecastingAssistant
-from skforecast_ai.exceptions import InvalidInputError
 
 from tests.fixtures_assistant import df_multi_long, df_multi_wide
 
@@ -140,12 +139,13 @@ def test_forecast_foundation_evaluation_with_missing_last_training_value():
 
 
 @pytest.mark.slow
-def test_forecast_foundation_evaluation_InvalidInputError_when_series_ends_early():
+def test_forecast_foundation_evaluation_when_series_ends_early():
     """
-    Test that forecast() in evaluation mode raises before running the model
-    when a series of long-format data ends before the test split, and that
-    the same data are forecast in prediction mode, each series from its own
-    last date.
+    Test that forecast() in evaluation mode measures a series of long-format
+    data that ends before the test split on no test date (missing metrics,
+    `n_evaluated` 0) and the other series on their 5, as the backtesting of
+    skforecast does, and that the same data are forecast in prediction mode,
+    each series from its own last date.
     """
     dates = np.sort(df_multi_long["date"].unique())
     first = df_multi_long["series_id"].unique()[0]
@@ -158,8 +158,17 @@ def test_forecast_foundation_evaluation_InvalidInputError_when_series_ends_early
     profile = assistant.profile(data=data, **inputs)
     plan = assistant.plan(profile, steps=5, forecaster="ForecasterFoundation")
 
-    with pytest.raises(InvalidInputError, match="missing values in the test split"):
-        assistant.forecast(data=data, profile=profile, plan=plan, test_size=5)
+    evaluation = assistant.forecast(
+        data=data, profile=profile, plan=plan, test_size=5
+    )
+    metrics = evaluation.metrics.set_index("levels")
+    assert metrics["n_evaluated"].to_dict() == {
+        series: 0 if series == first else 5
+        for series in data["series_id"].unique()
+    }
+    assert metrics.loc[first].drop("n_evaluated").isna().all()
+    assert metrics.drop(index=first).drop(columns="n_evaluated").notna().all().all()
+
     result = assistant.forecast(data=data, profile=profile, plan=plan)
 
     assert len(result.predictions) == 5 * data["series_id"].nunique()

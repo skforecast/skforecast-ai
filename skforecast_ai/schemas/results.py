@@ -435,16 +435,22 @@ class ForecastResult(SingleRunResult):
         Generated Python script equivalent to the execution.
     metrics : pandas DataFrame, None
         Evaluation metrics, with the metric columns of a backtest of the
-        same plan (without its `n_evaluated`): one column per metric of
-        `plan.metrics_to_compute`, named as the metric (by default
-        `mean_absolute_error`, `root_mean_squared_error` and
-        `mean_absolute_scaled_error`, plus `mean_absolute_percentage_error`
-        when the target of no series takes values at or around zero). For
-        single-series tasks this contains one row; for multi-series tasks
-        one row per series, named in a `levels` column, which
-        ForecasterDirectMultiVariate also has for its one row. None in
-        prediction mode (`test_size=None`), where there is no ground truth
-        to evaluate against.
+        same plan: one column per metric of `plan.metrics_to_compute`,
+        named as the metric (by default `mean_absolute_error`,
+        `root_mean_squared_error` and `mean_absolute_scaled_error`, plus
+        `mean_absolute_percentage_error` when the target of no series takes
+        values at or around zero). For single-series tasks this contains
+        one row; for multi-series tasks one row per series, named in a
+        `levels` column, which ForecasterDirectMultiVariate also has for
+        its one row. When the target has missing values or missing
+        timestamps, or the series do not all cover the same dates, the
+        metrics leave out the test dates without an observed value, as a
+        backtest does, and the last column is `n_evaluated`, which is not a
+        metric: the number of test dates each row is measured on (0, with
+        missing metrics, for a series without an observed value on any test
+        date). Without missing values there is no `n_evaluated` column.
+        None in prediction mode (`test_size=None`), where there is no
+        ground truth to evaluate against.
     predictions : pandas DataFrame
         Forecasted values for the requested steps. When prediction
         intervals (or quantiles) are requested, the corresponding
@@ -454,10 +460,16 @@ class ForecastResult(SingleRunResult):
     def _rich_body(
         self, console: Console, options: ConsoleOptions
     ) -> RenderResult:
+        # Deferred import: `execution` imports this package.
+        from ..execution.forecast_runner import describe_holdout_evaluation
+
         yield render_profile(self.profile)
         yield render_plan(self.plan)
         if self.metrics is not None:
             yield render_metrics(self.metrics, title="Forecast Metrics")
+            note = describe_holdout_evaluation(self.metrics, self.plan.steps)
+            if note is not None:
+                yield render_explanation(note, title="Hold-out Evaluation")
         yield render_dataframe(self.predictions, title="Predictions")
 
 

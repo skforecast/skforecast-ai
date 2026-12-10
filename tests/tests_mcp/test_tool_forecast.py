@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from skforecast.exceptions import MissingValuesWarning
 
 from skforecast_ai import ForecastingAssistant
 from skforecast_ai._utils import load_exog
@@ -443,72 +444,52 @@ def test_tool_forecast_missing_dependency_of_an_estimator(tmp_path, monkeypatch)
     }
 
 
-def test_tool_forecast_invalid_argument_when_foundation_series_ends_early(
-    tmp_path, monkeypatch
-):
+def test_tool_forecast_evaluation_leaves_out_test_dates_without_value(tmp_path):
     """
-    Test that evaluating a ForecasterFoundation plan on long data where one
-    series ends before the test split is `invalid_argument` before any
-    script runs (it was `execution_failed` after the metrics of the script
-    failed), naming the series and its dates.
+    Test that evaluating a plan on long data where one series has no row on a
+    test date (2012-04-25) answers as the Python API does: the metrics
+    (CSV file) end with `n_evaluated`, 6 for that series and 7 for the
+    others, and the summary says which test dates were left out.
     """
-
-    def _not_called(*args, **kwargs):
-        raise AssertionError("run_forecast must not be called")
-
-    monkeypatch.setattr("skforecast_ai.assistant.run_forecast", _not_called)
-    # The backend of the foundation model is not installed in CI, and its
-    # check comes first.
-    monkeypatch.setattr(
-        "skforecast_ai._foundation.foundation_backend_installed", lambda info: True
+    data = df_items_sales_long.drop(
+        index=df_items_sales_long.index[
+            (df_items_sales_long["series"] == "item_2")
+            & (df_items_sales_long["date"] == "2012-04-25")
+        ]
     )
-    data = df_items_sales_long.loc[
-        (df_items_sales_long["series"] != "item_2")
-        | (df_items_sales_long["date"] <= "2012-04-19")
-    ]
     path = write_csv(tmp_path, "items.csv", data)
     server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
-    profile = content_of(
-        call(
-            server,
-            "profile",
-            {
-                "data_path": path,
-                "target": "value",
-                "date_column": "date",
-                "series_id_column": "series",
-            },
-        )
-    )
+    inputs = {"target": "value", "date_column": "date", "series_id_column": "series"}
+    profile = content_of(call(server, "profile", {"data_path": path, **inputs}))
     plan = content_of(
-        call(
-            server,
-            "plan",
-            {
-                "profile_id": profile["id"],
-                "steps": 7,
-                "forecaster": "ForecasterFoundation",
-            },
+        call(server, "plan", {"profile_id": profile["id"], "steps": 7})
+    )
+
+    result = content_of(
+        call(server, "forecast", {"plan_id": plan["id"], "test_size": 7})
+    )
+    metrics = pd.read_csv(result["files"]["metrics"], index_col=0)
+
+    assistant = ForecastingAssistant()
+    expected_profile = assistant.profile(path, **inputs)
+    # skforecast warns about the missing date when it reshapes the series.
+    with pytest.warns(MissingValuesWarning, match="Series 'item_2' is incomplete"):
+        expected = assistant.forecast(
+            data=path,
+            profile=expected_profile,
+            plan=assistant.plan(profile=expected_profile, steps=7),
+            test_size=7,
         )
-    )
 
-    error = error_of(
-        call(server, "forecast", {"plan_id": plan["id"], "test_size": 7}),
-        "forecast",
-    )
-
-    assert error["code"] == "invalid_argument"
-    assert error["message"] == (
-        "The target has missing values in the test split ('item_2': 7 value(s), "
-        "such as '2012-04-23', '2012-04-24', '2012-04-25', '2012-04-26', "
-        "'2012-04-27' and 2 more). The metrics of the evaluation cannot be "
-        "computed on them, whatever the estimator. Impute the target, or "
-        "evaluate on dates "
-        "without missing values. Series without any value in the test split "
-        "('item_2') end before it: remove them from the data, or evaluate on "
-        "dates they reach."
-    )
-    assert error["field"] == "data_path"
+    assert result["summary"] == expected.describe()
+    assert text_of(result["files"]["metrics"]) == csv_of(expected.metrics)
+    assert metrics.columns[-1] == "n_evaluated"
+    assert metrics["n_evaluated"].tolist() == [7, 6, 7]
+    assert (
+        "The metrics leave out the test dates without an observed value of the "
+        "target, and n_evaluated counts the dates measured. Test dates left "
+        "out: 'item_2' (1 of 7)."
+    ) in result["summary"]
 
 
 def test_tool_forecast_invalid_argument_with_hint_when_final_rows_have_no_target(

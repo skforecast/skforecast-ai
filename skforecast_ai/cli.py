@@ -1617,10 +1617,17 @@ def _render_forecast_results(result) -> None:
     -------
     None
     """
-    from ._display import render_dataframe, render_metrics
+    from ._display import render_dataframe, render_explanation, render_metrics
+    from .execution.forecast_runner import describe_holdout_evaluation
     if result.metrics is not None:
         console.print(render_metrics(result.metrics, title="Forecast Metrics"))
         console.print()
+        # The test dates the metrics leave out, and the series without
+        # metrics, which the table alone shows as a count and empty cells.
+        note = describe_holdout_evaluation(result.metrics, result.plan.steps)
+        if note is not None:
+            console.print(render_explanation(note, title="Hold-out Evaluation"))
+            console.print()
     console.print(render_dataframe(result.predictions, title="Predictions"))
 
 

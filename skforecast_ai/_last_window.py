@@ -17,7 +17,7 @@ from ._constants import AUTOREG_FORECASTERS, DIRECT_FORECASTERS, NAN_TOLERANT_ES
 from ._dates import row_dates, training_end
 from ._foundation import foundation_context_length
 from ._future_exog import _SHOWN, _per_series, _shown, used_exog_columns
-from .exceptions import DataContentError, InvalidInputError
+from .exceptions import DataContentError, InvalidInputError, SkforecastAIError
 from .profiling.data_profile import (
     _caller_stacklevel,
     _fmt_timestamp,
@@ -30,6 +30,7 @@ from .recommendation.missing_values import (
     backtest_missing_values,
     backtest_missing_values_messages,
     closed_days_remedy,
+    holdout_masks_missing,
     nan_tolerant_estimator,
     tolerant_estimator_phrase,
 )
@@ -1713,22 +1714,23 @@ def validate_evaluation_partition(
     Check the training partition of an evaluation-mode forecast.
 
     The script trains on the dates up to `plan.end_train` and predicts the
-    `steps` dates after it, which the metrics compare by position. Checked
-    before running:
+    `steps` dates after it, which the metrics compare. Checked before
+    running:
 
     - ForecasterRecursiveMultiSeries: every series needs a value on the last
-      training date and on each of the `steps` test dates. A series that
-      ends earlier is not predicted (the metrics fail with "inconsistent
-      numbers of samples"); when no series has a value there, it forecasts
-      from an earlier date and the metrics compare other dates, without an
-      error; a missing test value makes the metrics fail with "Input
-      contains NaN".
-    - ForecasterFoundation on several series: every series needs a value on
-      each of the `steps` test dates, as above. The model takes the missing
-      values of the training partition as they are, so a series without a
-      value on the last training date is evaluated; one whose rows end
-      before it (long format) is predicted from its own last date and has
-      no test dates to compare.
+      training date. A series that ends earlier is not predicted (the
+      metrics fail with "inconsistent numbers of samples"); when no series
+      has a value there, it forecasts from an earlier date and the metrics
+      compare other dates, without an error.
+    - ForecasterRecursiveMultiSeries and ForecasterFoundation on several
+      series: the script leaves out of the metrics of each series its test
+      dates without an observed value, as the backtesting of skforecast
+      does, so only test dates without a value in every series are
+      rejected (see `_check_multiseries_evaluation`). ForecasterFoundation
+      takes the missing values of the training partition as they are, so a
+      series without a value on the last training date is evaluated; one
+      whose rows end before it (long format) is predicted from its own last
+      date and has no test date to measure (`n_evaluated` 0).
     - Every forecaster with a window but ForecasterRecursiveMultiSeries
       (whose series `validate_series_lengths` checks one by one): the
       training partition must have more observations than the window, and
@@ -1879,13 +1881,24 @@ def _check_multiseries_evaluation(
     end: pd.Timestamp,
 ) -> None:
     """
-    Reject an evaluation of several series (ForecasterRecursiveMultiSeries,
-    or a ForecasterFoundation model) whose series do not all have a value on
-    the test dates and, for ForecasterRecursiveMultiSeries, on the last
-    training date. When the missing test values all fall on days of the
-    week on which their series never has a value (shops closed on Sundays),
-    the message names those days and says that a business closed on them
-    can fill them with 0, after asking the user.
+    Check the series of an evaluation of several series
+    (ForecasterRecursiveMultiSeries, or a ForecasterFoundation model) on
+    the last training date and on the test dates.
+
+    - ForecasterRecursiveMultiSeries: every series needs a value on the last
+      training date, or it is rejected.
+    - The script leaves out of the metrics of each series its test dates
+      without an observed value, as the backtesting of skforecast does, and
+      a series without any has missing metrics and `n_evaluated` 0. When no
+      series has a value on the test dates, no metric can be computed: it
+      is rejected, as skforecast raises in a backtest. When those dates all
+      fall on days of the week on which the series never have a value
+      (shops closed on Sundays), the message names those days and says that
+      a business closed on them can fill them with 0, after asking the user.
+    - A test date without a value and a script without the mask
+      (`holdout_masks_missing`, which reads the profile) would make the
+      metrics fail with "Input contains NaN": a bug, raised as an internal
+      error.
     """
     needs_last_value = plan.forecaster == "ForecasterRecursiveMultiSeries"
     spans = _series_spans(data, profile)
@@ -1900,6 +1913,7 @@ def _check_multiseries_evaluation(
     except (ValueError, TypeError):
         return
     ending, missing, closed = [], {}, {}
+    evaluated = False
     for name, (dates, present) in spans.items():
         if not isinstance(dates, pd.DatetimeIndex):
             return
@@ -1913,6 +1927,7 @@ def _check_multiseries_evaluation(
         absent = [
             date for date in test_dates if not with_value.get(date, False)
         ]
+        evaluated = evaluated or len(absent) < len(test_dates)
         if absent:
             missing[_plain(name)] = pd.DatetimeIndex(absent)
             closed[_plain(name)] = closed_weekdays(
@@ -1933,44 +1948,46 @@ def _check_multiseries_evaluation(
                 "every series, or fill in the missing values."
             ),
         )
-    if missing:
-        found = [f"{name!r}: {_where(dates)}" for name, dates in missing.items()]
-        shown = "; ".join(found[:_SHOWN])
-        if len(found) > _SHOWN:
-            shown += f"; and {len(found) - _SHOWN} more series"
-        # A series that ends before the test split has nothing to impute.
-        ended = [name for name, dates in missing.items() if len(dates) == plan.steps]
-        without_test = (
-            f" Series without any value in the test split ({_shown(ended)}) "
-            f"end before it: remove them from the data, or evaluate on dates "
-            f"they reach."
-            if ended else ""
-        )
-        # Missing values all on days of the week without any value in their
-        # series are those of a business closed on them.
-        if all(
-            np.isin(dates.day_of_week, closed[name]).all()
-            for name, dates in missing.items()
-        ):
-            days = weekday_names(
-                sorted({day for dates in missing.values() for day in dates.day_of_week})
+    if not missing:
+        return
+    if evaluated:
+        if not holdout_masks_missing(profile, plan):
+            found = [f"{name!r}: {_where(dates)}" for name, dates in missing.items()]
+            shown = "; ".join(found[:_SHOWN])
+            if len(found) > _SHOWN:
+                shown += f"; and {len(found) - _SHOWN} more series"
+            raise SkforecastAIError(
+                f"The test split has dates without an observed value ({shown}), "
+                f"and the script of the evaluation does not leave them out of "
+                f"the metrics: its profile does not record them. This is a bug "
+                f"of skforecast-ai; please report it.",
             )
-            raise DataContentError(
-                f"The target has missing values in the test split ({shown}), "
-                f"all of them on {days}, when those series never have a "
-                f"value. The metrics of the evaluation cannot be computed on "
-                f"them, whatever the estimator. {closed_days_remedy(days)}; "
-                f"otherwise, impute the target, or evaluate on dates without "
-                f"missing values.",
-                field = "data",
-            )
+        return
+
+    dates = "date" if len(test_dates) == 1 else "dates"
+    message = (
+        f"No series has an observed value on the {len(test_dates)} {dates} of "
+        f"the test split ({_shown([_fmt_timestamp(d) for d in test_dates])}), "
+        f"counting the missing timestamps, so no metric can be computed."
+    )
+    # Test dates all on days of the week without any value in the series
+    # are those of a business closed on them.
+    if all(
+        np.isin(dates.day_of_week, closed[name]).all()
+        for name, dates in missing.items()
+    ):
+        days = weekday_names(sorted(set(test_dates.day_of_week)))
         raise DataContentError(
-            f"The target has missing values in the test split ({shown}). "
-            f"The metrics of the evaluation cannot be computed on them, "
-            f"whatever the estimator. Impute the target, or evaluate on dates "
-            f"without missing values.{without_test}",
-            field = "data",
+            f"{message} All of them fall on {days}, when those series never "
+            f"have a value. {closed_days_remedy(days)}; otherwise, choose a "
+            f"`test_size` whose test dates reach dates with values.",
+            field = "test_size",
         )
+    raise DataContentError(
+        f"{message} Choose a `test_size` whose test dates reach dates with "
+        f"values, or impute the target.",
+        field = "test_size",
+    )
 
 
 def validate_backtest_windows(

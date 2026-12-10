@@ -5,8 +5,13 @@ import re
 import numpy as np
 import pytest
 
+from skforecast_ai import _last_window as last_window_module
 from skforecast_ai._last_window import validate_evaluation_partition
-from skforecast_ai.exceptions import DataContentError, InvalidInputError
+from skforecast_ai.exceptions import (
+    DataContentError,
+    InvalidInputError,
+    SkforecastAIError,
+)
 
 from tests.fixtures_last_window import (
     data_long,
@@ -25,6 +30,7 @@ from tests.fixtures_last_window import (
     plan_wide_multiseries_eval,
     plan_wide_seven_eval,
     plans_single_without_lags,
+    profile_quietly,
     profile_long,
     profile_single,
     profile_wide,
@@ -41,10 +47,6 @@ _END_MESSAGE = (
     "the others, and when no series has a value there it starts the forecast "
     "earlier, so the metrics would compare other dates. Choose another "
     "`test_size`, or fill in those values."
-)
-_TEST_MESSAGE = (
-    "The metrics of the evaluation cannot be computed on them, whatever the "
-    "estimator. Impute the target, or evaluate on dates without missing values."
 )
 _READS_RIDGE = (
     "ForecasterRecursive with Ridge cannot use them, so the forecast cannot run: "
@@ -119,7 +121,7 @@ def test_validate_evaluation_partition_no_error_when_no_missing_value_is_read(
 ):
     """
     Test that nothing is raised or warned when the target is complete, when
-    the missing value is in the test split (left for `_check_evaluated_target`)
+    the missing value is in the test split (left for `_check_holdout_target`)
     or when no lag reads it.
     """
     result = validate_evaluation_partition(
@@ -376,40 +378,136 @@ def test_validate_evaluation_partition_InvalidInputError_names_all_series_when_n
 
 
 @pytest.mark.parametrize(
-    "data, profile, plan",
+    "data, plan",
     [
-        (with_missing(data_wide, [3], "item_2"), profile_wide,
-         plan_wide_multiseries_eval),
-        (with_missing_long(data_long, "item_2", [3]), profile_long,
+        (with_missing(data_wide, [3], "item_2"), plan_wide_multiseries_eval),
+        (with_missing_long(data_long, "item_2", [3, 5]),
          plan_long_multiseries_eval),
+        (long_ending_early(data_long, "item_2", 3), plan_long_multiseries_eval),
+        (with_missing(data_wide, list(range(1, 8)), "item_2"),
+         plan_wide_multiseries_eval),
     ],
-    ids=["wide", "long"],
+    ids=["wide", "long_missing", "long_ending_inside", "wide_without_test_values"],
 )
-def test_validate_evaluation_partition_InvalidInputError_when_test_split_missing(
-    data, profile, plan
+def test_validate_evaluation_partition_no_error_when_test_split_missing(data, plan):
+    """
+    Test that test dates without a value of a series of
+    ForecasterRecursiveMultiSeries are accepted, in wide and long format,
+    whether the values are missing, the series ends inside the test split
+    (long format, without rows) or has no value on any test date: the
+    script leaves them out of the metrics of the series, as the backtesting
+    of skforecast does.
+    """
+    result = validate_evaluation_partition(
+        data=data, profile=profile_quietly(data), plan=plan
+    )
+
+    assert result is None
+
+
+@pytest.mark.parametrize(
+    "data, plan, missing",
+    [
+        (with_missing(data_wide, [3], "item_2"), plan_wide_multiseries_eval,
+         "1 value(s), such as '2012-04-27'"),
+        (with_missing_long(data_long, "item_2", [3]), plan_long_multiseries_eval,
+         "1 value(s), such as '2012-04-27'"),
+        (long_ending_early(data_long, "item_2", 3), plan_long_multiseries_eval,
+         "3 value(s), such as '2012-04-27', '2012-04-28', '2012-04-29'"),
+    ],
+    ids=["wide", "long_missing", "long_ending_inside"],
+)
+def test_validate_evaluation_partition_SkforecastAIError_when_script_has_no_mask(
+    data, plan, missing, monkeypatch
 ):
     """
-    Test that a missing value of one series in the test split raises with the
-    field `data`, in wide and long format.
+    Test that a test date without a value of a series, with a script that
+    would not leave it out of the metrics, is an internal error raised
+    before running, in wide and long format (also for a long series whose
+    rows end inside the test split, which the profile counts neither as a
+    missing value nor as a missing timestamp): the profile of the data
+    records them, so it never happens unless the condition of the mask and
+    the data disagree.
     """
-    err_msg = re.escape(
-        "The target has missing values in the test split ('item_2': 1 value(s), "
-        f"such as '2012-04-27'). {_TEST_MESSAGE}"
-    )
-    with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
-        validate_evaluation_partition(data=data, profile=profile, plan=plan)
+    monkeypatch.setattr(last_window_module, "holdout_masks_missing", lambda *_: False)
 
-    assert exc_info.value.field == "data"
-    assert exc_info.value.code == "invalid_argument"
+    err_msg = re.escape(
+        f"The test split has dates without an observed value ('item_2': "
+        f"{missing}), and the script of the evaluation does not leave them out "
+        f"of the metrics: its profile does not record them. This is a bug of "
+        f"skforecast-ai; please report it."
+    )
+    with pytest.raises(SkforecastAIError, match=f"^{err_msg}$") as exc_info:
+        validate_evaluation_partition(
+            data=data, profile=profile_quietly(data), plan=plan
+        )
+
+    assert type(exc_info.value) is SkforecastAIError
+    assert exc_info.value.code == "internal_error"
+
+
+def test_validate_evaluation_partition_SkforecastAIError_lists_five_series_at_most(
+    monkeypatch,
+):
+    """
+    Test that the internal error of a script without the mask lists five
+    series at most.
+    """
+    data = data_wide_seven.copy()
+    data.iloc[-3] = np.nan
+    monkeypatch.setattr(last_window_module, "holdout_masks_missing", lambda *_: False)
+
+    err_msg = re.escape(
+        "The test split has dates without an observed value ("
+        + "; ".join(
+            f"'s{number}': 1 value(s), such as '2023-02-27'"
+            for number in range(1, 6)
+        )
+        + "; and 2 more series), and the script of the evaluation does not "
+        "leave them out of the metrics"
+    )
+    with pytest.raises(SkforecastAIError, match=err_msg):
+        validate_evaluation_partition(
+            data    = data,
+            profile = profile_quietly(data),
+            plan    = plan_wide_seven_eval,
+        )
+
+
+def test_validate_evaluation_partition_DataContentError_when_no_series_has_test_values():
+    """
+    Test that a test split without a value in any series is rejected with its
+    dates and the field `test_size`: no metric can be computed, as
+    skforecast raises in a backtest.
+    """
+    data = data_wide_seven.copy()
+    data.iloc[-7:] = np.nan
+
+    err_msg = re.escape(
+        "No series has an observed value on the 7 dates of the test split "
+        "('2023-02-23', '2023-02-24', '2023-02-25', '2023-02-26', '2023-02-27' "
+        "and 2 more), counting the missing timestamps, so no metric can be "
+        "computed. Choose a `test_size` whose test dates reach dates with "
+        "values, or impute the target."
+    )
+    with pytest.raises(DataContentError, match=f"^{err_msg}$") as exc_info:
+        validate_evaluation_partition(
+            data    = data,
+            profile = profile_quietly(data),
+            plan    = plan_wide_seven_eval,
+        )
+
+    assert (exc_info.value.code, exc_info.value.field) == (
+        "invalid_argument", "test_size"
+    )
 
 
 def test_validate_evaluation_partition_DataContentError_names_closed_days():
     """
-    Test that missing values of the test split of several series that all
-    fall on days of the week without any value in their series (two shops
-    closed on Sundays) are named with those days, with the advice of filling
-    them with 0 if the business is closed, after asking the user; a shop
-    that also misses a Monday gets the message of missing values.
+    Test that a test split without a value in any series whose dates all
+    fall on days of the week without any value in the series (two shops
+    closed on Sundays) is reported with those days and the advice of filling
+    them with 0 if the business is closed, after asking the user.
     """
     assistant = ForecastingAssistant()
     kwargs = {"target": "sales", "date_column": "date", "series_id_column": "shop"}
@@ -417,77 +515,25 @@ def test_validate_evaluation_partition_DataContentError_names_closed_days():
     plan = in_evaluation(
         assistant.plan(
             profile,
-            steps      = 14,
+            steps      = 1,
             forecaster = "ForecasterRecursiveMultiSeries",
             estimator  = "Ridge",
             lags       = [1, 7],
         ),
         "2023-12-16",
     )
-    with_monday = df_no_sundays_long.drop(index=[300 + 312])
-    profile_monday = assistant.profile(with_monday, **kwargs)
 
     err_msg = re.escape(
-        "The target has missing values in the test split ('north': 2 value(s), "
-        "such as '2023-12-17', '2023-12-24'; 'south': 2 value(s), such as "
-        "'2023-12-17', '2023-12-24'), all of them on Sundays, when those "
-        "series never have a value. The metrics of the evaluation cannot be "
-        "computed on them, whatever the estimator. If the business is closed on "
-        "Sundays, "
-        "fill them with 0 in the data, after asking the user; otherwise, "
-        "impute the target, or evaluate on dates without missing values."
+        "No series has an observed value on the 1 date of the test split "
+        "('2023-12-17'), counting the missing timestamps, so no metric can be "
+        "computed. All of them fall on Sundays, when those series never have a "
+        "value. If the business is closed on Sundays, fill them with 0 in the "
+        "data, after asking the user; otherwise, choose a `test_size` whose "
+        "test dates reach dates with values."
     )
     with pytest.raises(DataContentError, match=f"^{err_msg}$"):
         validate_evaluation_partition(
             data=df_no_sundays_long, profile=profile.data_profile, plan=plan
-        )
-    err_msg = re.escape(
-        "The target has missing values in the test split ('north': 2 value(s), "
-        "such as '2023-12-17', '2023-12-24'; 'south': 3 value(s), such as "
-        f"'2023-12-17', '2023-12-18', '2023-12-24'). {_TEST_MESSAGE}"
-    )
-    with pytest.raises(DataContentError, match=f"^{err_msg}$"):
-        validate_evaluation_partition(
-            data=with_monday, profile=profile_monday.data_profile, plan=plan
-        )
-
-
-def test_validate_evaluation_partition_InvalidInputError_lists_dates_of_test_split():
-    """
-    Test that a long series without rows on several test dates reports all of
-    them.
-    """
-    err_msg = re.escape(
-        "The target has missing values in the test split ('item_2': 2 value(s), "
-        f"such as '2012-04-25', '2012-04-27'). {_TEST_MESSAGE}"
-    )
-    with pytest.raises(InvalidInputError, match=err_msg):
-        validate_evaluation_partition(
-            data    = with_missing_long(data_long, "item_2", [3, 5]),
-            profile = profile_long,
-            plan    = plan_long_multiseries_eval,
-        )
-
-
-def test_validate_evaluation_partition_InvalidInputError_lists_five_series_at_most():
-    """
-    Test that the message about the test split lists five series at most.
-    """
-    data = data_wide_seven.copy()
-    data.iloc[-3] = np.nan
-    err_msg = re.escape(
-        "The target has missing values in the test split ("
-        + "; ".join(
-            f"'s{number}': 1 value(s), such as '2023-02-27'"
-            for number in range(1, 6)
-        )
-        + f"; and 2 more series). {_TEST_MESSAGE}"
-    )
-    with pytest.raises(InvalidInputError, match=err_msg):
-        validate_evaluation_partition(
-            data    = data,
-            profile = profile_wide_seven,
-            plan    = plan_wide_seven_eval,
         )
 
 
@@ -589,66 +635,48 @@ def test_validate_evaluation_partition_InvalidInputError_when_dates_have_time_zo
     ],
     ids=["wide", "long"],
 )
-def test_validate_evaluation_partition_InvalidInputError_when_foundation_series_ends_early(
+def test_validate_evaluation_partition_no_error_when_foundation_series_ends_early(
     data, profile, plan
 ):
     """
     Test that a series that ends before the test split (its last value is
     on 2012-04-19, the test dates go from 2012-04-23 to 2012-04-29) is
-    rejected for a ForecasterFoundation plan with the dates and the advice
-    to remove it, in wide format (missing values) and in long format (no
-    rows), where the script failed on the metrics ("inconsistent numbers of
-    samples: [0, 7]").
+    accepted for a ForecasterFoundation plan, in wide format (missing
+    values) and in long format (no rows): the script measures it on no
+    test date, with missing metrics and `n_evaluated` 0, as the
+    backtesting of skforecast does.
     """
-    err_msg = re.escape(
-        "The target has missing values in the test split ('item_2': 7 value(s), "
-        "such as '2012-04-23', '2012-04-24', '2012-04-25', '2012-04-26', "
-        f"'2012-04-27' and 2 more). {_TEST_MESSAGE} Series without any value in "
-        "the test split ('item_2') end before it: remove them from the data, "
-        "or evaluate on dates they reach."
+    result = validate_evaluation_partition(
+        data=data, profile=profile_quietly(data), plan=plan
     )
-    with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
-        validate_evaluation_partition(data=data, profile=profile, plan=plan)
 
-    assert exc_info.value.field == "data"
-    assert exc_info.value.code == "invalid_argument"
+    assert result is None
 
 
 @pytest.mark.parametrize(
-    "data, profile, plan",
+    "data, plan",
     [
-        (
-            with_missing(data_wide, [1, 2, 3], "item_2"),
-            profile_wide, plan_wide_foundation_eval,
-        ),
-        (
-            with_missing_long(data_long, "item_2", [1, 2, 3]),
-            profile_long, plan_long_foundation_eval,
-        ),
-        (
-            long_ending_early(data_long, "item_2", 3),
-            profile_long, plan_long_foundation_eval,
-        ),
+        (with_missing(data_wide, [1, 2, 3], "item_2"), plan_wide_foundation_eval),
+        (with_missing_long(data_long, "item_2", [1, 2, 3]),
+         plan_long_foundation_eval),
+        (long_ending_early(data_long, "item_2", 3), plan_long_foundation_eval),
     ],
     ids=["wide", "long_missing", "long_absent"],
 )
-def test_validate_evaluation_partition_InvalidInputError_when_foundation_test_split_missing(
-    data, profile, plan
+def test_validate_evaluation_partition_no_error_when_foundation_test_split_missing(
+    data, plan
 ):
     """
     Test that a series of a ForecasterFoundation plan without a value on
-    some test dates (the last 3) is rejected with the message of
-    ForecasterRecursiveMultiSeries, whether the values are missing or the
-    series ends inside the test split.
+    some test dates (the last 3) is accepted, whether the values are missing
+    or the series ends inside the test split: the script leaves them out of
+    the metrics of the series.
     """
-    err_msg = re.escape(
-        "The target has missing values in the test split ('item_2': 3 value(s), "
-        f"such as '2012-04-27', '2012-04-28', '2012-04-29'). {_TEST_MESSAGE}"
+    result = validate_evaluation_partition(
+        data=data, profile=profile_quietly(data), plan=plan
     )
-    with pytest.raises(InvalidInputError, match=err_msg + "$") as exc_info:
-        validate_evaluation_partition(data=data, profile=profile, plan=plan)
 
-    assert exc_info.value.field == "data"
+    assert result is None
 
 
 @pytest.mark.parametrize(
@@ -697,7 +725,7 @@ def test_validate_evaluation_partition_no_error_when_foundation_training_has_mis
 def test_validate_evaluation_partition_no_check_when_foundation_single_series():
     """
     Test that a ForecasterFoundation plan on a single series is not checked
-    here (forecast() checks its test dates with `_check_evaluated_target`).
+    here (forecast() checks its test dates with `_check_holdout_target`).
     """
     plan = in_evaluation(plans_single_without_lags["foundation"], "2023-02-26")
 
@@ -708,25 +736,6 @@ def test_validate_evaluation_partition_no_check_when_foundation_single_series():
     )
 
     assert result is None
-
-
-def test_validate_evaluation_partition_InvalidInputError_names_series_without_test_values():
-    """
-    Test that a series of ForecasterRecursiveMultiSeries with a value on the
-    last training date and none on the 7 test dates gets the advice to
-    remove it, after the message about the test split.
-    """
-    err_msg = re.escape(
-        f"'2012-04-27' and 2 more). {_TEST_MESSAGE} Series without any value in "
-        "the test split ('item_2') end before it: remove them from the data, "
-        "or evaluate on dates they reach."
-    )
-    with pytest.raises(InvalidInputError, match=err_msg):
-        validate_evaluation_partition(
-            data    = with_missing(data_wide, list(range(1, 8)), "item_2"),
-            profile = profile_wide,
-            plan    = plan_wide_multiseries_eval,
-        )
 
 
 def test_validate_evaluation_partition_DataContentError_when_lag_reads_missing():

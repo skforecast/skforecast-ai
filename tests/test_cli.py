@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 import typer
 from typer.testing import CliRunner
+from skforecast.exceptions import MissingValuesWarning
 from skforecast.exceptions.exceptions import rich_warning_handler
 
 from skforecast_ai.cli import (
@@ -758,6 +759,33 @@ class TestForecast:
         assert len(data["metrics"]) == 1
         assert "mean_absolute_error" in data["metrics"][0]
         assert len(data["predictions"]) == 5
+
+    def test_forecast_with_test_size_says_which_test_dates_it_leaves_out(
+        self, tmp_path
+    ):
+        """
+        Forecast --test-size with two test dates without a value measures the
+        other three, prints n_evaluated, and says which dates the metrics
+        leave out in a panel after them.
+        """
+        data = df_single.copy()
+        data.loc[data.index[[-4, -2]], "sales"] = np.nan
+        csv_path = _write_csv(tmp_path, data)
+        with pytest.warns(MissingValuesWarning, match="Interleaved NaN/inf"):
+            result = runner.invoke(
+                app,
+                ["forecast", csv_path, "--target", "sales", "--date-column",
+                 "date", "--steps", "5", "--test-size", "5", "--quiet"],
+            )
+        assert result.exit_code == 0, result.output
+        assert "n_evaluated" in result.output
+        output = " ".join(re.sub("[│╭╮╰╯─]", " ", result.output).split())
+        assert (
+            "Hold-out Evaluation The metrics leave out 2 of the 5 test dates, "
+            "without an observed value of the target, and are measured on the "
+            "other 3 (n_evaluated)." in output
+        )
+        assert output.index("n_evaluated") < output.index("Hold-out Evaluation")
 
     def test_forecast_with_exog(self, tmp_path):
         """

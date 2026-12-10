@@ -18,6 +18,7 @@ from skforecast_ai._utils import (
     _check_cv_matches_profile,
     _dialect_read,
     _check_evaluated_target,
+    _check_holdout_target,
     _check_plan_matches_profile,
     _check_feature_name_collisions,
     _apply_interval_to_plan,
@@ -39,6 +40,7 @@ from skforecast_ai.exceptions import (
     DataContentError,
     DataNotFoundError,
     InvalidInputError,
+    SkforecastAIError,
 )
 from skforecast_ai.profiling import create_data_profile
 from skforecast_ai.profiling.csv_dialect import (
@@ -47,7 +49,7 @@ from skforecast_ai.profiling.csv_dialect import (
     cp1252_note,
 )
 from skforecast_ai.profiling.data_profile import DAYFIRST_HINT
-from skforecast_ai.schemas import DataProfile
+from skforecast_ai.schemas import DataProfile, ForecastPlan
 
 from tests.fixtures_csv_dialect import df_dialect, df_dialect_monthly, write_cp1252
 
@@ -1058,28 +1060,128 @@ def test_check_evaluated_target_ValueError_names_the_folds_with_forecaster_stats
         )
 
 
-def test_check_evaluated_target_ValueError_test_split_with_forecaster_stats():
+def _holdout_plan(
+    data: pd.DataFrame,
+    target: str | list[str],
+    steps: int,
+    end_train: str,
+    forecaster: str | None = None,
+    date_column: str | None = "date",
+) -> tuple[ForecastPlan, DataProfile]:
     """
-    Test that the message of the test split of ForecasterStats does not say
-    that `backtest()` leaves those dates out: its backtest fails on them.
+    Plan of `forecaster` (the one of the rules when None) in evaluation mode,
+    with `end_train` set, and the profile of `data`.
     """
-    data, data_profile = _gapped_single_series(drop=[97])
+    assistant = ForecastingAssistant()
+    # The notes of profiling and planning data with missing values are not
+    # what these tests check.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        profile = assistant.profile(data, target=target, date_column=date_column)
+        plan = assistant.plan(
+            profile, steps=steps,
+            **({"forecaster": forecaster} if forecaster is not None else {}),
+        )
+
+    return (
+        plan.model_copy(update={"end_train": end_train}),
+        profile.data_profile,
+    )
+
+
+@pytest.mark.parametrize(
+    "forecaster",
+    [None, "ForecasterStats", "ForecasterEquivalentDate"],
+    ids=lambda forecaster: str(forecaster),
+)
+def test_check_holdout_target_output_when_test_split_has_missing_values(
+    forecaster
+):
+    """
+    Test that missing timestamps in the test split of an evaluation-mode
+    forecast are accepted while the split has values, also with
+    ForecasterStats: the script leaves the dates without a value out of the
+    metrics, and the model reads no test value.
+    """
+    data, _ = _gapped_single_series(drop=[96, 97])
+    plan, data_profile = _holdout_plan(
+        data, target="y", steps=5, end_train="2023-04-05", forecaster=forecaster
+    )
+
+    assert _check_holdout_target(
+        data=data, data_profile=data_profile, plan=plan
+    ) is None
+
+
+def test_check_holdout_target_output_when_not_in_evaluation_mode():
+    """
+    Test that nothing is checked without `end_train` (a forecast of the
+    future), even when no date after the training data has a value.
+    """
+    data, _ = _single_series_without_values(start=95)
+    plan, data_profile = _holdout_plan(
+        data, target="y", steps=5, end_train="2023-04-05"
+    )
+    plan = plan.model_copy(update={"end_train": None})
+
+    assert _check_holdout_target(
+        data=data, data_profile=data_profile, plan=plan
+    ) is None
+
+
+def test_check_holdout_target_DataContentError_when_test_split_has_no_value():
+    """
+    Test that a test split without any value of the target is reported with
+    its dates before running, as a DataContentError on `test_size`: no metric
+    can be computed on it, as skforecast raises in a backtest.
+    """
+    data, _ = _single_series_without_values(start=95)
+    plan, data_profile = _holdout_plan(
+        data, target="y", steps=5, end_train="2023-04-05"
+    )
 
     err_msg = re.escape(
-        "The target has 1 missing value(s) in the test split (2023-04-08 "
-        "00:00:00), counting the missing timestamps that asfreq() restores. "
-        "The metrics of the evaluation cannot be computed on them, whatever "
-        "the estimator. Impute the target, or evaluate on dates without "
-        "missing values."
+        "The target has no value on the 5 dates of the test split "
+        "(2023-04-06 00:00:00, 2023-04-07 00:00:00, 2023-04-08 00:00:00, "
+        "2023-04-09 00:00:00, 2023-04-10 00:00:00), counting the missing "
+        "timestamps that asfreq() restores, so no metric can be computed. "
+        "Choose a `test_size` whose test dates reach dates with values, or "
+        "impute the target."
     )
-    with pytest.raises(DataContentError, match=f"^{err_msg}$"):
-        _check_evaluated_target(
-            data         = data,
-            data_profile = data_profile,
-            end_train    = "2023-04-05",
-            steps        = 5,
-            forecaster   = "ForecasterStats",
-        )
+    with pytest.raises(DataContentError, match=f"^{err_msg}$") as exc_info:
+        _check_holdout_target(data=data, data_profile=data_profile, plan=plan)
+
+    assert (exc_info.value.code, exc_info.value.field) == (
+        "invalid_argument", "test_size"
+    )
+
+
+def test_check_holdout_target_SkforecastAIError_when_script_has_no_mask(
+    monkeypatch,
+):
+    """
+    Test that a test date without a value of a single series, with a script
+    that would not leave it out of the metrics, is an internal error raised
+    before running: the profile of the data records its missing values, so
+    it never happens unless the condition of the mask and the data disagree.
+    """
+    data, _ = _gapped_single_series(drop=[97])
+    plan, data_profile = _holdout_plan(
+        data, target="y", steps=5, end_train="2023-04-05"
+    )
+    monkeypatch.setattr(utils_module, "holdout_masks_missing", lambda *_: False)
+
+    err_msg = re.escape(
+        "The test split has dates without an observed value of the target "
+        "(2023-04-08 00:00:00), and the script of the evaluation does not "
+        "leave them out of the metrics: its profile does not record them. "
+        "This is a bug of skforecast-ai; please report it."
+    )
+    with pytest.raises(SkforecastAIError, match=f"^{err_msg}$") as exc_info:
+        _check_holdout_target(data=data, data_profile=data_profile, plan=plan)
+
+    assert type(exc_info.value) is SkforecastAIError
+    assert exc_info.value.code == "internal_error"
 
 
 def _single_series_without_values(start: int) -> tuple[pd.DataFrame, DataProfile]:
@@ -1148,35 +1250,35 @@ def test_check_evaluated_target_ValueError_when_test_folds_have_no_value():
     )
 
 
-def test_check_evaluated_target_ValueError_names_closed_days():
+def test_check_holdout_target_DataContentError_names_closed_days():
     """
-    Test that missing timestamps of the test split that all fall on days of
-    the week without any value (a shop closed on Sundays) are named with
-    those days, with the advice of filling them with 0 if the business is
-    closed, after asking the user, and that the test folds of a backtest
-    with values are accepted.
+    Test that a test split whose dates, all without a value, fall on days of
+    the week without any value (a shop closed on Sundays) is reported with
+    those days and the advice of filling them with 0 if the business is
+    closed, after asking the user, and that a test split with Sundays and
+    values is accepted.
     """
-    data_profile = create_data_profile(
-        df_no_sundays, target="sales", date_column="date"
+    plan, data_profile = _holdout_plan(
+        df_no_sundays, target="sales", steps=1, end_train="2023-12-16"
     )
 
     err_msg = re.escape(
-        "The target has 2 missing value(s) in the test split (2023-12-17 "
-        "00:00:00, 2023-12-24 00:00:00), counting the missing timestamps that "
-        "asfreq() restores: all of them on Sundays, when the target never has "
-        "a value. The metrics of the evaluation cannot be computed on them, "
-        "whatever the estimator. If the business is closed on Sundays, fill "
-        "them with 0 in the data, after asking the user; otherwise, impute the "
-        "target, or evaluate on dates without missing values; `backtest()` "
-        "leaves the dates without a value out of its metrics."
+        "The target has no value on the 1 date of the test split (2023-12-17 "
+        "00:00:00), counting the missing timestamps that asfreq() restores, so "
+        "no metric can be computed. All of them fall on Sundays, when the "
+        "target never has a value. If the business is closed on Sundays, fill "
+        "them with 0 in the data, after asking the user; otherwise, choose a "
+        "`test_size` whose test dates reach dates with values."
     )
     with pytest.raises(DataContentError, match=f"^{err_msg}$"):
-        _check_evaluated_target(
-            data         = df_no_sundays,
-            data_profile = data_profile,
-            end_train    = "2023-12-16",
-            steps        = 14,
+        _check_holdout_target(
+            data=df_no_sundays, data_profile=data_profile, plan=plan
         )
+
+    plan = plan.model_copy(update={"steps": 14})
+    assert _check_holdout_target(
+        data=df_no_sundays, data_profile=data_profile, plan=plan
+    ) is None
 
     cv = TimeSeriesFold(steps=14, initial_train_size=320, verbose=False)
     assert _check_evaluated_target(
@@ -1184,30 +1286,25 @@ def test_check_evaluated_target_ValueError_names_closed_days():
     ) is None
 
 
-def test_check_evaluated_target_ValueError_when_a_gap_falls_on_an_open_day():
+def test_check_holdout_target_DataContentError_when_a_gap_falls_on_an_open_day():
     """
-    Test that a shop closed on Sundays that also misses a Monday of the test
-    split gets the message of missing values without the closed days: not
-    every missing date falls on them.
+    Test that a shop closed on Sundays whose test split, without any value,
+    also holds a Monday gets the message without the closed days: not every
+    missing date falls on them.
     """
     data = df_no_sundays.drop(index=[300]).reset_index(drop=True)
-    data_profile = create_data_profile(data, target="sales", date_column="date")
+    plan, data_profile = _holdout_plan(
+        data, target="sales", steps=2, end_train="2023-12-16"
+    )
 
     err_msg = re.escape(
-        "The target has 3 missing value(s) in the test split (2023-12-10 "
-        "00:00:00, 2023-12-17 00:00:00, 2023-12-18 00:00:00), counting the "
-        "missing timestamps that asfreq() restores. The metrics of the "
-        "evaluation cannot be computed on them, whatever the estimator. Impute "
-        "the target, or evaluate on dates without missing values. `backtest()` "
-        "leaves the dates without a value out of its metrics."
+        "The target has no value on the 2 dates of the test split (2023-12-17 "
+        "00:00:00, 2023-12-18 00:00:00), counting the missing timestamps that "
+        "asfreq() restores, so no metric can be computed. Choose a `test_size` "
+        "whose test dates reach dates with values, or impute the target."
     )
     with pytest.raises(DataContentError, match=f"^{err_msg}$"):
-        _check_evaluated_target(
-            data         = data,
-            data_profile = data_profile,
-            end_train    = "2023-12-09",
-            steps        = 14,
-        )
+        _check_holdout_target(data=data, data_profile=data_profile, plan=plan)
 
 
 def test_check_evaluated_target_output_when_gap_only_in_training():
@@ -1221,84 +1318,96 @@ def test_check_evaluated_target_output_when_gap_only_in_training():
     assert _check_evaluated_target(data=data, data_profile=data_profile, cv=cv) is None
 
 
-def test_check_evaluated_target_ValueError_when_gap_in_test_split():
+def test_check_holdout_target_checks_the_level_of_direct_multivariate(
+    monkeypatch,
+):
     """
-    Test that a missing timestamp in the test split of an evaluation-mode
-    forecast is reported, and one outside the evaluated steps is not.
-    """
-    data, data_profile = _gapped_single_series(drop=[97])
-
-    err_msg = re.escape(
-        "The target has 1 missing value(s) in the test split (2023-04-08 00:00:00)"
-    )
-    with pytest.raises(ValueError, match=err_msg):
-        _check_evaluated_target(
-            data         = data,
-            data_profile = data_profile,
-            end_train    = "2023-04-05",
-            steps        = 5,
-        )
-
-    assert _check_evaluated_target(
-        data         = data,
-        data_profile = data_profile,
-        end_train    = "2023-03-20",
-        steps        = 5,
-    ) is None
-
-
-def test_check_evaluated_target_ValueError_when_level_has_missing_test_value():
-    """
-    Test that with `level` the test split of that series of wide data is
-    checked: a missing value of the level raises, one of another series does
-    not, and without `level` several series are not checked.
+    Test that the test split of ForecasterDirectMultiVariate is checked on its
+    level, the first target column: a level without any test value raises, a
+    level with some test values passes, a test value missing in another
+    series does not count, and a test date of the level without a value with
+    a script without the mask is an internal error. A plan of several series
+    of another forecaster is not checked here.
     """
     data = df_items_sales_wide.copy()
-    data.loc["2012-04-25", "item_1"] = np.nan
-    data_profile = create_data_profile(data, target=list(data.columns))
-    kwargs = {"data": data, "data_profile": data_profile,
-              "end_train": "2012-04-22", "steps": 7}
+    data.loc["2012-04-23":, "item_1"] = np.nan
+    plan, data_profile = _holdout_plan(
+        data, target=["item_1", "item_2", "item_3"], steps=7,
+        end_train="2012-04-22", forecaster="ForecasterDirectMultiVariate",
+        date_column=None,
+    )
 
     err_msg = re.escape(
-        "The target has 1 missing value(s) in the test split "
-        "(2012-04-25 00:00:00), counting the missing timestamps that asfreq() "
-        "restores."
+        "The target has no value on the 7 dates of the test split "
+        "(2012-04-23 00:00:00, 2012-04-24 00:00:00, 2012-04-25 00:00:00, "
+        "2012-04-26 00:00:00, 2012-04-27 00:00:00 and 2 more)"
     )
-    with pytest.raises(ValueError, match=err_msg):
-        _check_evaluated_target(level="item_1", **kwargs)
+    with pytest.raises(DataContentError, match=err_msg):
+        _check_holdout_target(data=data, data_profile=data_profile, plan=plan)
 
-    assert _check_evaluated_target(level="item_2", **kwargs) is None
-    assert _check_evaluated_target(**kwargs) is None
+    level_last = data[["item_2", "item_3", "item_1"]]
+    plan_last, profile_last = _holdout_plan(
+        level_last, target=["item_2", "item_3", "item_1"], steps=7,
+        end_train="2012-04-22", forecaster="ForecasterDirectMultiVariate",
+        date_column=None,
+    )
+    assert _check_holdout_target(
+        data=level_last, data_profile=profile_last, plan=plan_last
+    ) is None
+
+    partial = df_items_sales_wide.copy()
+    partial.loc["2012-04-25", "item_1"] = np.nan
+    plan, data_profile = _holdout_plan(
+        partial, target=["item_1", "item_2", "item_3"], steps=7,
+        end_train="2012-04-22", forecaster="ForecasterDirectMultiVariate",
+        date_column=None,
+    )
+    assert _check_holdout_target(
+        data=partial, data_profile=data_profile, plan=plan
+    ) is None
+
+    multiseries = plan.model_copy(
+        update={"forecaster": "ForecasterRecursiveMultiSeries"}
+    )
+    assert _check_holdout_target(
+        data=data, data_profile=data_profile, plan=multiseries
+    ) is None
+
+    monkeypatch.setattr(utils_module, "holdout_masks_missing", lambda *_: False)
+    with pytest.raises(SkforecastAIError) as exc_info:
+        _check_holdout_target(data=partial, data_profile=data_profile, plan=plan)
+    assert exc_info.value.code == "internal_error"
 
 
 @pytest.mark.parametrize("tz", ["UTC", "Europe/Madrid"])
-def test_check_evaluated_target_ValueError_when_gap_in_test_split_with_time_zone(tz):
+def test_check_holdout_target_DataContentError_with_time_zone(tz):
     """
     Test that the test split of a tz-aware index is found with an `end_train`
-    written without the time zone (it raised `TypeError: Invalid comparison`).
+    written without the time zone (it raised `TypeError: Invalid comparison`):
+    a test split without values is reported with the dates in that zone,
+    and one with a missing timestamp and values is accepted.
     """
-    data, data_profile = _gapped_single_series(drop=[97])
+    data, _ = _single_series_without_values(start=95)
     data["date"] = data["date"].dt.tz_localize(tz)
     offset = "+00:00" if tz == "UTC" else "+02:00"
-    data_profile = create_data_profile(data, target="y", date_column="date")
+    plan, data_profile = _holdout_plan(
+        data, target="y", steps=5, end_train="2023-04-05"
+    )
 
     err_msg = re.escape(
-        f"The target has 1 missing value(s) in the test split "
-        f"(2023-04-08 00:00:00{offset})"
+        f"The target has no value on the 5 dates of the test split "
+        f"(2023-04-06 00:00:00{offset}, "
     )
-    with pytest.raises(ValueError, match=err_msg):
-        _check_evaluated_target(
-            data         = data,
-            data_profile = data_profile,
-            end_train    = "2023-04-05",
-            steps        = 5,
-        )
+    with pytest.raises(DataContentError, match=err_msg):
+        _check_holdout_target(data=data, data_profile=data_profile, plan=plan)
 
-    assert _check_evaluated_target(
-        data         = data,
-        data_profile = data_profile,
-        end_train    = "2023-03-20",
-        steps        = 5,
+    gapped, _ = _gapped_single_series(drop=[97])
+    gapped["date"] = gapped["date"].dt.tz_localize(tz)
+    plan, data_profile = _holdout_plan(
+        gapped, target="y", steps=5, end_train="2023-04-05"
+    )
+    assert _check_holdout_target(
+        data=gapped, data_profile=data_profile, plan=plan
     ) is None
 
 

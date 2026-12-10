@@ -193,6 +193,7 @@ from ._utils import (
     _check_stats_skip_folds,
     _check_cv_matches_profile,
     _check_evaluated_target,
+    _check_holdout_target,
     _check_plan_matches_profile,
     _check_feature_name_collisions,
     _cv_in_time_zone,
@@ -2791,20 +2792,10 @@ class ForecastingAssistant:
 
         exog_file = None
         if plan.end_train is not None:
-            _check_evaluated_target(
+            _check_holdout_target(
                 data         = data_df,
                 data_profile = profile.data_profile,
-                end_train    = plan.end_train,
-                steps        = plan.steps,
-                # ForecasterDirectMultiVariate is scored on its level, the
-                # first target column, as the script writes it.
-                level        = (
-                    profile.data_profile.target[0]
-                    if plan.forecaster == "ForecasterDirectMultiVariate"
-                    and isinstance(profile.data_profile.target, list)
-                    else None
-                ),
-                forecaster   = plan.forecaster,
+                plan         = plan,
             )
         elif exog is not None:
             # The future values are read from their own file, with its

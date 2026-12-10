@@ -253,6 +253,27 @@ def long_ending_early(data: pd.DataFrame, series: str, n_rows: int):
     return data.drop(index=drop)
 
 
+def profile_quietly(data: pd.DataFrame):
+    """
+    Return the data profile of wide data (every column a series, dates in
+    the index) or of long data with the columns `date`, `series` and `value`
+    (items_sales), without the warnings of profiling missing values, as
+    `forecast()` profiles the data it runs on: the checks read from the
+    profile whether its script leaves out the test dates without a value.
+    """
+    with warnings.catch_warnings():
+        # The notes of data with missing values are not what is tested.
+        warnings.simplefilter("ignore")
+        if "series" in data.columns:
+            profile = _assistant.profile(
+                data, target="value", date_column="date", series_id_column="series"
+            )
+        else:
+            profile = _assistant.profile(data, target=list(data.columns))
+
+    return profile.data_profile
+
+
 # --- Last 120 months of h2o (monthly), for the backtest of a single series ---
 # The plan (12 steps) reads the lags 1, 11, 12 and 13, and a strategy with an
 # initial training window of 84 observations and no refit has 3 test folds,
