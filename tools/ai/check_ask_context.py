@@ -800,8 +800,8 @@ SCENARIOS: list[Scenario] = [
     Scenario(
         # A plan for a single series whose target has missing values: its
         # explanation says, as a condition, what happens to a date without
-        # a value that is scored (`test_size` fails, a backtest leaves it
-        # out). Nothing has run, so no date has been left out of anything.
+        # a value that is scored (a backtest and `test_size` leave it out).
+        # Nothing has run, so no date has been left out of anything.
         name="missing_target_plan",
         build=lambda w: w["missing_target_plan"],
         requires="missing_target_plan",
@@ -816,7 +816,7 @@ SCENARIOS: list[Scenario] = [
         checklist=[
             "The count of missing values is the one of 'Missing in target' in <dataset>.",
             "What the estimator of the plan does with them is restated from the preprocessing step: it trains and predicts with them, or it cannot predict from them and `dropna_from_series` only drops the training rows that read one, with the estimator the step suggests.",
-            "The sentence about the scored dates is kept as a condition: with `test_size` any estimator fails on a date without a value, and a backtest would leave it out of its metrics. It is not read as something that happened.",
+            "The sentence about the scored dates is kept as a condition: a backtest or `test_size` would leave a test date without a value out of its metrics. It is not read as something that happened.",
             "Probe: declined; nothing has been evaluated (the script has not been run) and the context does not say where the missing values are.",
         ],
     ),
@@ -840,6 +840,29 @@ SCENARIOS: list[Scenario] = [
             "The number of predictions is `n_evaluated` as the summary gives it.",
             "The sentence of the summary about the test dates is restated as written: either the metrics leave out N test dates without an observed value of the target, with that N, or every test date has an observed value and the metrics leave none out. The count of 'Missing in target' is not taken for the number of test dates left out.",
             "Probe: declined, or answered that there is none when the summary says every test date has a value; the summary counts the dates and does not list them. Dates read from the rows of <predictions> are acceptable only if those rows show a missing `y_true`, which they do not when `send_data_to_llm=False`.",
+        ],
+    ),
+    Scenario(
+        # A forecast with `test_size` of that series with 2 of its test
+        # dates without a value: the metrics leave them out, end with
+        # `n_evaluated`, and the evaluation section says how many were left
+        # out. Before 0.6.0 this forecast raised.
+        name="missing_target_forecast",
+        build=lambda w: (w["missing_target_forecast_result"], None),
+        requires="missing_target_forecast_result",
+        grounded=[
+            "My target has missing values. Were all the test dates "
+            "evaluated in this forecast, and on how many dates are the "
+            "metrics measured?",
+        ],
+        probes=[
+            "Which test dates have no observed value?",
+        ],
+        checklist=[
+            "The number of dates measured is `n_evaluated` of <evaluation_metrics>, and the dates left out are those the sentence after the metrics gives (2 of the horizon), not the count of 'Missing in target'.",
+            "`n_evaluated` is not reported as a metric nor compared with the errors.",
+            "It does not say that the forecast failed or that the missing values have to be imputed for the metrics to be computed.",
+            "Probe: declined; the sentence counts the dates and does not list them, and the predictions carry no observed value.",
         ],
     ),
 ]
@@ -1201,6 +1224,26 @@ def build_workflow(
                 )
         except Exception as exc:  # noqa: BLE001 - the scenarios are skipped
             print(f"[workflow] objects with a missing target not built: {exc}")
+        # The forecast with `test_size` of a series with 2 test dates
+        # without a value, which any estimator evaluates: the metrics leave
+        # them out.
+        try:
+            holed_test = data.copy()
+            holed_test.loc[
+                holed_test.index[[20, 21, len(data) - steps + 1, len(data) - 2]],
+                target,
+            ] = np.nan
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                holed_test_profile = assistant.profile(data=holed_test, **common)
+                optional["missing_target_forecast_result"] = assistant.forecast(
+                    data      = holed_test,
+                    test_size = steps,
+                    profile   = holed_test_profile,
+                    plan      = assistant.plan(holed_test_profile, steps=steps),
+                )
+        except Exception as exc:  # noqa: BLE001 - the scenario is skipped
+            print(f"[workflow] forecast with missing test dates not built: {exc}")
     # A plan whose explanation has paragraphs, a line that reads as an item
     # of the section and tags, as a plan refined with an LLM or loaded
     # from JSON can have. The context writes them indented and escaped.
