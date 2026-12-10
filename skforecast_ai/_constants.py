@@ -68,8 +68,11 @@ RESERVED_RESPONSE_TOKENS = 2048
 MAX_SKILL_TOKENS = 25_000
 
 # Ceiling for the static role prompt. It is paid on every call and is not
-# trimmable, so it must not grow into the budget reserved for skills.
-MAX_STATIC_PROMPT_TOKENS = 1250
+# trimmable, so it must not grow into the budget reserved for skills. It
+# went from 1250 to 1350 in 0.6.0, when rule 1 came to say that a fact about
+# the library is quoted from the documentation: without that sentence the
+# model declined the defaults of a table it had been sent.
+MAX_STATIC_PROMPT_TOKENS = 1350
 
 FOUNDATION_FORECASTERS: set[str] = {
     "ForecasterFoundation",

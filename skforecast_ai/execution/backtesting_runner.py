@@ -301,6 +301,23 @@ def _shown_steps(steps: list[int]) -> list[int]:
     return [steps[int(position)] for position in positions]
 
 
+def _where_the_rest_is(steps: bool = False, series: bool = False) -> str:
+    """
+    Sentence that follows the error by step when the summary leaves out
+    steps, series or both: the table of the result has them. Without it a
+    reader asked about the other steps runs the backtest again. Empty when
+    nothing is left out.
+    """
+    if not steps and not series:
+        return ""
+    left_out = (
+        "steps and series" if steps and series
+        else "steps" if steps
+        else "series"
+    )
+    return f" The other {left_out} are in `error_by_step` of this result."
+
+
 def _describe_error_by_step(error_by_step: pd.DataFrame | None) -> str | None:
     """
     Describe the mean absolute error by step of the horizon that the script
@@ -308,8 +325,10 @@ def _describe_error_by_step(error_by_step: pd.DataFrame | None) -> str | None:
     the horizon. With one series, the error of each step (of up to
     `MAX_SUMMARY_STEPS` steps); with several, that of the first and the
     last step of the first `MAX_SUMMARY_SERIES` series, since the errors
-    of different series are in different units. None when the table is
-    missing or every error in it is missing.
+    of different series are in different units. When steps or series are
+    left out, a last sentence says that `error_by_step` of the result has
+    them, so a reader looks there instead of running the backtest again.
+    None when the table is missing or every error in it is missing.
     """
     if error_by_step is None or ERROR_BY_STEP_COLUMN not in error_by_step.columns:
         return None
@@ -329,13 +348,20 @@ def _describe_error_by_step(error_by_step: pd.DataFrame | None) -> str | None:
         return (
             f"Mean absolute error by step of the horizon (error_by_step)"
             f"{count}: {listed}."
+            f"{_where_the_rest_is(steps=len(shown) < len(steps))}"
         )
 
     series = list(dict.fromkeys(frame["level"]))
     ends = {}
+    steps_left_out = False
     for level in series[:MAX_SUMMARY_SERIES]:
         rows = frame[frame["level"] == level].sort_values("step")
         ends[level] = (rows.iloc[0], rows.iloc[-1])
+        steps_left_out = steps_left_out or len(rows) > 2
+    rest = _where_the_rest_is(
+        steps  = steps_left_out,
+        series = len(series) > MAX_SUMMARY_SERIES,
+    )
     which = (
         "each series" if len(series) <= MAX_SUMMARY_SERIES
         else f"the first {MAX_SUMMARY_SERIES} of {len(series)} series"
@@ -361,7 +387,7 @@ def _describe_error_by_step(error_by_step: pd.DataFrame | None) -> str | None:
         )
         return (
             f"Mean absolute error by step of the horizon (error_by_step) of "
-            f"{which}, {at}: {listed}."
+            f"{which}, {at}: {listed}.{rest}"
         )
 
     listed = "; ".join(
@@ -375,7 +401,7 @@ def _describe_error_by_step(error_by_step: pd.DataFrame | None) -> str | None:
     )
     return (
         f"Mean absolute error by step of the horizon (error_by_step), at the "
-        f"first and the last step of {which}: {listed}."
+        f"first and the last step of {which}: {listed}.{rest}"
     )
 
 
