@@ -1,0 +1,21 @@
+<forecast_context>
+<dataset>
+- Observations: 201
+- Series: 1
+- Frequency: MS
+- Date range: 1991-07-01 to 2008-06-01
+- Target: x
+- Exogenous columns: none
+- Target statistics: min 0.3362, max 1.257, mean 0.7694, std 0.2256
+- Missing values: none
+- Index irregularities: gaps in the index
+- Data warning: Missing timestamps: 3 timestamps of frequency 'MS' are missing from the date range. asfreq() inserts them as rows with missing values.
+- Missing values in a plan: if a plan of this profile keeps the recommended ForecasterRecursive with Ridge, its preprocessing step handle_missing_values says: The target has missing timestamps (asfreq() restores them as missing values): ForecasterRecursive with Ridge cannot predict from them, and `dropna_from_series` only drops the training rows that read one. An estimator that accepts missing values (such as 'RandomForestRegressor') predicts from them. Imputing the target, after asking the user, avoids these errors. If a test date has no value, the metrics of a backtest or of `test_size` leave it out. With another forecaster or estimator the step differs.
+</dataset>
+<profile_decision>
+A single-series ML forecaster (ForecasterRecursive) is recommended. Data: 201 observations, 'MS' frequency. Alternative forecasters: ['ForecasterDirect', 'ForecasterFoundation', 'ForecasterStats']. Estimator: Ridge. A linear model is preferred because the dataset is small (201 observations < 250); gradient boosting is offered as an alternative once more data is available. Alternative estimators: ['RandomForestRegressor', 'LGBMRegressor'].
+- Significant lags (partial autocorrelation, strongest first): 1, 13, 12, 11, 10, 9, 14
+- Suggested window features: mean(window=3), std(window=3), mean(window=12), mean(window=36)
+- Suggested calendar features: month, quarter
+</profile_decision>
+</forecast_context>

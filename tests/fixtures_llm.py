@@ -367,6 +367,17 @@ plan_hourly_madrid = assistant.plan(
 )
 cv_hourly_madrid = assistant.create_cv(profile_hourly_madrid, plan_hourly_madrid)
 
+# Profiles of data with missing timestamps, on their own: the context says
+# what the plan of the recommended estimator would do with them. Ridge
+# (h2o without 3 months, 201 observations) does not accept missing values;
+# LGBMRegressor (the hourly data without 2 hours, 478) does.
+profile_h2o_missing_timestamps = assistant.profile(
+    data=df_h2o.drop(index=df_h2o.index[[30, 31, 75]]), target="x"
+)
+profile_hourly_missing_timestamps = assistant.profile(
+    data=df_hourly_madrid.drop(index=[100, 101]), target="load", date_column="date"
+)
+
 profile_h2o = assistant.profile(data=df_h2o, target="x")
 plan_stats = assistant.plan(profile_h2o, steps=12, forecaster="ForecasterStats")
 plan_stats_single = assistant.plan(
@@ -1033,6 +1044,7 @@ GOLDEN_SCENARIOS = {
         explanation = explanation_stats,
     ),
     "profile_multi_series_long_exog": lambda: profile_multi_long_exog,
+    "profile_missing_timestamps": lambda: profile_h2o_missing_timestamps,
     "code_generation_multi_series_long_exog": lambda: make_code_generation_result(
         profile = profile_multi_long_exog,
         plan    = plan_multi_long_exog,
