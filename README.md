@@ -222,7 +222,7 @@ The full documentation is available at **https://ai.skforecast.org**.
 
 ## Contributing
 
-Bug reports, feature requests, code, tests and documentation are all welcome. Open an issue on [GitHub Issues](https://github.com/skforecast/skforecast-ai/issues) or read the [Contribution Guide](https://github.com/skforecast/skforecast-ai/blob/main/CONTRIBUTING.md) and the [Code of Conduct](https://github.com/skforecast/skforecast-ai/blob/main/CODE_OF_CONDUCT.md) to get started.
+Bug reports, feature requests, code, tests and documentation are all welcome. Open an issue on [GitHub Issues](https://github.com/skforecast/skforecast-ai/issues) or read the [Contribution Guide](https://github.com/skforecast/skforecast-ai/blob/main/CONTRIBUTING.md) and the [Code of Conduct](https://github.com/skforecast/skforecast-ai/blob/main/CODE_OF_CONDUCT.md) to get started. How the project is run is described in [Governance](https://github.com/skforecast/skforecast-ai/blob/main/GOVERNANCE.md); report vulnerabilities privately as explained in the [Security Policy](https://github.com/skforecast/skforecast-ai/blob/main/SECURITY.md).
 
 skforecast-ai is created and maintained by [Joaquín Amat Rodrigo](https://github.com/JoaquinAmatRodrigo) and [Javier Escobar Ortiz](https://github.com/JavierEscobarOrtiz), together with everyone who has contributed to it ([about the project](https://ai.skforecast.org/stable/more/about-skforecast-ai.html)).
 
