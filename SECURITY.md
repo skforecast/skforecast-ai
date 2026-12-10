@@ -16,8 +16,13 @@ issue, since it may already be fixed.
 Please do not report security vulnerabilities through public GitHub issues,
 discussions or pull requests.
 
-Report them privately by email to the core developers:
-j.amatrodrigo@gmail.com and javier.escobar.ortiz@gmail.com.
+Report them privately through one of these channels:
+
+- GitHub private vulnerability reporting: go to the
+  [Security tab](https://github.com/skforecast/skforecast-ai/security) of the
+  repository and click **Report a vulnerability**.
+- Email to the core developers: j.amatrodrigo@gmail.com and
+  javier.escobar.ortiz@gmail.com.
 
 Include as much of the following as you can:
 
