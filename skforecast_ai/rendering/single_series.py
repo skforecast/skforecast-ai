@@ -6,6 +6,7 @@
 ################################################################################
 
 from ..schemas import DataProfile, ForecastPlan, FutureExogFile, RenderedScript
+from ..recommendation.missing_values import holdout_masks_missing
 from ._helpers import (
     _emit_aligned_kwargs,
     _emit_end_train,
@@ -219,6 +220,7 @@ def render_forecast_single_series(
             pred_expr=pred_expr,
             train_expr=f"data_train[{repr(target)}]",
             metrics_to_compute=plan.metrics_to_compute,
+            masked=holdout_masks_missing(profile, plan),
         )
         core_lines.append("")
 

@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 from typing import NamedTuple
+import pandas as pd
 from .._constants import AUTOREG_FORECASTERS, NAN_TOLERANT_ESTIMATORS
 from ..profiling.data_profile import weekday_names
 from ..schemas import DataProfile, ForecastPlan
@@ -243,6 +244,77 @@ def _drops_training_rows(plan: ForecastPlan) -> bool:
     )
 
 
+def holdout_masks_missing(profile: DataProfile, plan: ForecastPlan) -> bool:
+    """
+    Whether the hold-out evaluation of a plan (`forecast()` with
+    `test_size`) can meet a test date without an observed value, so its
+    script leaves the test dates without one out of the metrics and counts
+    the dates it measures (`n_evaluated`), as the backtesting of skforecast
+    does.
+
+    The script compares the series that the metrics read (every series,
+    or the level of ForecasterDirectMultiVariate) on the regular grid of
+    the data, where a missing value or a missing timestamp, which
+    `asfreq()` restores as a missing value, is a missing observed value.
+    With several series a series whose dates do not cover those of the
+    others has none on the dates it does not reach: in long format the
+    profile counts neither missing values nor missing timestamps for a
+    series whose rows end before the test split or start after it. Only
+    the scripts of these data carry the mask: the script of complete data
+    is the one of the earlier versions.
+
+    The rendering of the script and the checks of `forecast()` both use
+    this function, and the checks, which read the data, raise when a test
+    date has no value and the script has no mask.
+
+    Parameters
+    ----------
+    profile : DataProfile
+        Profile of the data evaluated.
+    plan : ForecastPlan
+        Plan evaluated.
+
+    Returns
+    -------
+    masks : bool
+        True when the plan is in evaluation mode (`end_train` is set) and
+        the series its metrics read have a missing value, a missing
+        timestamp or, with several series, dates that do not cover those
+        of the others.
+    """
+
+    if plan.end_train is None:
+        return False
+    if profile.has_gaps:
+        return True
+    level = None
+    if (
+        plan.forecaster == "ForecasterDirectMultiVariate"
+        and isinstance(profile.target, list)
+    ):
+        level = profile.target[0]
+    if level is None and profile.missing_target:
+        return True
+    if level is not None and profile.missing_target.get(level):
+        return True
+
+    spans = {
+        name: (info.start, info.end)
+        for name, info in profile.series_lengths.items()
+        if info.start is not None and info.end is not None
+    }
+    if len(spans) < 2:
+        return False
+    if level is None or level not in spans:
+        return len(set(spans.values())) > 1
+    # The other series of ForecasterDirectMultiVariate are predictors: only
+    # the level is scored, on the dates of every series.
+    starts = [pd.Timestamp(start) for start, _ in spans.values()]
+    ends = [pd.Timestamp(end) for _, end in spans.values()]
+    start, end = spans[level]
+    return pd.Timestamp(start) > min(starts) or pd.Timestamp(end) < max(ends)
+
+
 def backtest_missing_values(
     plan: ForecastPlan,
     profile: DataProfile,
@@ -443,10 +515,10 @@ def missing_values_advice(
     it neither predicts from a missing value nor scores one. What does: an
     estimator that accepts missing values (the one of the rules), filling
     the values in (after asking the user, who owns them) and, for the
-    exogenous columns, leaving them out. A missing value on a date that the
-    evaluation of `test_size` scores fails with any estimator (a backtest
-    leaves those dates out of its metrics), and with the differentiation a
-    missing value among the last values before a prediction too.
+    exogenous columns, leaving them out. The metrics of a backtest and of
+    the evaluation of `test_size` leave out a test date without a value,
+    and with the differentiation a missing value among the last values
+    before a prediction fails with any estimator.
 
     Parameters
     ----------
@@ -517,18 +589,19 @@ def missing_values_advice(
     sentences = []
     if target:
         what = _target_missing_phrase(bool(profile.missing_target), profile.has_gaps)
-        # A backtest leaves them out of its metrics (per series with
-        # several); `test_size` scores every test date. Worded as a
-        # condition: where the values are is not known here, and a reader
-        # took the sentence for a date that had been left out.
+        # A backtest and the evaluation of `test_size` leave them out of
+        # their metrics (per series with several). Worded as a condition:
+        # where the values are is not known here, and a reader took the
+        # sentence for a date that had been left out. Said last: it is not
+        # an error that imputing avoids.
         scored = (
-            " If a date that `test_size` scores has no value, any estimator "
-            "fails; a backtest would leave that date out of its metrics."
+            "If a test date has no value, the metrics of a backtest or of "
+            "`test_size` leave it out."
         )
         if tolerant:
             sentences.append(
                 f"The target has {what}: {estimator} trains and predicts with "
-                f"them.{scored}"
+                f"them."
             )
         else:
             dropped = (
@@ -540,7 +613,7 @@ def missing_values_advice(
                 f"The target has {what}: {who} cannot "
                 f"predict from them{dropped}, and `dropna_from_series` only "
                 f"drops the training rows that read one. {_capitalized(phrase)} "
-                f"predicts from them.{scored}"
+                f"predicts from them."
             )
         if differentiation:
             sentences.append(
@@ -548,9 +621,12 @@ def missing_values_advice(
                 f"{differentiation} value(s) before a prediction gives missing "
                 f"predictions whatever the estimator."
             )
-        sentences.append(
-            "Imputing the target, after asking the user, avoids these errors."
-        )
+        if not tolerant or differentiation:
+            sentences.append(
+                "Imputing the target, after asking the user, avoids these "
+                "errors."
+            )
+        sentences.append(scored)
     if exog:
         columns = _exog_columns_phrase(exog)
         if tolerant:

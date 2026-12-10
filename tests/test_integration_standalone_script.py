@@ -1,5 +1,6 @@
 # Integration test: the standalone script reproduces the executed workflow
 
+import json
 import re
 import subprocess
 import sys
@@ -2027,3 +2028,99 @@ def test_standalone_script_reads_exog_future_csv_when_future_exog_in_memory(
     _assert_same_predictions(
         _run_standalone(executed.code, tmp_path), executed.predictions
     )
+
+
+def _run_standalone_values(script: str, workdir, names: list[str]) -> dict:
+    """
+    Run a generated script in a fresh interpreter, as `_run_standalone`
+    does, and collect the scalar variables `names` (the metrics of a single
+    series, which the script keeps as numbers, not in a table).
+    """
+    script_path = workdir / "script.py"
+    script_path.write_text(script, encoding="utf-8")
+    export_path = workdir / "values.json"
+    wrapper = workdir / "run_values.py"
+    wrapper.write_text(textwrap.dedent(f"""
+        import json
+        import runpy
+        namespace = runpy.run_path({str(script_path)!r})
+        values = {{name: float(namespace[name]) for name in {names!r}}}
+        with open({str(export_path)!r}, "w") as file:
+            json.dump(values, file)
+    """))
+
+    proc = subprocess.run(
+        [sys.executable, str(wrapper)],
+        cwd=workdir, capture_output=True, text=True, timeout=600,
+    )
+    assert proc.returncode == 0, proc.stderr[-3000:]
+
+    return json.loads(export_path.read_text())
+
+
+def test_standalone_script_matches_forecast_when_test_dates_without_value(tmp_path):
+    """
+    Test that the script of a single series evaluation whose test split has
+    2 dates without a value, run as a file, leaves them out of its metrics
+    as forecast() does: same metrics and the same `n_evaluated`, 10 of 12.
+    """
+    data = df_h2o.copy()
+    data.iloc[[-9, -5], 0] = np.nan
+    csv_path = tmp_path / "h2o.csv"
+    data.rename_axis("date").reset_index().to_csv(csv_path, index=False)
+    assistant = ForecastingAssistant()
+    kwargs = dict(
+        data=csv_path, target="x", date_column="date", steps=12, test_size=12,
+        estimator="Ridge",
+    )
+
+    with pytest.warns(MissingValuesWarning):
+        executed = assistant.forecast(**kwargs)
+    values = _run_standalone_values(
+        executed.code, tmp_path, ["mae", "rmse", "mase", "mape", "n_evaluated"]
+    )
+
+    assert "evaluated = actual.notna().to_numpy()\n" in executed.code
+    assert values["n_evaluated"] == 10
+    assert executed.metrics["n_evaluated"].tolist() == [10]
+    np.testing.assert_allclose(
+        [values["mae"], values["rmse"], values["mase"], values["mape"]],
+        executed.metrics.iloc[0, :4].to_numpy(dtype=float),
+        rtol=1e-12,
+    )
+
+
+@pytest.mark.parametrize("data_format", ["wide", "long"])
+def test_standalone_script_matches_forecast_when_a_series_lacks_a_test_value(
+    tmp_path, data_format
+):
+    """
+    Test that the multi-series script whose test split lacks the value of
+    'item_2' on 2012-04-25 (missing in wide format, an absent row in long
+    format), run as a file, gives the metrics table of forecast(), with
+    `n_evaluated` 6 for 'item_2' and 7 for the others.
+    """
+    if data_format == "wide":
+        data = df_items_sales_wide.copy()
+        data.loc["2012-04-25", "item_2"] = np.nan
+        data = data.rename_axis("date").reset_index()
+        kwargs = {"target": list(df_items_sales_wide.columns)}
+    else:
+        data = df_items_sales_long[
+            ~(
+                (df_items_sales_long["series"] == "item_2")
+                & (df_items_sales_long["date"] == "2012-04-25")
+            )
+        ]
+        kwargs = {"target": "value", "series_id_column": "series"}
+    csv_path = tmp_path / "items.csv"
+    data.to_csv(csv_path, index=False)
+
+    with pytest.warns(MissingValuesWarning):
+        executed = ForecastingAssistant().forecast(
+            data=csv_path, date_column="date", steps=7, test_size=7, **kwargs
+        )
+    standalone = _run_standalone(executed.code, tmp_path, variable="metrics_df")
+
+    assert executed.metrics["n_evaluated"].tolist() == [7, 6, 7]
+    pd.testing.assert_frame_equal(standalone, executed.metrics)

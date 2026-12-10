@@ -1294,6 +1294,13 @@ def render_metrics_section(
                 f"in the data. These metrics score those predictions against "
                 f"the observed values.\n{body}"
             )
+            # Deferred import: `execution` imports the schemas, which
+            # import this module.
+            from ..execution.forecast_runner import describe_holdout_evaluation
+
+            left_out = describe_holdout_evaluation(metrics, plan.steps)
+            if left_out is not None:
+                body = f"{body}\n{left_out}"
         return _tag("evaluation_metrics", body)
 
     if has_predictions:

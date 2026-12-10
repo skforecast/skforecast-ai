@@ -11,8 +11,10 @@ from .fixtures_rendering import (
     plan_multivariate,
     profile_multi_long,
     profile_multi_long_exog,
+    profile_multi_long_uneven,
     profile_multi_wide,
     profile_multi_wide_exog,
+    profile_multi_wide_missing,
     profile_multi_wide_unused_columns,
 )
 
@@ -659,3 +661,170 @@ def test_render_forecast_multivariate_output_when_exog_not_used(profile):
 
     assert evaluation.full_script == expected_evaluation
     assert prediction.full_script == expected_prediction
+
+
+# =============================================================================
+# Tests: render_forecast_multi_series and render_forecast_multivariate: metrics without the test dates lacking a value
+# =============================================================================
+def test_render_forecast_multi_series_output_when_series_cover_different_dates():
+    """
+    Test that render_forecast_multi_series produces the expected full script for
+    a multi-series forecaster in evaluation mode when the series of a long
+    format dataset end on different dates: each series is measured on the test
+    dates it has, with n_evaluated in the last column.
+    """
+    result = render_forecast_multi_series(plan_multi_series, profile_multi_long_uneven)
+
+    assert isinstance(result, RenderedScript)
+
+    expected = (
+        "import pandas as pd\n"
+        "from sklearn.metrics import mean_absolute_error, root_mean_squared_error\n"
+        "from skforecast.metrics import mean_absolute_scaled_error\n"
+        "from lightgbm import LGBMRegressor\n"
+        "from skforecast.preprocessing import reshape_series_long_to_dict\n"
+        "from skforecast.recursive import ForecasterRecursiveMultiSeries\n"
+        "\n"
+        "# Load data\n"
+        "data = pd.read_csv('data.csv', dtype={'series_id': str})\n"
+        "\n"
+        "data['series_id'] = data['series_id'].map(str, na_action='ignore')\n"
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.sort_values('date')\n"
+        "\n"
+        "# Reshape to dict format (optimal for ForecasterRecursiveMultiSeries)\n"
+        "series_dict = reshape_series_long_to_dict(\n"
+        "    data      = data,\n"
+        "    series_id = 'series_id',\n"
+        "    index     = 'date',\n"
+        "    values    = 'value',\n"
+        "    freq      = 'D',\n"
+        ")\n"
+        "\n"
+        "# Train/test split\n"
+        "end_train = '2023-03-12'  # last training date, adjust to change the split point\n"
+        "series_dict_train = {k: v.loc[:end_train] for k, v in series_dict.items()}\n"
+        "series_dict_test  = {k: v.loc[v.index > end_train] for k, v in series_dict.items()}\n"
+        "\n"
+        "# Create forecaster\n"
+        "forecaster = ForecasterRecursiveMultiSeries(\n"
+        "    estimator = LGBMRegressor(random_state=123, verbose=-1),\n"
+        "    lags      = 7,\n"
+        "    encoding  = 'ordinal',\n"
+        ")\n"
+        "\n"
+        "# Fit\n"
+        "forecaster.fit(series=series_dict_train)\n"
+        "\n"
+        "# Predict\n"
+        "steps = 10\n"
+        "predictions = forecaster.predict(steps=steps)\n"
+        "print(predictions)\n"
+        "\n"
+        "# Evaluate on test set (per series), leaving out the dates without an observed value\n"
+        "metrics_list = []\n"
+        "for series_name in series_dict_test:\n"
+        "    mask = predictions['level'] == series_name\n"
+        "    pred = predictions.loc[mask, 'pred']\n"
+        "    actual = series_dict_test[series_name].reindex(pred.index)\n"
+        "    evaluated = actual.notna().to_numpy()\n"
+        "    actual, pred = actual[evaluated], pred[evaluated]\n"
+        '    row = {"levels": series_name}\n'
+        "    if evaluated.any():\n"
+        "        row.update({\n"
+        '            "mean_absolute_error": mean_absolute_error(actual, pred),\n'
+        '            "root_mean_squared_error": root_mean_squared_error(actual, pred),\n'
+        '            "mean_absolute_scaled_error": mean_absolute_scaled_error(\n'
+        "                actual, pred, y_train=series_dict_train[series_name]\n"
+        "            ),\n"
+        "        })\n"
+        '    row["n_evaluated"] = int(evaluated.sum())\n'
+        "    metrics_list.append(row)\n"
+        "columns = [\n"
+        '    "levels",\n'
+        '    "mean_absolute_error",\n'
+        '    "root_mean_squared_error",\n'
+        '    "mean_absolute_scaled_error",\n'
+        '    "n_evaluated",\n'
+        "]\n"
+        "metrics_df = pd.DataFrame(metrics_list, columns=columns)\n"
+        "print(metrics_df.to_string(index=False))\n"
+        "\n"
+        "# NOTE: This script uses a train/test split for demonstration purposes.\n"
+        "# For production forecasting, retrain with all available data\n"
+        "# and call predict() on the desired horizon.\n"
+    )
+    assert result.full_script == expected
+
+
+def test_render_forecast_multivariate_output_when_level_has_missing_values():
+    """
+    Test that render_forecast_multivariate produces the expected full script for
+    a direct multivariate forecaster in evaluation mode when its level has
+    missing values: the metrics leave out the test dates without an observed
+    value.
+    """
+    result = render_forecast_multivariate(plan_multivariate, profile_multi_wide_missing)
+
+    assert isinstance(result, RenderedScript)
+
+    expected = (
+        "import pandas as pd\n"
+        "from sklearn.metrics import mean_absolute_error, root_mean_squared_error\n"
+        "from skforecast.metrics import mean_absolute_scaled_error\n"
+        "from lightgbm import LGBMRegressor\n"
+        "from skforecast.direct import ForecasterDirectMultiVariate\n"
+        "\n"
+        "# Load data\n"
+        "data = pd.read_csv('data.csv')\n"
+        "\n"
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        "data = data.sort_index()\n"
+        "\n"
+        "# Train/test split\n"
+        "end_train = '2023-03-12'  # last training date, adjust to change the split point\n"
+        "data_train = data.loc[:end_train]\n"
+        "data_test  = data.loc[data.index > end_train]\n"
+        "\n"
+        "# Create forecaster\n"
+        "forecaster = ForecasterDirectMultiVariate(\n"
+        "    estimator = LGBMRegressor(random_state=123, verbose=-1),\n"
+        "    level     = 'series_a',\n"
+        "    steps     = 5,\n"
+        "    lags      = 7,\n"
+        ")\n"
+        "\n"
+        "# Fit\n"
+        "forecaster.fit(series=data_train)\n"
+        "\n"
+        "# Predict\n"
+        "steps = 5\n"
+        "predictions = forecaster.predict(steps=steps)\n"
+        "print(predictions)\n"
+        "\n"
+        "# Evaluate on test set, leaving out the dates without an observed value\n"
+        "actual = data_test['series_a'].iloc[:steps]\n"
+        "evaluated = actual.notna().to_numpy()\n"
+        "n_evaluated = int(evaluated.sum())\n"
+        "actual = actual[evaluated]\n"
+        "pred = predictions['pred'][evaluated]\n"
+        "mae = mean_absolute_error(actual, pred)\n"
+        "rmse = root_mean_squared_error(actual, pred)\n"
+        "mase = mean_absolute_scaled_error(\n"
+        "    y_true  = actual,\n"
+        "    y_pred  = pred,\n"
+        "    y_train = data_train['series_a'],\n"
+        ")\n"
+        "\n"
+        'print(f"MAE  : {mae:.4f}")\n'
+        'print(f"RMSE : {rmse:.4f}")\n'
+        'print(f"MASE : {mase:.4f}")\n'
+        'print(f"Dates evaluated: {n_evaluated} of {len(evaluated)}")\n'
+        "\n"
+        "# NOTE: This script uses a train/test split for demonstration purposes.\n"
+        "# For production forecasting, retrain with all available data\n"
+        "# and call predict() on the desired horizon.\n"
+    )
+    assert result.full_script == expected

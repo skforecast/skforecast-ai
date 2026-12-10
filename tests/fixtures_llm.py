@@ -109,6 +109,46 @@ plan_foundation_without_covariates = assistant.plan(
 # 2023-04-10): `forecast()` stamps `end_train` onto the plan it was given.
 plan_holdout = plan_single.model_copy(update={"end_train": "2023-04-05"})
 
+# Hold-outs whose test dates lack values, so the metrics count the dates
+# measured (`n_evaluated`): `df_no_exog` without the target on 2023-04-07
+# and 2023-04-09 (3 of its 5 test dates measured), and `df_multi_long`
+# without 'store_a' on 2023-04-09 and with 'store_b' ending on 2023-04-07,
+# the last training date (2 and 0 of their 3 test dates measured).
+_dates_without_value = pd.to_datetime(["2023-04-07", "2023-04-09"])
+_df_no_exog_holdout_missing = df_no_exog.copy()
+_df_no_exog_holdout_missing.loc[
+    _df_no_exog_holdout_missing["date"].isin(_dates_without_value), "sales"
+] = np.nan
+_df_multi_long_holdout_missing = df_multi_long.copy()
+_df_multi_long_holdout_missing.loc[
+    (_df_multi_long_holdout_missing["series_id"] == "store_a")
+    & (_df_multi_long_holdout_missing["date"] == "2023-04-09"),
+    "value",
+] = np.nan
+_df_multi_long_holdout_missing = _df_multi_long_holdout_missing[
+    ~(
+        (_df_multi_long_holdout_missing["series_id"] == "store_b")
+        & (_df_multi_long_holdout_missing["date"] > "2023-04-07")
+    )
+]
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    profile_single_holdout_missing = assistant.profile(
+        data=_df_no_exog_holdout_missing, target="sales", date_column="date"
+    )
+    profile_multi_holdout_missing = assistant.profile(
+        data             = _df_multi_long_holdout_missing,
+        target           = "value",
+        date_column      = "date",
+        series_id_column = "series_id",
+    )
+    plan_single_holdout_missing = assistant.plan(
+        profile_single_holdout_missing, steps=5
+    ).model_copy(update={"end_train": "2023-04-05"})
+    plan_multi_holdout_missing = assistant.plan(
+        profile_multi_holdout_missing, steps=3
+    ).model_copy(update={"end_train": "2023-04-07"})
+
 
 # ---------------------------------------------------------------------------
 # Prediction frames
@@ -130,6 +170,20 @@ predictions_single = pd.DataFrame(
 predictions_holdout = pd.DataFrame(
     {"pred": [1000.0, 1111.1111, 1250.0, 1375.0, 2000.0]},
     index=pd.date_range("2023-04-06", periods=5, freq="D"),
+)
+
+# Predictions of the hold-out of `plan_multi_holdout_missing`: the 3 test
+# dates of both series, as the script predicts them.
+predictions_holdout_multi = pd.DataFrame(
+    {
+        "level": ["store_a", "store_a", "store_a",
+                  "store_b", "store_b", "store_b"],
+        "pred":  [1000.0, 1111.1111, 1250.0, 1500.0, 1750.0, 2000.0],
+    },
+    index=pd.DatetimeIndex(
+        ["2023-04-08", "2023-04-09", "2023-04-10",
+         "2023-04-08", "2023-04-09", "2023-04-10"]
+    ),
 )
 
 predictions_interval = pd.DataFrame(
@@ -226,6 +280,20 @@ metrics_multi = pd.DataFrame(
 # The metrics of a forecast with `test_size` do not have it.
 metrics_backtest_single = metrics_single.assign(n_evaluated=[40])
 metrics_backtest_multi = metrics_multi.assign(n_evaluated=[20, 20])
+
+# The metrics of a forecast with `test_size` whose test dates lack values
+# end with `n_evaluated` too; a series without any test value has missing
+# metrics and 0.
+metrics_holdout_missing_single = metrics_single.assign(n_evaluated=[3])
+metrics_holdout_missing_multi = pd.DataFrame(
+    {
+        "levels":                     ["store_a", "store_b"],
+        "mean_absolute_error":        [2.5, np.nan],
+        "root_mean_squared_error":    [3.0414, np.nan],
+        "mean_absolute_scaled_error": [0.8, np.nan],
+        "n_evaluated":                [2, 0],
+    }
+)
 
 # 500 series in wide format with 20 exogenous columns, missing values in
 # 30 series and a plan with 30 lags: every list `describe()` cuts
@@ -873,6 +941,20 @@ GOLDEN_SCENARIOS = {
         plan        = plan_multi,
         predictions = predictions_multi,
         metrics     = metrics_multi,
+    ),
+    "forecast_holdout_missing_test_dates": lambda: make_forecast_result(
+        profile     = profile_single_holdout_missing,
+        plan        = plan_single_holdout_missing,
+        predictions = predictions_holdout,
+        metrics     = metrics_holdout_missing_single,
+    ),
+    "forecast_holdout_multi_series_missing_test_dates": (
+        lambda: make_forecast_result(
+            profile     = profile_multi_holdout_missing,
+            plan        = plan_multi_holdout_missing,
+            predictions = predictions_holdout_multi,
+            metrics     = metrics_holdout_missing_multi,
+        )
     ),
     "backtest_single_series": lambda: make_backtest_result(),
     # A foundation plan states its cost in inference windows (2 series x 6

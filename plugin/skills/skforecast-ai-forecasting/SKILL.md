@@ -142,7 +142,10 @@ into a percentage against them.
 `n_evaluated`, the last column of the metrics of a backtest and of the
 leaderboard, is not a metric: it is the number of predictions with an
 observed value that each row is measured on (summed in the aggregated rows
-of several series). Never report it as an error nor rank by it. The
+of several series). Never report it as an error nor rank by it. A forecast
+with `test_size` has it too when a test date can lack a value: its metrics
+leave those dates out, a series without any test value has no metrics and
+0, and the summary names the dates and series left out. The
 predictions of a backtest have `fold`, `step` (the step of the horizon)
 and `y_true` (the observed value, from the data of the user) before
 `pred`; the summary never gives the values of `y_true`. `files.error_by_step`

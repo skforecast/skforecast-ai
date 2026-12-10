@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from skforecast_ai.schemas import DataProfile, ForecastPlan
+from skforecast_ai.schemas import DataProfile, ForecastPlan, SeriesLengthInfo
 
 
 # =============================================================================
@@ -110,6 +110,30 @@ profile_multi_long = DataProfile(
     exog_columns=[],
     categorical_exog=[],
     data_path="data.csv",
+)
+
+# Profiles of data whose test dates can lack an observed value, so the
+# script of an evaluation leaves them out of the metrics
+# (`holdout_masks_missing`): a missing value of the target, of the first of two
+# wide series, and two long series whose rows do not cover the same dates,
+# which the profile counts neither as missing values nor as gaps.
+profile_single_no_exog_missing = profile_single_no_exog.model_copy(
+    update={"missing_target": {"sales": 3}}
+)
+profile_multi_wide_missing = profile_multi_wide.model_copy(
+    update={"missing_target": {"series_a": 4}}
+)
+profile_multi_long_uneven = profile_multi_long.model_copy(
+    update={
+        "series_lengths": {
+            "store_a": SeriesLengthInfo(
+                start="2023-01-01", end="2023-04-10", length=100
+            ),
+            "store_b": SeriesLengthInfo(
+                start="2023-01-01", end="2023-04-05", length=95
+            ),
+        },
+    }
 )
 
 profile_multi_wide_exog = DataProfile(
