@@ -258,7 +258,7 @@ REL-anthropic-directory.
   `metric-selection` y `backtesting-configuration` suman unos 21.200
   tokens. El techo sigue en 25.000: bajarlo a 20.000 es decisión
   pendiente de Javier, y ningún test depende del valor.
-- **D46 (2026-12-10, por confirmar con Javier): el techo del prompt de rol
+- **D46 (2026-12-10, confirmada por Javier): el techo del prompt de rol
   sube de 1.250 a 1.350 tokens (`MAX_STATIC_PROMPT_TOKENS`).** El prompt
   estaba en 1.243 y la regla 1 nueva (LLM-library-numbers-rule) lo deja en
   1.322. La alternativa, recortar otras reglas para compensar, cambia texto
