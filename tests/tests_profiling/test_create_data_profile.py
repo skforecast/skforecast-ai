@@ -16,6 +16,7 @@ from skforecast_ai.profiling.data_profile import DAYFIRST_FRAME_HINT, DAYFIRST_H
 from skforecast_ai.schemas import DataProfile, SeriesLengthInfo
 
 from ..fixtures_assistant import (
+    df_hourly_madrid,
     df_multi_long_integer_ids,
     df_multi_long_numeric_ids,
     df_no_sundays_long,
@@ -1320,6 +1321,32 @@ def test_create_data_profile_output_when_long_hourly_dates_time_zone_aware():
         "Missing timestamps: 2 timestamps of frequency 'h' are missing from the "
         "date range. asfreq() inserts them as rows with missing values."
     ]
+
+
+def test_create_data_profile_output_when_hourly_dates_at_midnight_with_time_zone():
+    """
+    Test that hourly dates in a time zone, across the change to summer time,
+    are written with their time also at midnight, where the date alone was
+    read as a time that is missing: `start_date` in local time without its
+    UTC offset, as `time_zone` says, and the first and last dates of the
+    series with the offset of their day, as their other hours are.
+    """
+    profile = create_data_profile(
+        data=df_hourly_madrid, target="load", date_column="date"
+    )
+
+    assert profile.frequency == "h"
+    assert profile.time_zone == "Europe/Madrid"
+    assert profile.dates_have_time is True
+    assert profile.start_date == "2024-03-20 00:00:00"
+    assert profile.span_start_date == "2024-03-20 00:00:00"
+    assert profile.series_lengths == {
+        "load": SeriesLengthInfo(
+            start  = "2024-03-20 00:00:00+01:00",
+            end    = "2024-04-09 00:00:00+02:00",
+            length = 480,
+        )
+    }
 
 
 def test_create_data_profile_output_when_long_dates_all_missing():

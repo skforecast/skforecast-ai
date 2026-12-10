@@ -575,7 +575,10 @@ def _report(
     """
     if not missing:
         return
-    found = [f"{name!r}: {_where(dates)}" for name, (dates, _) in missing.items()]
+    found = [
+        f"{name!r}: {_where(dates, profile.dates_have_time)}"
+        for name, (dates, _) in missing.items()
+    ]
     shown = "; ".join(found[:_SHOWN])
     if len(found) > _SHOWN:
         shown += f"; and {len(found) - _SHOWN} more series"
@@ -669,11 +672,15 @@ def _closed_days(missing: dict, closed: dict) -> str | None:
     return weekday_names(sorted(weekdays))
 
 
-def _where(dates: pd.Index) -> str:
-    """Describe the missing values of a series: how many, and their dates."""
+def _where(dates: pd.Index, with_time: bool = False) -> str:
+    """
+    Describe the missing values of a series: how many, and their dates,
+    with their time also at midnight when `with_time` (the dates of the
+    data have a time of day, `DataProfile.dates_have_time`).
+    """
     dates = dates.sort_values()
     if isinstance(dates, pd.DatetimeIndex):
-        shown = _shown([_fmt_timestamp(date) for date in dates])
+        shown = _shown([_fmt_timestamp(date, with_time) for date in dates])
     else:
         shown = "index " + _shown(dates.tolist())
 
@@ -699,7 +706,10 @@ def _final_rows(
     variables.
     """
     if isinstance(after, pd.DatetimeIndex):
-        shown = [_fmt_timestamp(value) for value in (last_value, after[0], after[-1])]
+        shown = [
+            _fmt_timestamp(value, profile.dates_have_time)
+            for value in (last_value, after[0], after[-1])
+        ]
         prefix, their = "", "their dates"
     else:
         shown = [repr(_plain(value)) for value in (last_value, after[0], after[-1])]
@@ -825,8 +835,8 @@ def validate_infinite_target(
             return
         raise InvalidInputError(
             f"The forecaster reads infinite values of the target to predict "
-            f"({_where(dates)}). {plan.forecaster} repeats them as infinite "
-            f"predictions: replace them.",
+            f"({_where(dates, profile.dates_have_time)}). {plan.forecaster} "
+            f"repeats them as infinite predictions: replace them.",
             field = "data",
             hint  = "Replace the infinite values of the target, for example with NaN.",
         )
@@ -834,7 +844,8 @@ def validate_infinite_target(
     dates = row_dates(data, profile.date_column, profile.date_format)
     labels = data.index if dates is None else dates
     raise InvalidInputError(
-        f"The target has infinite values ({_where(labels[infinite])}). "
+        f"The target has infinite values "
+        f"({_where(labels[infinite], profile.dates_have_time)}). "
         f"{plan.forecaster} cannot be trained on them: replace them.",
         field = "data",
         hint  = "Replace the infinite values of the target, for example with NaN.",
@@ -1588,7 +1599,10 @@ def _report_missing_last_windows(
     names those days and says that a business closed on them can fill them
     with 0, after asking the user.
     """
-    found = [f"{name!r}: {_where(dates)}" for name, dates in missing.items()]
+    found = [
+        f"{name!r}: {_where(dates, profile.dates_have_time)}"
+        for name, dates in missing.items()
+    ]
     shown = "; ".join(found[:_SHOWN])
     if len(found) > _SHOWN:
         shown += f"; and {len(found) - _SHOWN} more series"
@@ -1952,7 +1966,10 @@ def _check_multiseries_evaluation(
         return
     if evaluated:
         if not holdout_masks_missing(profile, plan):
-            found = [f"{name!r}: {_where(dates)}" for name, dates in missing.items()]
+            found = [
+                f"{name!r}: {_where(dates, profile.dates_have_time)}"
+                for name, dates in missing.items()
+            ]
             shown = "; ".join(found[:_SHOWN])
             if len(found) > _SHOWN:
                 shown += f"; and {len(found) - _SHOWN} more series"
@@ -1965,9 +1982,12 @@ def _check_multiseries_evaluation(
         return
 
     dates = "date" if len(test_dates) == 1 else "dates"
+    shown = _shown(
+        [_fmt_timestamp(date, profile.dates_have_time) for date in test_dates]
+    )
     message = (
         f"No series has an observed value on the {len(test_dates)} {dates} of "
-        f"the test split ({_shown([_fmt_timestamp(d) for d in test_dates])}), "
+        f"the test split ({shown}), "
         f"counting the missing timestamps, so no metric can be computed."
     )
     # Test dates all on days of the week without any value in the series
@@ -2394,7 +2414,11 @@ def _exog_folds(
             of_series = "" if owner is None else f" of series {owner!r}"
             dates = span[sorted(positions)]
             found.append(
-                (column, f"{_plain(column)!r}{of_series}: {_where(dates)}")
+                (
+                    column,
+                    f"{_plain(column)!r}{of_series}: "
+                    f"{_where(dates, profile.dates_have_time)}",
+                )
             )
     where = f"{len(fold_numbers)} of the {len(folds)} test folds"
 
@@ -2697,16 +2721,17 @@ def _check_training_rows(
             f"{shorter}, or fill in the missing values, after asking the user."
         )
         span = (
-            f"{_fmt_timestamp(index[start])} to {_fmt_timestamp(index[end - 1])}"
+            f"{_fmt_timestamp(index[start], profile.dates_have_time)} to "
+            f"{_fmt_timestamp(index[end - 1], profile.dates_have_time)}"
             if isinstance(index, pd.DatetimeIndex)
             else f"index {_plain(index[start])!r} to {_plain(index[end - 1])!r}"
         )
         raise DataContentError(
             f"Every training row of the {run} from {span} reads a missing "
-            f"value of the target ({_where(dates)}): {plan.forecaster} with "
-            f"{plan.estimator} drops the rows whose lags, window features or "
-            f"target read one (`dropna_from_series`), so skforecast would have "
-            f"no row to train on. {remedy}",
+            f"value of the target ({_where(dates, profile.dates_have_time)}): "
+            f"{plan.forecaster} with {plan.estimator} drops the rows whose lags, "
+            f"window features or target read one (`dropna_from_series`), so "
+            f"skforecast would have no row to train on. {remedy}",
             field = "data",
         )
 

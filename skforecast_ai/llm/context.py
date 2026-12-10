@@ -12,6 +12,7 @@ import unicodedata
 from typing import Any
 import pandas as pd
 from .._constants import (
+    AUTOREG_FORECASTERS,
     CONTEXT_HEAD_TAIL_ROWS,
     MAX_CONTEXT_DATAFRAME_ROWS,
     MAX_DESCRIBE_ITEMS,
@@ -20,6 +21,7 @@ from .._constants import (
     OBSERVED_COLUMN,
 )
 from ..profiling.data_profile import plan_data_warnings
+from ..recommendation.missing_values import missing_values_advice
 from ..rendering.backtesting import _get_quantiles_from_plan
 from ..schemas import ComparisonResult, ForecastingProfile, ForecastPlan
 
@@ -550,6 +552,7 @@ def render_dataset_section(
     profile: ForecastingProfile | None,
     for_describe: bool = False,
     plan: ForecastPlan | None = None,
+    missing_values_plan: bool = False,
 ) -> str:
     """
     Render the `<dataset>` section describing the profiled data.
@@ -567,6 +570,11 @@ def render_dataset_section(
         Plan the context describes with the data. A plan without exogenous
         variables leaves out the warnings about the exogenous columns (see
         `plan_data_warnings`), which do not concern it.
+    missing_values_plan : bool, default False
+        Whether to say what a plan with the recommendation of the profile
+        would do with the missing values of the data (see
+        `_missing_values_plan_line`): True for a profile on its own, whose
+        plan does not exist yet. With a plan, its preprocessing step says it.
 
     Returns
     -------
@@ -698,8 +706,59 @@ def render_dataset_section(
         parts.append(f"- Data warning: {_free_text(warning)}")
     if suffix:
         parts.append(f"- Data warnings shown{suffix}")
+    if missing_values_plan:
+        line = _missing_values_plan_line(profile)
+        if line is not None:
+            parts.append(line)
 
     return _tag("dataset", "\n".join(parts))
+
+
+def _missing_values_plan_line(profile: ForecastingProfile) -> str | None:
+    """
+    Say what a plan with the forecaster and the estimator the profile
+    recommends would do with the missing values and the missing timestamps
+    of the data: the reason of its preprocessing step `handle_missing_values`
+    (`missing_values_advice`, without the differentiation a default plan
+    does not use). Worded as a condition: the plan does not exist yet, and
+    another estimator handles them otherwise. Without it, an answer
+    worked out from the skills that the gaps had to be filled before
+    fitting, which `dropna_from_series` does not need.
+
+    Parameters
+    ----------
+    profile : ForecastingProfile
+        Profile on its own, without a plan.
+
+    Returns
+    -------
+    line : str, None
+        Line of the `<dataset>` section, or None when nothing is missing or
+        the recommended forecaster gets no such step.
+    """
+
+    forecaster = profile.forecaster
+    if forecaster not in AUTOREG_FORECASTERS and forecaster != "ForecasterStats":
+        return None
+    advice = missing_values_advice(
+        profile    = profile.data_profile,
+        forecaster = forecaster,
+        estimator  = profile.estimator,
+        task_type  = profile.task_type,
+    )
+    if advice is None:
+        return None
+    recommended = (
+        f"{forecaster} with {profile.estimator}" if profile.estimator is not None
+        else forecaster
+    )
+
+    return (
+        f"- Missing values in a plan: if a plan of this profile keeps the "
+        f"recommended {recommended}, its preprocessing step "
+        f"handle_missing_values says: {_free_text(advice[0])} With another "
+        f"forecaster or estimator the step differs."
+    )
 
 
 def _missing_counts(counts: dict, noun: str, for_describe: bool) -> str:
@@ -1707,7 +1766,14 @@ def build_context_message(
     """
 
     return join_sections([
-        render_dataset_section(profile, for_describe=for_describe, plan=plan),
+        # Without a plan (a profile on its own), the dataset says what the
+        # plan of the profile would do with the missing values.
+        render_dataset_section(
+            profile,
+            for_describe        = for_describe,
+            plan                = plan,
+            missing_values_plan = plan is None,
+        ),
         render_profile_decision_section(profile, for_describe=for_describe),
         render_plan_section(plan, for_describe=for_describe),
         render_cv_section(

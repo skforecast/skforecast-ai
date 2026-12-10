@@ -616,9 +616,16 @@ def create_data_profile(
         n_missing_timestamps = count_missing_timestamps(datetime_index, frequency)
     has_gaps = n_missing_timestamps > 0
 
+    # Dates with a time of day are written with it, also at midnight: the
+    # date alone among dates with times was read as a time that is missing.
+    with_time = _has_time_of_day(
+        long_dates if long_dates is not None else datetime_index
+    )
+
     # Compute n_series and per-series ranges (start, end, length)
     n_series, series_lengths = _compute_series_metrics(
-        data, target, series_id_column, date_col, data_format, index_type
+        data, target, series_id_column, date_col, data_format, index_type,
+        with_time = with_time,
     )
 
     # Representative per-series length (shortest series) for data-quality
@@ -673,12 +680,13 @@ def create_data_profile(
         long_format            = data_format == "long",
         series_ending_early    = (
             _series_ending_early(
-                dates  = long_dates,
-                ids    = data[series_id_column],
-                values = data[first_target],
+                dates     = long_dates,
+                ids       = data[series_id_column],
+                values    = data[first_target],
+                with_time = with_time,
             )
             if series_dates is not None
-            else _wide_series_ending_early(data, target, date_col)
+            else _wide_series_ending_early(data, target, date_col, with_time)
             if data_format == "wide" and index_type == "datetime"
             and len(target) > 1
             else None
@@ -723,13 +731,11 @@ def create_data_profile(
         # written as local time without its UTC offset, as the date alone
         # at midnight already is: the offset of the first date does not
         # hold across a daylight saving change, and a strategy placed from
-        # it failed in the script.
+        # it failed in the script. With a time of day, the time is written
+        # also at midnight, still without the offset.
         if ts.tzinfo is not None and time_zone is not None:
             ts = ts.tz_localize(None)
-        if ts.hour != 0 or ts.minute != 0 or ts.second != 0:
-            start_date = str(ts)
-        else:
-            start_date = str(ts.date())
+        start_date = _fmt_timestamp(ts, with_time)
 
     return DataProfile(
         # Structure / Format
@@ -2556,7 +2562,7 @@ def _resolve_data_format(
     return "single"
 
 
-def _fmt_timestamp(ts: pd.Timestamp) -> str:
+def _fmt_timestamp(ts: pd.Timestamp, with_time: bool = False) -> str:
     """
     Format a timestamp as a date string, keeping the time part if present.
 
@@ -2564,17 +2570,41 @@ def _fmt_timestamp(ts: pd.Timestamp) -> str:
     ----------
     ts : pandas Timestamp
         Timestamp to format.
+    with_time : bool, default False
+        Whether to write the time also at midnight: True when the dates
+        have a time of day (`_has_time_of_day`, `DataProfile.dates_have_time`),
+        where the date alone was read as a time that is missing.
 
     Returns
     -------
     formatted : str
-        `'YYYY-MM-DD'` when the time component is midnight, otherwise the
-        full timestamp string.
+        `'YYYY-MM-DD'` when the time component is midnight and `with_time`
+        is False, otherwise the full timestamp string (with its UTC offset
+        when it has a time zone).
     """
     ts = pd.Timestamp(ts)
-    if ts.hour != 0 or ts.minute != 0 or ts.second != 0:
+    if with_time or ts.hour != 0 or ts.minute != 0 or ts.second != 0:
         return str(ts)
     return str(ts.date())
+
+
+def _has_time_of_day(dates: pd.DatetimeIndex | np.ndarray | None) -> bool:
+    """
+    Return whether some date has a time of day other than midnight, read in
+    local time for dates with a time zone (see `DataProfile.dates_have_time`).
+    Missing dates are ignored; None (no dates), or values that are not
+    dates of one zone, is False.
+    """
+    if dates is None:
+        return False
+    try:
+        local = pd.DatetimeIndex(dates).dropna()
+    except (TypeError, ValueError):
+        return False
+    if local.tz is not None:
+        local = local.tz_localize(None)
+
+    return bool((local != local.normalize()).any())
 
 
 def _frame_index_bounds(
@@ -2622,6 +2652,7 @@ def _compute_series_metrics(
     date_col: str | None,
     data_format: str,
     index_type: str,
+    with_time: bool = False,
 ) -> tuple[int, dict[str, dict]]:
     """
     Compute the number of series and per-series index ranges.
@@ -2640,6 +2671,9 @@ def _compute_series_metrics(
         One of `'single'`, `'wide'`, `'long'`.
     index_type : str
         One of `'datetime'`, `'range'`, `'other'`.
+    with_time : bool, default False
+        Whether the dates are written with their time also at midnight
+        (see `_fmt_timestamp`).
 
     Returns
     -------
@@ -2657,8 +2691,8 @@ def _compute_series_metrics(
     def _range(frame: pd.DataFrame, length: int) -> dict:
         start, end = _frame_index_bounds(frame, date_col, datetime_available)
         return {
-            "start": _fmt_timestamp(start) if start is not None else None,
-            "end": _fmt_timestamp(end) if end is not None else None,
+            "start": _fmt_timestamp(start, with_time) if start is not None else None,
+            "end": _fmt_timestamp(end, with_time) if end is not None else None,
             "length": int(length),
         }
 
@@ -2778,6 +2812,7 @@ def _series_ending_early(
     dates: pd.DatetimeIndex,
     ids: pd.Series,
     values: pd.Series,
+    with_time: bool = False,
 ) -> tuple[str, dict[str, str]] | None:
     """
     Find the series of long-format data whose last value comes before the
@@ -2795,6 +2830,9 @@ def _series_ending_early(
         Series id of each row.
     values : pandas Series
         Target value of each row.
+    with_time : bool, default False
+        Whether the dates are written with their time also at midnight
+        (see `_fmt_timestamp`).
 
     Returns
     -------
@@ -2810,19 +2848,20 @@ def _series_ending_early(
     ends = pd.Series(dates[keep]).groupby(codes[keep]).max()
     last = ends.max()
     early = {
-        str(names[code]): _fmt_timestamp(end)
+        str(names[code]): _fmt_timestamp(end, with_time)
         for code, end in ends.items() if end < last
     }
     if not early:
         return None
 
-    return _fmt_timestamp(last), early
+    return _fmt_timestamp(last, with_time), early
 
 
 def _wide_series_ending_early(
     data: pd.DataFrame,
     target: list[str],
     date_col: str | None,
+    with_time: bool = False,
 ) -> tuple[str, dict[str, str]] | None:
     """
     Find the series of wide-format data (one target column per series) whose
@@ -2838,6 +2877,9 @@ def _wide_series_ending_early(
         Target columns, one per series.
     date_col : str, None
         Date column, or None when the index holds the dates.
+    with_time : bool, default False
+        Whether the dates are written with their time also at midnight
+        (see `_fmt_timestamp`).
 
     Returns
     -------
@@ -2863,14 +2905,14 @@ def _wide_series_ending_early(
     ends = dates[order][last_rows]
     last = ends[has_value].max()
     early = {
-        str(column): _fmt_timestamp(end)
+        str(column): _fmt_timestamp(end, with_time)
         for column, end, valid in zip(target, ends, has_value)
         if valid and end < last
     }
     if not early:
         return None
 
-    return _fmt_timestamp(last), early
+    return _fmt_timestamp(last, with_time), early
 
 
 def _finer_than_a_day(frequency: str | None) -> bool:
@@ -3241,7 +3283,10 @@ def _check_long_frequency(
         f"Series {str(name)!r} has" if len(off_grid) == 1
         else f"{len(off_grid)} series, such as {str(name)!r}, have"
     )
-    example = _fmt_timestamp(pd.Timestamp(off_grid[name][0]))
+    example = _fmt_timestamp(
+        pd.Timestamp(off_grid[name][0]),
+        _has_time_of_day(all_dates),
+    )
     message = (
         f"{which} timestamps off the {frequency!r} grid, for example "
         f"{example}. Every series of long-format data must have the same "
@@ -6347,7 +6392,7 @@ def _duplicate_timestamps_message(
     # text so mixed types cannot break the ordering.
     order = conflicts.astype({1: str}) if long_format else conflicts
     first = conflicts.loc[order.sort_values(by=list(order.columns)).index[0]]
-    example = _fmt_timestamp(first[0])
+    example = _fmt_timestamp(first[0], _has_time_of_day(dates))
 
     if long_format:
         series = sorted(conflicts[1].astype(str).unique())

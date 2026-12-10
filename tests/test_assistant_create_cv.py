@@ -18,6 +18,7 @@ from skforecast_ai.recommendation.backtesting import _compute_min_train_size
 from skforecast_ai.schemas import CV_OVERRIDE_NAMES, CVParams, CVResult
 from tests.fixtures_csv_dialect import df_dialect, write_dialect
 from tests.fixtures_assistant import (
+    df_hourly_madrid,
     df_single,
     df_multi_long,
     df_multi_long_staggered,
@@ -1853,6 +1854,36 @@ def test_create_cv_output_when_dates_cross_a_daylight_saving_change():
     assert result.cv_config["n_folds"] == 3
     assert "    initial_train_size = 147," in backtest.code
     assert backtest.predictions.groupby("fold").size().tolist() == [24, 24, 15]
+
+
+def test_create_cv_output_when_default_initial_train_size_at_midnight_of_hourly_data():
+    """
+    Test that the default `initial_train_size` of hourly data in a time zone,
+    across the change to summer time, is written with its time at midnight
+    (the date alone was read as a time that is missing) and without its UTC
+    offset (a local time, as the dates of a strategy are): in `cv_config`,
+    in the explanation and in the script. A date the user writes without
+    time is kept as written.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(
+        data=df_hourly_madrid, target="load", date_column="date"
+    )
+    plan = assistant.plan(profile, steps=24)
+
+    result = assistant.create_cv(profile, plan)
+    written = assistant.create_cv(profile, plan, initial_train_size="2024-04-03")
+
+    assert result.cv.initial_train_size == "2024-04-03 00:00:00"
+    assert result.cv_config["initial_train_size"] == "2024-04-03 00:00:00"
+    assert result.cv_config["n_folds"] == 6
+    assert result.explanation.startswith(
+        "Initial training up to 2024-04-03 00:00:00, trained once (no refit), "
+        "24-step horizon, 6 folds."
+    )
+    assert "    initial_train_size = '2024-04-03 00:00:00'," in result.code
+    assert written.cv_config["initial_train_size"] == "2024-04-03"
+    assert "    initial_train_size = '2024-04-03'," in written.code
 
 
 def test_create_cv_output_when_initial_train_size_timestamp_with_time_zone():

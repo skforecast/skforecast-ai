@@ -723,13 +723,16 @@ def _check_dates(
     ForecasterRecursiveMultiSeries with a dict (long format) and of a
     ForecasterFoundation model.
     """
+    # The dates are written as the profile writes them: with their time
+    # also at midnight when the dates of the data have a time of day.
+    when = profile.dates_have_time
     of_series = "" if series is None else f" of series {str(series)!r}"
     for_series = "" if series is None else f" for series {str(series)!r}"
     repeated = dates[dates.duplicated()].unique()
     if len(repeated):
         raise DataContentError(
             f"`exog` repeats dates{of_series}: "
-            f"{_shown([_fmt_timestamp(date) for date in repeated])}. Every date "
+            f"{_shown([_fmt_timestamp(date, when) for date in repeated])}. Every date "
             f"must appear once.",
             field = "exog",
         )
@@ -739,18 +742,19 @@ def _check_dates(
     before = kept[kept < expected[0]]
     if len(before) and not by_date:
         raise DataContentError(
-            f"`exog` starts at {_fmt_timestamp(before.min())}{for_series}, before "
-            f"the first date to forecast, {_fmt_timestamp(expected[0])} (the "
-            f"date after the last date of {after}). Drop the rows before it.",
+            f"`exog` starts at {_fmt_timestamp(before.min(), when)}{for_series}, "
+            f"before the first date to forecast, "
+            f"{_fmt_timestamp(expected[0], when)} (the date after the last date "
+            f"of {after}). Drop the rows before it.",
             field = "exog",
         )
     absent = expected[~expected.isin(dates)]
     if len(absent):
         raise DataContentError(
             f"`exog` has no row{of_series} for {len(absent)} of the {len(expected)} "
-            f"dates to forecast, such as {_fmt_timestamp(absent[0])}. It must "
-            f"hold the dates from {_fmt_timestamp(expected[0])} to "
-            f"{_fmt_timestamp(expected[-1])} at frequency {profile.frequency!r}.",
+            f"dates to forecast, such as {_fmt_timestamp(absent[0], when)}. It must "
+            f"hold the dates from {_fmt_timestamp(expected[0], when)} to "
+            f"{_fmt_timestamp(expected[-1], when)} at frequency {profile.frequency!r}.",
             field = "exog",
         )
     within = (kept >= expected[0]) & (kept <= expected[-1])
@@ -759,7 +763,7 @@ def _check_dates(
         raise DataContentError(
             f"`exog` has dates{of_series} off the grid of frequency "
             f"{profile.frequency!r} among the dates to forecast, such as "
-            f"{_fmt_timestamp(off_grid[0])}: the generated code drops them. "
+            f"{_fmt_timestamp(off_grid[0], when)}: the generated code drops them. "
             f"Give one row per date to forecast.",
             field = "exog",
         )
@@ -775,12 +779,12 @@ def _check_dates(
             if zone is not None:
                 raise _zone_error(zone, dates.tz)
             raise DataContentError(
-                f"`exog` starts at {_fmt_timestamp(kept.min())}{for_series}, off "
+                f"`exog` starts at {_fmt_timestamp(kept.min(), when)}{for_series}, off "
                 f"the grid of frequency {profile.frequency!r} of the dates to "
                 f"forecast: the generated code puts the rows on the grid that "
                 f"starts at the first row, which leaves out the dates to "
-                f"forecast, such as {_fmt_timestamp(outside[0])}. Drop the rows "
-                f"before {_fmt_timestamp(expected[0])}.",
+                f"forecast, such as {_fmt_timestamp(outside[0], when)}. Drop the rows "
+                f"before {_fmt_timestamp(expected[0], when)}.",
                 field = "exog",
             )
 
@@ -1259,6 +1263,7 @@ def _check_values(
                 missing   = missing,
                 series_id = series_id,
                 dates     = row_dates_,
+                with_time = profile.dates_have_time,
             )
 
     if with_missing and not tolerant:
@@ -1454,10 +1459,12 @@ def _missing_where(
     missing: np.ndarray,
     series_id: str | None,
     dates: pd.DatetimeIndex | None,
+    with_time: bool = False,
 ) -> str:
     """
     Describe where the missing values of a column are: their series, their
-    dates (`dates`, those of `rows`) or, without dates, their index.
+    dates (`dates`, those of `rows`, with their time also at midnight when
+    `with_time`) or, without dates, their index.
     """
     count = int(missing.sum())
     if series_id is not None:
@@ -1465,7 +1472,9 @@ def _missing_where(
         return f"{count} value(s), series {_shown([str(name) for name in names])}"
     if dates is None:
         return f"{count} value(s), at index {_shown(rows.index[missing].tolist())}"
-    shown = _shown([_fmt_timestamp(date) for date in dates[missing] if pd.notna(date)])
+    shown = _shown([
+        _fmt_timestamp(date, with_time) for date in dates[missing] if pd.notna(date)
+    ])
 
     return f"{count} value(s), such as {shown}" if shown else f"{count} value(s)"
 

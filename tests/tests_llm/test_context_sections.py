@@ -31,6 +31,8 @@ from tests.fixtures_llm import (
     plan_single,
     predictions_backtest,
     predictions_backtest_multi,
+    profile_h2o_missing_timestamps,
+    profile_hourly_missing_timestamps,
     profile_single,
 )
 
@@ -300,6 +302,90 @@ def test_build_context_message_data_warning_of_exog_follows_the_plan():
 
     assert _EXOG_MISSING_WARNING in with_exog
     assert "- Data warning:" not in without_exog
+
+
+@pytest.mark.parametrize(
+    "missing_profile, expected",
+    [
+        (
+            profile_h2o_missing_timestamps,
+            "- Missing values in a plan: if a plan of this profile keeps the "
+            "recommended ForecasterRecursive with Ridge, its preprocessing step "
+            "handle_missing_values says: The target has missing timestamps "
+            "(asfreq() restores them as missing values): ForecasterRecursive "
+            "with Ridge cannot predict from them, and `dropna_from_series` only "
+            "drops the training rows that read one. An estimator that accepts "
+            "missing values (such as 'RandomForestRegressor') predicts from "
+            "them. Imputing the target, after asking the user, avoids these "
+            "errors. If a test date has no value, the metrics of a backtest or "
+            "of `test_size` leave it out. With another forecaster or estimator "
+            "the step differs.",
+        ),
+        (
+            profile_hourly_missing_timestamps,
+            "- Missing values in a plan: if a plan of this profile keeps the "
+            "recommended ForecasterRecursive with LGBMRegressor, its "
+            "preprocessing step handle_missing_values says: The target has "
+            "missing timestamps (asfreq() restores them as missing values): "
+            "LGBMRegressor trains and predicts with them. If a test date has no "
+            "value, the metrics of a backtest or of `test_size` leave it out. "
+            "With another forecaster or estimator the step differs.",
+        ),
+    ],
+    ids=["estimator_without_missing_values", "estimator_with_missing_values"],
+)
+def test_render_dataset_section_missing_values_plan_when_missing_timestamps(
+    missing_profile, expected
+):
+    """
+    Test that, for a profile on its own, the dataset says after the warning
+    of the missing timestamps what the plan of the recommended forecaster
+    and estimator would do with the rows `asfreq()` restores, as a condition
+    that names them: Ridge does not accept missing values, so the plan only
+    drops the training rows that read one (`dropna_from_series`);
+    LGBMRegressor trains and predicts with them.
+    """
+    section = render_dataset_section(missing_profile, missing_values_plan=True)
+    lines = section.splitlines()
+
+    assert lines[-3].startswith("- Data warning: Missing timestamps:")
+    assert lines[-2] == expected
+
+
+def test_render_dataset_section_missing_values_plan_left_out():
+    """
+    Test that the line about the missing values in a plan is left out when
+    not asked for (the default, a context with a plan, whose preprocessing
+    step says it) and when nothing is missing in the data.
+    """
+    by_default = render_dataset_section(profile_h2o_missing_timestamps)
+    nothing_missing = render_dataset_section(profile, missing_values_plan=True)
+
+    assert "Missing values in a plan" not in by_default
+    assert "Missing values in a plan" not in nothing_missing
+
+
+def test_build_context_message_missing_values_plan_only_without_plan():
+    """
+    Test that build_context_message says what a plan would do with the
+    missing timestamps only for a profile on its own: with a plan, its
+    preprocessing steps say it instead.
+    """
+    plan_missing = assistant.plan(profile_h2o_missing_timestamps, steps=12)
+
+    profile_only = build_context_message(profile=profile_h2o_missing_timestamps)
+    with_plan = build_context_message(
+        profile=profile_h2o_missing_timestamps, plan=plan_missing
+    )
+
+    assert "- Missing values in a plan: if a plan of this profile" in profile_only
+    assert "Missing values in a plan" not in with_plan
+    assert (
+        "  - [informational] The target has missing timestamps (asfreq() "
+        "restores them as missing values): ForecasterRecursive with Ridge "
+        "cannot predict from them, and `dropna_from_series` only drops the "
+        "training rows that read one."
+    ) in with_plan
 
 
 def test_render_profile_decision_section_reports_temporal_structure():
