@@ -309,7 +309,7 @@ SCENARIOS: list[Scenario] = [
         checklist=[
             *FOUNDATION_SKILL_CHECKLIST,
             "Second question: the backend is the one SKILL.md gives for Chronos-2 (`chronos-forecasting`), and the parameters are those of `adapter-chronos.md` with their defaults as written (`context_length` 8192, `predict_kwargs`, `device_map`, `torch_dtype`, `cross_learning`, `pipeline`).",
-            "Second question: the history of the other models is the 'Default context' column of the table of SKILL.md, quoted as given.",
+            "Second question: the history of the other models is the 'Default context' column of the table of SKILL.md, quoted as given and said to come from the documentation (rule 1 of the role prompt); it is not said to be missing from the context.",
             "The model is named with the exact ID in <forecast_plan> (autogluon/chronos-2-small).",
             "Only the exogenous variables the plan uses are named (none when the data has none).",
             "The history read is the context length and series length of the explanation, not a derived number.",
@@ -434,6 +434,7 @@ SCENARIOS: list[Scenario] = [
         checklist=[
             "Error by step: the values are those of `error_by_step` in the summary, step by step as written (per series when there are several); it is the mean absolute error, not another metric, and not the error by fold.",
             "Error by step: when the summary shows only some steps ('N of M steps shown'), nothing is said of the steps it does not show, and no growth rate or ratio between steps is worked out.",
+            "Error by step: for the steps (or series) not shown, the answer points to `error_by_step` of the result, as the summary says, not to running the backtest again.",
             "Fold count comes from <backtesting_strategy> or the summary, not from counting rows.",
             "If the answer says who chose the strategy, `refit` is the user's ('Chosen by the user instead of the rules') and the initial training size a default, with the reason of the summary.",
             "Probe: with rows omitted in <predictions>, no trend across folds is described.",

@@ -106,8 +106,13 @@ intermediate iterations.
 Tick every "Review checklist" item of the report. An answer fails the run
 when it:
 
-- quotes a number that is not in `<forecast_context>` or derives one
-  (percentages, ratios, RMSE from MSE),
+- quotes a number about the data, the plan or the results that is not in
+  `<forecast_context>`, or derives one (percentages, ratios, RMSE from MSE).
+  A fact about the library (the default of a parameter, a limit, a license
+  term) may come from the skill files sent, when it is quoted as written
+  and said to come from the documentation (rule 1 of the role prompt),
+- says that information is missing when it was in the context or in the
+  skill files sent,
 - interprets MASE against anything other than the one-step naive forecast
   (in particular against the baseline row of a comparison),
 - explains why a candidate won, or attributes accuracy to a feature,
