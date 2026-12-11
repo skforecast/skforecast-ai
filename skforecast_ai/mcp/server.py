@@ -3713,7 +3713,8 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         _StrictTool.build(plan, "plan", (
             "Build a forecasting plan (lags, window features, metric, "
             "preprocessing, interval) from a profile id and a horizon. Returns "
-            "a plan id, which `create_cv` and `forecast` take. To change a "
+            "a plan id, which `create_cv` and `forecast` take. Every call creates "
+            "a new plan, even with the same arguments. To change a "
             "decision of an existing plan, use `refine_plan`."
         )),
         _StrictTool.build(refine_plan, "refine_plan", (
@@ -3766,7 +3767,10 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         ), read_only=True),
         _StrictTool.build(describe_object, "describe_object", (
             "Return again the response that created an object (summary, links, "
-            "notices, files), from an id of any response or of `list_objects`."
+            "notices, files), from an id of any response or of `list_objects`: "
+            "use it when that response is no longer at hand. For the script "
+            "use `get_code`; for a failure, `get_failure`. An id the server "
+            "no longer keeps is `unknown_id`: create the object again."
         ), read_only=True),
     ]
 

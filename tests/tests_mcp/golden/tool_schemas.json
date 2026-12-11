@@ -270,7 +270,7 @@
   },
   {
     "name": "plan",
-    "description": "Build a forecasting plan (lags, window features, metric, preprocessing, interval) from a profile id and a horizon. Returns a plan id, which `create_cv` and `forecast` take. To change a decision of an existing plan, use `refine_plan`.",
+    "description": "Build a forecasting plan (lags, window features, metric, preprocessing, interval) from a profile id and a horizon. Returns a plan id, which `create_cv` and `forecast` take. Every call creates a new plan, even with the same arguments. To change a decision of an existing plan, use `refine_plan`.",
     "annotations": {
       "title": null,
       "readOnlyHint": false,
@@ -2411,7 +2411,7 @@
   },
   {
     "name": "describe_object",
-    "description": "Return again the response that created an object (summary, links, notices, files), from an id of any response or of `list_objects`.",
+    "description": "Return again the response that created an object (summary, links, notices, files), from an id of any response or of `list_objects`: use it when that response is no longer at hand. For the script use `get_code`; for a failure, `get_failure`. An id the server no longer keeps is `unknown_id`: create the object again.",
     "annotations": {
       "title": null,
       "readOnlyHint": true,
