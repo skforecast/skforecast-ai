@@ -539,9 +539,9 @@ def test_validate_last_window_InvalidInputError_when_no_lags_and_final_row(kind)
 @pytest.mark.parametrize("kind", ["stats", "foundation"])
 def test_validate_last_window_no_error_when_no_lags_and_missing_value(kind, position):
     """
-    Test that ForecasterStats (which fails on any missing value) and a
-    foundation model (which takes them as they are) are only checked for
-    final rows.
+    Test that ForecasterStats (which fails on any missing value it trains
+    on) and a foundation model (which takes them as they are) are only
+    checked for final rows.
     """
     _no_warning(
         with_missing(data_single, [position]), profile_single,

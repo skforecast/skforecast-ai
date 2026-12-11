@@ -525,6 +525,12 @@ def missing_values_advice(
     with the differentiation a missing value among the last values before
     a prediction fails with any estimator.
 
+    ForecasterStats has neither an estimator to choose nor
+    `dropna_from_series`: it fails on a missing value of the target among
+    the dates it trains on (in a backtest, those before the last test fold
+    and its gap, see `_check_evaluated_target`), and filling the values in
+    is what avoids it.
+
     Parameters
     ----------
     profile : DataProfile
@@ -555,29 +561,47 @@ def missing_values_advice(
 
     if forecaster == "ForecasterStats":
         # No estimator or `dropna_from_series` to choose: the model fails
-        # on a missing value of the target and predicts a missing value
-        # from a missing exogenous value.
-        parts = []
+        # on a missing value of the target that it trains on and predicts a
+        # missing value from a missing exogenous value. skforecast refits it
+        # in every fold of a backtest, each fold on the dates before its gap
+        # and its test dates, so only the last test fold and its gap are not
+        # trained on. Worded as a condition, as for the other
+        # forecasters: the plan does not know where they are.
+        sentences = []
         if target:
-            parts.append("fails on a missing value of the target")
+            sentences.append(
+                "ForecasterStats fails on a missing value of the target among "
+                "the dates it trains on: all the data in `forecast()`, the "
+                "dates before the test dates of `test_size`, and in "
+                "`backtest()` the dates before the last test fold and its gap "
+                "(each fold trains on the dates before its gap and its test "
+                "dates). The plan does not know where they are."
+            )
         if exog:
-            parts.append(
-                f"gives missing predictions from a missing value of the "
-                f"exogenous {_exog_columns_phrase(exog)}"
+            sentences.append(
+                f"{'It' if target else forecaster} gives missing predictions "
+                f"from a missing value of the exogenous "
+                f"{_exog_columns_phrase(exog)}."
             )
         leave = (
             ", or leave the exogenous columns out of `exog_columns` when "
             "profiling" if exog else ""
         )
-        reason = (
-            f"{forecaster} {' and '.join(parts)}. Impute them in the data, "
-            f"after asking the user{leave}."
+        sentences.append(
+            f"Impute them in the data, after asking the user{leave}."
         )
+        if target:
+            # Said last, as for the other forecasters: it is not an error
+            # that imputing avoids.
+            sentences.append(
+                "If a test date that it does not train on has no value, the "
+                "metrics of a backtest or of `test_size` leave it out."
+            )
         snippet = (
             "# Impute the missing values in the data, after asking the user,\n"
             "# for example: data[column] = data[column].interpolate()"
         )
-        return reason, snippet
+        return " ".join(sentences), snippet
 
     tolerant = estimator in NAN_TOLERANT_ESTIMATORS
     suggested = None if tolerant else select_nan_tolerant_estimator(

@@ -47,6 +47,21 @@ _SNIPPET_LGBM = (
     "# after asking the user, for example:\n"
     "# data[column] = data[column].interpolate()"
 )
+_SNIPPET_STATS = (
+    "# Impute the missing values in the data, after asking the user,\n"
+    "# for example: data[column] = data[column].interpolate()"
+)
+_STATS_TARGET = (
+    "ForecasterStats fails on a missing value of the target among the dates it "
+    "trains on: all the data in `forecast()`, the dates before the test dates "
+    "of `test_size`, and in `backtest()` the dates before the last test fold "
+    "and its gap (each fold trains on the dates before its gap and its test "
+    "dates). The plan does not know where they are."
+)
+_STATS_SCORED = (
+    "If a test date that it does not train on has no value, the metrics of a "
+    "backtest or of `test_size` leave it out."
+)
 _EXOG_RIDGE = (
     "The exogenous column 'promo' has missing values: ForecasterRecursive with "
     "Ridge cannot predict from them, and `dropna_from_series` only drops the "
@@ -153,13 +168,31 @@ _EXOG_RIDGE = (
             ),
             "ForecasterStats", "Arima", "statistical", None,
             (
-                "ForecasterStats fails on a missing value of the target and "
-                "gives missing predictions from a missing value of the "
-                "exogenous column 'promo'. Impute them in the data, after "
-                "asking the user, or leave the exogenous columns out of "
+                _STATS_TARGET + " It gives missing predictions from a missing "
+                "value of the exogenous column 'promo'. Impute them in the "
+                "data, after asking the user, or leave the exogenous columns "
+                "out of `exog_columns` when profiling. " + _STATS_SCORED,
+                _SNIPPET_STATS,
+            ),
+        ),
+        (
+            _profile(missing_target={"y": 1}),
+            "ForecasterStats", "Arima", "statistical", None,
+            (
+                _STATS_TARGET + " Impute them in the data, after asking the "
+                "user. " + _STATS_SCORED,
+                _SNIPPET_STATS,
+            ),
+        ),
+        (
+            _profile(exog_columns=["promo"], missing_exog={"promo": 2}),
+            "ForecasterStats", "Arima", "statistical", None,
+            (
+                "ForecasterStats gives missing predictions from a missing value "
+                "of the exogenous column 'promo'. Impute them in the data, "
+                "after asking the user, or leave the exogenous columns out of "
                 "`exog_columns` when profiling.",
-                "# Impute the missing values in the data, after asking the "
-                "user,\n# for example: data[column] = data[column].interpolate()",
+                _SNIPPET_STATS,
             ),
         ),
     ],
@@ -172,6 +205,8 @@ _EXOG_RIDGE = (
         "exog_ridge",
         "exog_lgbm",
         "stats",
+        "stats_target",
+        "stats_exog",
     ],
 )
 def test_missing_values_advice_output(
@@ -193,7 +228,11 @@ def test_missing_values_advice_output(
     differentiation one of the last values before a prediction fails with
     any estimator.
     ForecasterStats, without estimator or `dropna_from_series`, is told to
-    impute.
+    impute: it fails, as a condition, on a missing value of the target among
+    the dates it trains on, which the advice names for `forecast()`,
+    `test_size` and `backtest()` (the dates before the last test fold and
+    its gap), says that the plan does not know where they are and ends with
+    the test dates it does not train on, which the metrics leave out.
     """
     assert missing_values_advice(
         profile         = profile,

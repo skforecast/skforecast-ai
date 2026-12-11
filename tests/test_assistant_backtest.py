@@ -1375,15 +1375,18 @@ def test_backtest_output_when_target_missing_in_test_folds():
     )
 
 
-@pytest.mark.parametrize("refit", [False, True], ids=["no refit", "refit"])
-def test_backtest_DataContentError_when_forecaster_stats_and_target_missing_in_test_folds(
+@pytest.mark.parametrize(
+    "refit", [False, True, 2], ids=lambda refit: f"refit: {refit}"
+)
+def test_backtest_DataContentError_when_forecaster_stats_and_target_missing_in_a_trained_fold(
     refit
 ):
     """
-    Test that backtest() of ForecasterStats rejects a missing value inside a
-    test fold before running, naming the fold: skforecast leaves the date
-    out of the metrics, but the model cannot train on it nor update itself
-    with it, so the script failed with "`y` has missing values".
+    Test that backtest() of ForecasterStats rejects before running a missing
+    value inside a test fold that a later fold trains on, naming the date
+    and the last training date, whatever `refit`: skforecast refits the
+    model in every fold and it cannot train on a missing value, so the
+    script failed with "`y` has missing values".
     """
     y = 10 + np.sin(np.arange(200) * 2 * np.pi / 7) * 3
     y[170] = np.nan
@@ -1395,17 +1398,66 @@ def test_backtest_DataContentError_when_forecaster_stats_and_target_missing_in_t
     )
 
     err_msg = re.escape(
-        "The target has 1 missing value(s) in test fold 3 of 5 (2020-06-19 "
-        "00:00:00), counting the missing timestamps that asfreq() restores. "
-        "ForecasterStats cannot train on them nor update its model with them."
+        "The target has 1 missing value(s) on dates that ForecasterStats trains "
+        "on in this backtest (2020-06-19 00:00:00), counting the missing "
+        "timestamps that asfreq() restores. skforecast refits it in every fold, "
+        "each fold on the dates before its gap and its test dates, the last one "
+        "up to 2020-07-08 00:00:00, and it cannot train on a missing value. "
+        "Impute the target, or use a strategy whose last fold trains only on "
+        "dates before 2020-06-19 00:00:00."
     )
     # The profile warns about the missing value in the autocorrelation.
     with pytest.warns(MissingValuesWarning):
-        with pytest.raises(DataContentError, match=err_msg):
+        with pytest.raises(DataContentError, match=f"^{err_msg}$"):
             ForecastingAssistant().backtest(
                 data=data, cv=cv, target="y", date_column="date",
                 forecaster="ForecasterStats", show_progress=False,
             )
+
+
+@pytest.mark.parametrize(
+    "refit", [False, True, 2], ids=lambda refit: f"refit: {refit}"
+)
+def test_backtest_output_when_forecaster_stats_and_target_missing_in_the_last_fold(
+    refit
+):
+    """
+    Test that backtest() of ForecasterStats runs with a missing timestamp in
+    the test dates of the last fold, which no fold trains on, whatever
+    `refit`: skforecast leaves the date out of the metrics, which are
+    measured on 53 of the 54 test dates (`n_evaluated`), and the explanation
+    says so as for any other forecaster.
+    """
+    data = df_h2o.drop(index=df_h2o.index[200])
+    cv = TimeSeriesFold(steps=12, initial_train_size=150, refit=refit)
+
+    result = ForecastingAssistant().backtest(
+        data          = data,
+        target        = "x",
+        cv            = cv,
+        forecaster    = "ForecasterStats",
+        show_progress = False,
+    )
+
+    assert result.metrics.loc[0, "n_evaluated"] == 53
+    # The metrics come from the ARIMA fit, which differs between platforms.
+    np.testing.assert_allclose(
+        result.metrics.drop(columns="n_evaluated").to_numpy(),
+        [[
+            0.06178336511099773, 0.08018344656488637, 0.6751985100258423,
+            0.0736980026520105,
+        ]],
+        rtol=5e-4,
+    )
+    assert (
+        "They are measured on 53 predictions with an observed value "
+        "(n_evaluated). The metrics leave out 1 test date without an observed "
+        "value of the target." in result.explanation
+    )
+    # The date is predicted, in the last fold, without a true value.
+    missing = result.predictions.loc[pd.Timestamp("2008-03-01")]
+    assert (missing["fold"], missing["step"]) == (4, 3)
+    assert np.isnan(missing["y_true"]) and not np.isnan(missing["pred"])
 
 
 @pytest.mark.parametrize("tz", ["UTC", "Europe/Madrid"])

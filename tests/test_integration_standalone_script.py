@@ -418,6 +418,40 @@ def test_standalone_backtesting_script_matches_backtest(tmp_path):
     )
 
 
+def test_standalone_backtesting_script_matches_backtest_when_stats_and_last_fold_missing(
+    tmp_path,
+):
+    """
+    Test that the backtesting script of ForecasterStats run as a file gives
+    the metrics, `n_evaluated` included, and the predictions of backtest()
+    when a date of the last fold, which no fold trains on, is missing from
+    the CSV: the check that lets it run and the script that runs agree.
+    """
+    csv_path = tmp_path / "h2o.csv"
+    df_h2o.drop(index=df_h2o.index[200]).to_csv(csv_path)
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=12, initial_train_size=150, refit=False)
+
+    code = assistant.backtest_code(
+        data=csv_path, target="x", date_column="fecha", cv=cv,
+        forecaster="ForecasterStats",
+    ).code
+    executed = assistant.backtest(
+        data=csv_path, target="x", date_column="fecha", cv=cv,
+        forecaster="ForecasterStats", show_progress=False,
+    )
+
+    standalone = _run_standalone(code, tmp_path)
+    _assert_same_predictions(standalone, executed.predictions)
+    metrics = _run_standalone(code, tmp_path, variable="metrics")
+    assert list(metrics.columns) == list(executed.metrics.columns)
+    assert metrics["n_evaluated"].tolist() == [53]
+    np.testing.assert_allclose(
+        metrics.to_numpy(dtype=float), executed.metrics.to_numpy(dtype=float),
+        rtol=1e-6,
+    )
+
+
 @pytest.mark.parametrize(
     "order", ["descending", "shuffled"], ids=lambda dt: f"order: {dt}"
 )
