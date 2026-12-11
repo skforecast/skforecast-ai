@@ -153,11 +153,13 @@ _SHELL_SYNTAX = re.compile(r"[$`]|<<|<\(|>\(|&>|>\||\(|\)")
 # A `sed` script with `w`, `W`, `r`, `R` or `e` may write a file, read one or
 # run a command; the letter is refused anywhere, also inside a pattern.
 _SED_REFUSED = re.compile(r"[wWrReE]")
-# `print > "file"`, `print | "command"`, `system()` and `getline` write, run
+# `print > "file"`, `print > $1` (a file named by a field, which this hook
+# cannot resolve), `print | "command"`, `system()` and `getline` write, run
 # or read something; `||` is a condition and `>` before a number a
-# comparison. A regular expression with `|` is refused too: a false refusal
-# only costs the message that names `Write`.
-_AWK_REFUSED = re.compile(r">\s*[\"A-Za-z_(]|(?<!\|)\|(?!\|)|system|getline")
+# comparison. A comparison of two fields (`$2 > $3`) or with a variable, and
+# a regular expression with `|`, are refused too: a false refusal only
+# costs the message that names `Write`.
+_AWK_REFUSED = re.compile(r">\s*[\"A-Za-z_($]|(?<!\|)\|(?!\|)|system|getline")
 
 
 @dataclass
@@ -500,8 +502,55 @@ def is_scenario_file(path: str, cwd: str, policy: dict[str, Any]) -> bool:
     absolute = os.path.normpath(
         path if os.path.isabs(path) else os.path.join(os.path.realpath(cwd), path)
     )
-    files = {os.path.realpath(file) for file in policy["scenario_files"]}
-    return os.path.realpath(absolute) in files
+    return same_file(absolute, policy["scenario_files"])
+
+
+def same_file(absolute: str, files: list[str]) -> bool:
+    """
+    Whether an absolute path is one of `files`. Compared as identity, not
+    as text: the same path in other letter case counts (a file system that
+    does not tell cases apart, the default of macOS, opens the same file
+    with `data/H2O.CSV`), and so does, when the path exists, the same file
+    under another name (a hard link, `os.path.samefile`). The case is
+    compared on every system, so the hook and the check of the runner,
+    which may read the session once the workspace is gone, count the same.
+    """
+
+    real = os.path.realpath(absolute)
+    exists = os.path.exists(real)
+    for file in files:
+        if real.casefold() == os.path.realpath(file).casefold():
+            return True
+        try:
+            if exists and os.path.samefile(real, file):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def holds_file(folder: str, files: list[str]) -> bool:
+    """
+    Whether a folder holds one of `files` (`rm -rf data`), compared as
+    `same_file` compares a file: by its path in any letter case, or, when
+    it exists, as the same folder.
+    """
+
+    real = os.path.realpath(folder)
+    for file in files:
+        parent = os.path.dirname(os.path.realpath(file))
+        while True:
+            if parent.casefold() == real.casefold():
+                return True
+            try:
+                if os.path.isdir(real) and os.path.samefile(real, parent):
+                    return True
+            except OSError:
+                pass
+            if os.path.dirname(parent) == parent:
+                break
+            parent = os.path.dirname(parent)
+    return False
 
 
 def may_be_scenario_file(path: str, policy: dict[str, Any]) -> bool:
@@ -509,15 +558,15 @@ def may_be_scenario_file(path: str, policy: dict[str, Any]) -> bool:
     Whether a relative path would name a file of the scenario from another
     folder of the workspace: the shell may sit in a folder other than the
     one the request gives (`cd data` in an earlier call), and from `data/`,
-    `h2o.csv` is `data/h2o.csv`. True when the parts of the path end the
-    path of a file of the scenario.
+    `h2o.csv` is `data/h2o.csv`. True when the parts of the path, in any
+    letter case, end the path of a file of the scenario.
     """
 
     if os.path.isabs(path):
         return False
-    parts = Path(path).parts
+    parts = tuple(part.casefold() for part in Path(path).parts)
     return any(
-        Path(relative).parts[-len(parts):] == parts
+        tuple(part.casefold() for part in Path(relative).parts)[-len(parts):] == parts
         for relative in policy["scenario_relative"]
     ) if parts else False
 
