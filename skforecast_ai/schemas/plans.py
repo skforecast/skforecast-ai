@@ -45,8 +45,9 @@ class CVParams(BaseModel):
     ----------
     initial_train_size : int, float, str
         Number of observations (int), fraction of data (float in
-        (0, 1)), or ISO date string marking the end of the initial
-        training set (only when the dataset has a datetime index).
+        (0, 1)), or ISO date string of the last date of the initial
+        training set, which is included (only when the dataset has a
+        datetime index).
     refit : bool, int
         Whether to refit every fold (True), never (False), or every
         n folds (int).
@@ -73,8 +74,9 @@ class CVParams(BaseModel):
             "Number of observations (int), fraction of the data (float in "
             "(0, 1)), or, only when the dataset context lists a date range, "
             "an ISO date string ('YYYY-MM-DD' or 'YYYY-MM-DD HH:MM:SS') "
-            "strictly inside that range marking the end of the initial "
-            "training set."
+            "strictly inside that range: the last date of the initial "
+            "training set, which is included. Give the date when the user "
+            "states the end of the initial training as one."
         ),
     )
     refit: bool | int = Field(

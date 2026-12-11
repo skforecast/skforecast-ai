@@ -145,7 +145,10 @@ def test_static_role_prompt_within_ceiling():
 @pytest.mark.parametrize(
     "prompt, fragment",
     [
-        (_CV_ROLE_PROMPT, "Give `initial_train_size` as an integer number of observations"),
+        (_CV_ROLE_PROMPT, "When the user gives the end of the initial training as a date"),
+        (_CV_ROLE_PROMPT, "not as a number of observations you count"),
+        (_CV_ROLE_PROMPT, "the last date of the initial training, which is included"),
+        (_CV_ROLE_PROMPT, "Otherwise give it as an integer number of observations"),
         (_CV_ROLE_PROMPT, "ISO format"),
         (_CV_ROLE_PROMPT, "strictly inside that range"),
         (_PLAN_REFINEMENT_ROLE_PROMPT, "`lags` are positive integers (>= 1) with no duplicates"),
@@ -160,6 +163,8 @@ def test_structured_output_prompts_state_input_constraints(prompt, fragment):
     output schemas and validators enforce (integer or ISO date inside the
     range for initial_train_size; positive, unique, non-empty lags and
     positive window sizes), so the model is told the rules before being
-    corrected by a validation retry.
+    corrected by a validation retry. A cutoff the user gives as a date is
+    asked as that date, the last one of the training and included, since a
+    miscounted integer would pass every check.
     """
     assert fragment in prompt

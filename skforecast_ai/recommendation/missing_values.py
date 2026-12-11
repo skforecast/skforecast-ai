@@ -512,13 +512,18 @@ def missing_values_advice(
 
     `dropna_from_series` drops the training rows that read a missing value,
     which the plan already sets for an estimator that does not accept them:
-    it neither predicts from a missing value nor scores one. What does: an
-    estimator that accepts missing values (the one of the rules), filling
-    the values in (after asking the user, who owns them) and, for the
-    exogenous columns, leaving them out. The metrics of a backtest and of
-    the evaluation of `test_size` leave out a test date without a value,
-    and with the differentiation a missing value among the last values
-    before a prediction fails with any estimator.
+    it neither predicts from a missing value nor scores one. With an
+    estimator that does not accept them, only a prediction whose lags read
+    a missing value of the target fails: `forecast()` and `backtest()`
+    raise for it (ForecasterRecursiveMultiSeries leaves the series out of
+    that fold of a backtest), and the advice says it as a condition, since
+    where the values are is not known here. What avoids it: an estimator
+    that accepts missing values (the one of the rules), filling the values
+    in (after asking the user, who owns them) and, for the exogenous
+    columns, leaving them out. The metrics of a backtest and of the
+    evaluation of `test_size` leave out a test date without a value, and
+    with the differentiation a missing value among the last values before
+    a prediction fails with any estimator.
 
     Parameters
     ----------
@@ -547,7 +552,6 @@ def missing_values_advice(
     ]
     if not target and not exog:
         return None
-    single = profile.n_series == 1
 
     if forecaster == "ForecasterStats":
         # No estimator or `dropna_from_series` to choose: the model fails
@@ -604,16 +608,33 @@ def missing_values_advice(
                 f"them."
             )
         else:
-            dropped = (
-                "" if single else
-                " (a backtest leaves a series out of the folds predicted from "
-                "one)"
-            )
+            # Only a prediction whose lags read one fails: elsewhere the
+            # training rows that read one are dropped and the forecast runs,
+            # which a reader took for a problem left unsolved (0.6.0 paid
+            # check). Worded as a condition: the plan does not know where
+            # they are. ForecasterRecursiveMultiSeries alone leaves a series
+            # out of a fold of a backtest instead of raising.
+            if forecaster == "ForecasterRecursiveMultiSeries":
+                fails = (
+                    "`forecast()` raises, naming the dates, if one is among the "
+                    "last values of a series before the dates it predicts, "
+                    "those that the lags read (at the end of the data or of the "
+                    "training dates of `test_size`), and a backtest leaves the "
+                    "series out of the folds whose predictions would read one."
+                )
+            else:
+                fails = (
+                    "`forecast()` and `backtest()` raise, naming the dates, if "
+                    "one is among the last values before the dates they "
+                    "predict, those that the lags read (at the end of the data, "
+                    "of the training dates of `test_size` or before a test "
+                    "fold)."
+                )
             sentences.append(
-                f"The target has {what}: {who} cannot "
-                f"predict from them{dropped}, and `dropna_from_series` only "
-                f"drops the training rows that read one. {_capitalized(phrase)} "
-                f"predicts from them."
+                f"The target has {what}: `dropna_from_series` drops the "
+                f"training rows that read one, but {who} cannot predict from "
+                f"one. {fails} The plan does not know where they are. "
+                f"{_capitalized(phrase)} predicts from them."
             )
         if differentiation:
             sentences.append(

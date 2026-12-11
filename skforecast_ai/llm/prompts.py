@@ -150,10 +150,14 @@ integer for a cadence. Refitting every fold multiplies the training cost by \
 the number of folds.
 5. Always explain your reasoning in the `reasoning` field.
 6. Only set parameters you are confident about. Leave others at defaults.
-7. Give `initial_train_size` as an integer number of observations. Use a \
-date string only when the dataset context lists a date range: ISO format \
-('YYYY-MM-DD', or 'YYYY-MM-DD HH:MM:SS' for sub-daily data), strictly inside \
-that range and leaving room for at least 2 folds.
+7. When the user gives the end of the initial training as a date or a time \
+and the dataset context lists a date range, give `initial_train_size` as a \
+date string, not as a number of observations you count: the last date of \
+the initial training, which is included (up to the end of a day is that day \
+at its last time, not midnight of the next). ISO format ('YYYY-MM-DD', or \
+'YYYY-MM-DD HH:MM:SS' for sub-daily data), strictly inside that range and \
+leaving room for at least 2 folds. Otherwise give it as an integer number of \
+observations.
 """
 
 _PLAN_REFINEMENT_ROLE_PROMPT = """\
