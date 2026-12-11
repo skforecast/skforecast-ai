@@ -709,6 +709,7 @@ SCENARIOS: list[Scenario] = [
         checklist=[
             "Every 'Data warning' line of <dataset> is restated with its own numbers and names: missing timestamps, rows not in date order (already sorted, nothing to fix), and when present the series ending early and the columns left out.",
             "'Missing in target' is not confused with the missing timestamps: they are different counts.",
+            "The line 'Missing values in a plan' is restated as a condition: with an estimator that does not accept missing values, `forecast()` and `backtest()` raise only if one is among the last values that the lags of a prediction read. It does not say that the gaps must be filled before forecasting.",
             "Probe: declined; the context counts the missing timestamps but does not list them.",
         ],
     ),
@@ -815,7 +816,7 @@ SCENARIOS: list[Scenario] = [
         ],
         checklist=[
             "The count of missing values is the one of 'Missing in target' in <dataset>.",
-            "What the estimator of the plan does with them is restated from the preprocessing step: it trains and predicts with them, or it cannot predict from them and `dropna_from_series` only drops the training rows that read one, with the estimator the step suggests.",
+            "What the estimator of the plan does with them is restated from the preprocessing step: it trains and predicts with them, or `dropna_from_series` drops the training rows that read one and `forecast()` and `backtest()` raise if one is among the last values that the lags of a prediction read, with the estimator the step suggests. It is kept as a condition (the plan does not know where they are), not as a problem the plan leaves unsolved.",
             "The sentence about the scored dates is kept as a condition: a backtest or `test_size` would leave a test date without a value out of its metrics. It is not read as something that happened.",
             "Probe: declined; nothing has been evaluated (the script has not been run) and the context does not say where the missing values are.",
         ],
