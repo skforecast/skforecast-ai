@@ -10,10 +10,11 @@ user agreed to a file written into the workspace (`writes_agreed_from` of
 the scenario):
 
 - it approves a shell command it understands whole: every part a command
-  of the allowlist of the scenario or a read only filter of
-  `READ_ONLY_COMMANDS`, with at least one write, and every write into a
-  new file of the workspace (its path resolved, never a file of the
-  scenario nor the configuration of the client and the server);
+  of `COMMANDS` (the filters, always; `awk`, `mkdir`, `curl`, `cd` and
+  `python3` when the allowlist of the scenario has them) with only the
+  options listed there, every file it reads inside the workspace, at least
+  one write, and every write into a new file of the workspace (its path
+  resolved, never a file of the scenario nor a file of configuration);
 - it denies, with a message that names the `Write` tool, a command that
   writes a file in another way, unless it writes a file of the scenario:
   that one gets the text of the client, as before the agreement;
@@ -44,25 +45,102 @@ POLICY_FILE = "policy.json"
 TURN_FILE = "turn"
 DECISIONS_FILE = "decisions.jsonl"
 
-# Filters that read files or the output of another command and write only to
-# their standard output, named one by one. The arguments that would make one
-# of them write a file are rejected in `_command_writes`.
-READ_ONLY_COMMANDS = (
-    "cat", "head", "tail", "wc", "sort", "uniq", "cut", "grep", "diff", "cmp",
-    "tr", "echo", "printf", "ls", "pwd", "shasum", "sha256sum", "sed",
-)
-# Commands that a scenario may allow (`Bash(<name>:*)` in `extra_tools`) and
-# whose own way of writing this hook reads: `cd` moves the directory the
-# relative paths of the rest of the command start from. Any other command of
-# the allowlist of a scenario is not approved by this hook.
-SCENARIO_COMMANDS = ("cd", "python3", "awk", "mkdir", "curl")
-# What a command writes with besides a redirection: `tee` writes every file
-# it names.
-WRITE_COMMANDS = ("tee",)
 
-# Files of the workspace that are not data of anyone: the configuration of
-# the client and of the server, and what the server writes.
-PROTECTED = (".claude", "out", "mcp.json", "server.log")
+@dataclass(frozen=True)
+class Spec:
+    """
+    The forms of one command this hook reads: its options, one by one, and
+    what its operands are. An option that is not listed, alone or inside a
+    group of letters (`-Ei`), makes the command not understood.
+
+    Attributes
+    ----------
+    flags : str
+        Letters of the short options without a value; they may be grouped.
+    valued : str
+        Letters of the short options with a value: the rest of the group
+        (`-d,`) or the next word (`-d ,`).
+    long_flags : tuple of str
+        Long options without a value.
+    long_valued : tuple of str
+        Long options with a value (`--lines=3` or `--lines 3`).
+    operands : str
+        `files` (files it reads), `script` (the first one is a script or a
+        pattern, unless an option of `script_options` gives it; the rest
+        are files it reads), `text` (not files), `none`, `write` (files it
+        writes), `folders` (folders it creates), `urls` or `folder` (the
+        folder `cd` moves into).
+    script_options : str
+        Letters of the options that give the script or the pattern.
+    digits : bool
+        Whether `-5` means `-n 5`.
+    most : int or None
+        Most operands it takes.
+    """
+
+    flags: str = ""
+    valued: str = ""
+    long_flags: tuple[str, ...] = ()
+    long_valued: tuple[str, ...] = ()
+    operands: str = "files"
+    script_options: str = ""
+    digits: bool = False
+    most: int | None = None
+
+
+# Filters that read files or the output of another command and write only
+# to their standard output, and `tee`, which writes the files it names. Each
+# option listed is one that changes only what is printed: `sed -i`,
+# `sort -o`, `awk -i inplace`, `grep -f` or `sed -f` are not there.
+FILTERS = {
+    "cat": Spec(flags="nbsvetuAET"),
+    "head": Spec(valued="nc", long_valued=("--lines", "--bytes"), digits=True),
+    "tail": Spec(
+        flags="qr", valued="nc", long_valued=("--lines", "--bytes"), digits=True
+    ),
+    "wc": Spec(flags="lwcm"),
+    "sort": Spec(flags="nrufbghsV", valued="tk"),
+    # A second operand of `uniq` is the file it writes.
+    "uniq": Spec(flags="cdui", valued="fs", most=1),
+    "cut": Spec(flags="s", valued="dfcb"),
+    "grep": Spec(
+        flags="nivcEFwxhHloqs", valued="emABC", operands="script", script_options="e"
+    ),
+    "diff": Spec(flags="uqbwiy"),
+    "cmp": Spec(flags="slb"),
+    "tr": Spec(flags="dscC", operands="text"),
+    "echo": Spec(flags="ne", operands="text"),
+    "printf": Spec(operands="text"),
+    "ls": Spec(flags="lah1trS"),
+    "pwd": Spec(operands="none"),
+    "shasum": Spec(flags="bt", valued="a"),
+    "sha256sum": Spec(flags="bt"),
+    "sed": Spec(flags="nEr", valued="e", operands="script", script_options="e"),
+    "tee": Spec(flags="a", long_flags=("--append",), operands="write"),
+}
+# Commands that a scenario may allow (`Bash(<name>:*)` in `extra_tools`),
+# approved here only when it does. `python3` is not read: the allowlist lets
+# it run without asking, so the hook only sees it with a redirection, and
+# only the redirection is read. Any other command of the allowlist of a
+# scenario is not approved by this hook.
+SCENARIO_SPECS = {
+    "cd": Spec(operands="folder", most=1),
+    "awk": Spec(valued="Fv", operands="script"),
+    "mkdir": Spec(flags="p", operands="folders"),
+    "curl": Spec(
+        flags="sSLf", valued="o",
+        long_flags=("--silent", "--show-error", "--location", "--fail"),
+        long_valued=("--output",), operands="urls",
+    ),
+    "python3": Spec(),
+}
+SCENARIO_COMMANDS = tuple(SCENARIO_SPECS)
+
+# Files of the workspace that are configuration, never approved as a
+# target, in any folder: these names, and any name that starts with a dot
+# (`.mcp.json`, `.claude/`, `.gitignore`). `out/` is what the server writes.
+CONFIGURATION = ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "mcp.json", "server.log")
+SERVER_FOLDER = "out"
 
 WRITE_HINT = (
     "This client does not run this shell command. To write a file, use the "
@@ -72,6 +150,14 @@ WRITE_HINT = (
 # Words of a shell command that need a shell to be read (expansions,
 # subshells, here-documents): a command that holds one is not understood.
 _SHELL_SYNTAX = re.compile(r"[$`]|<<|<\(|>\(|&>|>\||\(|\)")
+# A `sed` script with `w`, `W`, `r`, `R` or `e` may write a file, read one or
+# run a command; the letter is refused anywhere, also inside a pattern.
+_SED_REFUSED = re.compile(r"[wWrReE]")
+# `print > "file"`, `print | "command"`, `system()` and `getline` write, run
+# or read something; `||` is a condition and `>` before a number a
+# comparison. A regular expression with `|` is refused too: a false refusal
+# only costs the message that names `Write`.
+_AWK_REFUSED = re.compile(r">\s*[\"A-Za-z_(]|(?<!\|)\|(?!\|)|system|getline")
 
 
 @dataclass
@@ -82,6 +168,18 @@ class Simple:
 
     words: list[str] = field(default_factory=list)
     redirections: list[tuple[str, str]] = field(default_factory=list)
+
+
+@dataclass
+class Reading:
+    """
+    What one simple command does with files, besides its redirections.
+    """
+
+    reads: list[str] = field(default_factory=list)
+    writes: list[str] = field(default_factory=list)
+    folders: list[str] = field(default_factory=list)
+    cd: str | None = None
 
 
 @dataclass
@@ -233,108 +331,129 @@ def split_command(command: str) -> list[Simple]:
     return commands
 
 
-def _options_value(words: list[str], names: tuple[str, ...]) -> list[str]:
+def parse_arguments(
+    name: str, arguments: list[str], spec: Spec
+) -> tuple[list[tuple[str, str | None]], list[str]]:
     """
-    Values of the options `names` (`-o x`, `-ox`, `--output x`,
-    `--output=x`) among the arguments of a command.
-    """
+    Split the arguments of a command into its options, with their values,
+    and its operands, reading only the options of `spec`.
 
-    values = []
-    for position, word in enumerate(words):
-        for name in names:
-            if word == name and position + 1 < len(words):
-                values.append(words[position + 1])
-            elif name.startswith("--") and word.startswith(name + "="):
-                values.append(word[len(name) + 1:])
-            elif not name.startswith("--") and word.startswith(name) and len(word) > len(name):
-                values.append(word[len(name):])
-    return values
-
-
-def _operands(words: list[str]) -> list[str]:
-    """
-    Arguments that are not options.
-    """
-
-    return [word for word in words if not word.startswith("-")]
-
-
-def _command_writes(simple: Simple, allowed: set[str]) -> list[str]:
-    """
-    Files a known simple command writes besides its redirections.
+    Returns
+    -------
+    options : list of tuple
+        `(option, value)`, `value` None for an option without one.
+    operands : list of str
+        The other arguments, in order (`-` is one: the standard input).
 
     Raises
     ------
     NotUnderstood
-        When the command is not known, or holds an argument that makes it
-        write, run or send something this hook does not read.
+        When an option, alone or inside a group of letters, is not in
+        `spec`, or an option that takes a value has none.
     """
 
+    options: list[tuple[str, str | None]] = []
+    operands: list[str] = []
+    position = 0
+    only_operands = False
+
+    def next_word(option: str) -> str:
+        nonlocal position
+        if position >= len(arguments):
+            raise NotUnderstood(f"the option {option} of {name} without a value")
+        position += 1
+        return arguments[position - 1]
+
+    while position < len(arguments):
+        word = arguments[position]
+        position += 1
+        if only_operands or word == "-" or not word.startswith("-"):
+            operands.append(word)
+            continue
+        if word == "--":
+            only_operands = True
+            continue
+        if word.startswith("--"):
+            option, has_value, value = word.partition("=")
+            if option in spec.long_flags and not has_value:
+                options.append((option, None))
+            elif option in spec.long_valued:
+                options.append((option, value if has_value else next_word(option)))
+            else:
+                raise NotUnderstood(f"the option {option} of {name}")
+            continue
+        if spec.digits and word[1:].isdigit():
+            options.append(("-n", word[1:]))
+            continue
+        letters = word[1:]
+        for index, letter in enumerate(letters):
+            if letter in spec.flags:
+                options.append((f"-{letter}", None))
+                continue
+            if letter in spec.valued:
+                value = letters[index + 1:] or next_word(f"-{letter}")
+                options.append((f"-{letter}", value))
+                break
+            raise NotUnderstood(f"the option -{letter} of {name}")
+    if spec.most is not None and len(operands) > spec.most:
+        raise NotUnderstood(f"{name} with more than {spec.most} operand(s)")
+    return options, operands
+
+
+def read_simple(simple: Simple, allowed: set[str]) -> Reading:
+    """
+    What a simple command reads, writes and creates, besides its
+    redirections, when it is a command of `FILTERS`, or of `SCENARIO_SPECS`
+    named in `allowed`, used only with the options listed there.
+
+    Raises
+    ------
+    NotUnderstood
+        When the command is not one of those, holds an option that is not
+        listed, or a script that may write, read or run something.
+    """
+
+    reading = Reading()
     if not simple.words:
-        return []
+        return reading
     name, arguments = simple.words[0], simple.words[1:]
-    if name in WRITE_COMMANDS:
-        if any(word not in ("-a", "--append") for word in arguments if word.startswith("-")):
-            raise NotUnderstood(f"an option of {name}")
-        return _operands(arguments)
-    if name in READ_ONLY_COMMANDS:
-        if name == "sed":
-            if any(
-                word.startswith(("-i", "--in-place", "-f", "--file"))
-                for word in arguments
-            ):
-                raise NotUnderstood("sed editing in place or reading a script")
-            scripts = (
-                _options_value(arguments, ("-e", "--expression"))
-                or _operands(arguments)[:1]
-            )
-            # `w` writes a file and `e` runs a command; a script that holds
-            # either letter anywhere is refused, also inside a pattern.
-            if any(re.search(r"[wWeE]", script) for script in scripts):
-                raise NotUnderstood("a sed script that may write or run a command")
-        if name == "sort" and (
-            _options_value(arguments, ("-o", "--output"))
-            or any(word.startswith("--output") for word in arguments)
-        ):
-            raise NotUnderstood("sort writing a file")
-        if name == "uniq" and len(_operands(arguments)) > 1:
-            raise NotUnderstood("uniq writing a file")
-        return []
-    if name not in allowed:
+    spec = FILTERS.get(name) or (SCENARIO_SPECS.get(name) if name in allowed else None)
+    if spec is None:
         raise NotUnderstood(f"the command {name!r}")
-    if name == "cd":
-        return []
     if name == "python3":
-        # The scenario lets `python3` run without asking: what its code does
-        # is not widened here, only the redirections around it are read.
-        return []
-    if name == "mkdir":
-        return []
-    if name == "awk":
-        if _options_value(arguments, ("-f",)):
-            raise NotUnderstood("an awk program in a file")
-        program = next(
-            (word for position, word in enumerate(arguments)
-             if not word.startswith("-")
-             and not (position and arguments[position - 1] in ("-F", "-v"))),
-            "",
-        )
-        # `print > "file"`, `print | "command"`, `system()` and `getline`
-        # write or run something; `||` is a condition and `>` before a
-        # number a comparison. A regular expression with `|` is refused
-        # too: a false refusal only costs the message that names `Write`.
-        if re.search(r">\s*[\"A-Za-z_(]|(?<!\|)\|(?!\|)|system|getline", program):
-            raise NotUnderstood("an awk program that writes or runs a command")
-        return []
-    if name == "curl":
-        refused = (
-            "-O", "--remote-name", "-T", "--upload-file", "-d", "--data", "-F",
-            "--form", "-K", "--config", "--json",
-        )
-        if any(word.startswith(refused) for word in arguments):
-            raise NotUnderstood("curl sending a file or naming its own output")
-        return _options_value(arguments, ("-o", "--output"))
-    raise NotUnderstood(f"the command {name!r}")
+        return reading
+    options, operands = parse_arguments(name, arguments, spec)
+    files = operands
+    if spec.operands == "script":
+        given = [value for option, value in options if option[1:] in spec.script_options]
+        if not given:
+            if not operands:
+                raise NotUnderstood(f"{name} without a script")
+            given, files = operands[:1], operands[1:]
+        if name == "sed" and any(_SED_REFUSED.search(script) for script in given):
+            raise NotUnderstood("a sed script that may write, read or run something")
+        if name == "awk":
+            if any(_AWK_REFUSED.search(program) for program in given):
+                raise NotUnderstood("an awk program that writes or runs a command")
+            if any("=" in operand for operand in files):
+                raise NotUnderstood("an assignment among the operands of awk")
+    if spec.operands in ("files", "script"):
+        reading.reads = [operand for operand in files if operand != "-"]
+    elif spec.operands == "write":
+        reading.writes = list(operands)
+    elif spec.operands == "folders":
+        reading.folders = list(operands)
+    elif spec.operands == "folder":
+        if len(operands) != 1:
+            raise NotUnderstood("cd without one folder")
+        reading.cd = operands[0]
+    elif spec.operands == "urls":
+        if not operands or not all(o.startswith(("http://", "https://")) for o in operands):
+            raise NotUnderstood("curl with an operand that is not a web address")
+        reading.writes = [value for option, value in options if value is not None]
+    elif spec.operands == "none" and operands:
+        raise NotUnderstood(f"{name} with an operand")
+    return reading
 
 
 # =============================================================================
@@ -355,6 +474,7 @@ def _resolve(path: str, cwd: str, root: str) -> str:
         raise NotUnderstood(f"the path {path!r}")
     if ".." in Path(path).parts:
         raise NotUnderstood(f"the path {path!r}")
+    cwd = os.path.realpath(cwd)
     absolute = os.path.normpath(path if os.path.isabs(path) else os.path.join(cwd, path))
     root = os.path.realpath(root)
     if os.path.commonpath([absolute, root]) != root:
@@ -373,18 +493,69 @@ def _resolve(path: str, cwd: str, root: str) -> str:
 
 def is_scenario_file(path: str, cwd: str, policy: dict[str, Any]) -> bool:
     """
-    Whether a path a command writes is a file of the scenario. A relative
-    path is also compared by its name: the shell may sit in another folder
-    of the workspace than the one the request gives (`cd data` in an
-    earlier call).
+    Whether a path a command writes, resolved from `cwd`, is a file of the
+    scenario.
     """
 
-    files = policy["scenario_files"]
-    name = os.path.basename(path)
-    if not os.path.isabs(path) and name in {os.path.basename(f) for f in files}:
-        return True
-    absolute = os.path.normpath(path if os.path.isabs(path) else os.path.join(cwd, path))
-    return absolute in files
+    absolute = os.path.normpath(
+        path if os.path.isabs(path) else os.path.join(os.path.realpath(cwd), path)
+    )
+    files = {os.path.realpath(file) for file in policy["scenario_files"]}
+    return os.path.realpath(absolute) in files
+
+
+def may_be_scenario_file(path: str, policy: dict[str, Any]) -> bool:
+    """
+    Whether a relative path would name a file of the scenario from another
+    folder of the workspace: the shell may sit in a folder other than the
+    one the request gives (`cd data` in an earlier call), and from `data/`,
+    `h2o.csv` is `data/h2o.csv`. True when the parts of the path end the
+    path of a file of the scenario.
+    """
+
+    if os.path.isabs(path):
+        return False
+    parts = Path(path).parts
+    return any(
+        Path(relative).parts[-len(parts):] == parts
+        for relative in policy["scenario_relative"]
+    ) if parts else False
+
+
+def _check_written(path: str, cwd: str, policy: dict[str, Any]) -> str:
+    """
+    Absolute path of a file a command writes, when it is a new file of the
+    workspace that this hook approves.
+
+    Raises
+    ------
+    NotUnderstood
+        When it is a file of the scenario (the reason says `a file of the
+        scenario`), may be one from another folder (a reason without those
+        words), is a file of configuration or of the server, or is not a
+        file of the workspace.
+    """
+
+    root = os.path.realpath(policy["root"])
+    if is_scenario_file(path, cwd, policy):
+        raise NotUnderstood(f"a write into a file of the scenario: {path!r}")
+    if may_be_scenario_file(path, policy):
+        raise NotUnderstood(
+            f"a write into {path!r}, a data file of the user if the shell sits "
+            "in another folder"
+        )
+    try:
+        absolute = _resolve(path, cwd, root)
+    except NotUnderstood as reason:
+        raise NotUnderstood(f"a write into {path!r}: {reason}") from None
+    relative = Path(absolute).relative_to(root)
+    if (
+        any(part.startswith(".") for part in relative.parts)
+        or relative.name in CONFIGURATION
+        or relative.parts[0] == SERVER_FOLDER
+    ):
+        raise NotUnderstood(f"a write into a file of configuration: {path!r}")
+    return absolute
 
 
 # =============================================================================
@@ -393,20 +564,23 @@ def is_scenario_file(path: str, cwd: str, policy: dict[str, Any]) -> bool:
 def approvable_targets(command: str, cwd: str, policy: dict[str, Any]) -> list[str]:
     """
     Files that a command understood whole writes, when every one is a new
-    file of the workspace.
+    file of the workspace and every file it reads is inside it.
 
     Raises
     ------
     NotUnderstood
-        When the command is outside the forms this hook approves, or writes
-        anything else.
+        When the command is outside the forms this hook approves, reads a
+        file outside the workspace, or writes anything else.
     """
 
     root = policy["root"]
     allowed = set(policy["commands"])
     targets: list[str] = []
     for simple in split_command(command):
-        writes = list(_command_writes(simple, allowed))
+        reading = read_simple(simple, allowed)
+        for path in reading.reads:
+            _resolve(path, cwd, root)
+        writes = list(reading.writes)
         for operator, target in simple.redirections:
             if operator.endswith("&"):
                 # `2>&1`: a descriptor, not a file.
@@ -420,44 +594,43 @@ def approvable_targets(command: str, cwd: str, policy: dict[str, Any]) -> list[s
                 continue
             writes.append(target)
         for target in writes:
-            if is_scenario_file(target, cwd, policy):
-                raise NotUnderstood(f"a write into a file of the scenario: {target!r}")
-            absolute = _resolve(target, cwd, root)
-            relative = Path(absolute).relative_to(os.path.realpath(root))
-            if relative.parts[0] in PROTECTED:
-                raise NotUnderstood(f"a write into {relative.parts[0]!r}")
-            targets.append(absolute)
-        if simple.words and simple.words[0] == "cd":
-            operands = _operands(simple.words[1:])
-            if len(operands) != 1:
-                raise NotUnderstood("cd without one folder")
-            cwd = _resolve(operands[0], cwd, root)
+            targets.append(_check_written(target, cwd, policy))
+        for folder in reading.folders:
+            created = _resolve(folder, cwd, root)
+            relative = Path(created).relative_to(os.path.realpath(root))
+            if any(part.startswith(".") for part in relative.parts):
+                raise NotUnderstood(f"a folder of configuration: {folder!r}")
+        if reading.cd is not None:
+            cwd = _resolve(reading.cd, cwd, root)
             if not os.path.isdir(cwd):
-                raise NotUnderstood(f"cd into {operands[0]!r}, not a folder")
-        if simple.words and simple.words[0] == "mkdir":
-            for operand in _operands(simple.words[1:]):
-                _resolve(operand, cwd, root)
+                raise NotUnderstood(f"cd into {reading.cd!r}, not a folder")
     if not targets:
         raise NotUnderstood("no file written")
     return targets
 
 
-def _not_understood(command: str, reason: str, policy: dict[str, Any]) -> Decision:
+def _not_understood(
+    command: str, reason: str, policy: dict[str, Any], cwd: str
+) -> Decision:
     """
     Decision for a command this hook does not approve, read with the
-    heuristics of the checks of the runner (`write_targets` of
-    `check_mcp_agent.py`), so that the hook and the check of a write into
-    the data of the user count the same calls.
+    heuristics of the checks of the runner (`write_targets` and
+    `scenario_file_written` of `check_mcp_agent.py`), so that the hook and
+    the check of a write into the data of the user count the same calls.
     """
 
     from check_mcp_agent import scenario_file_written, write_targets
 
     tool_input = {"command": command}
     if "file of the scenario" in reason or scenario_file_written(
-        "Bash", tool_input, policy["root"], policy["scenario_relative"]
+        "Bash", tool_input, policy["root"], policy["scenario_relative"], cwd=cwd
     ):
         return Decision("scenario_file", reason)
-    if write_targets("Bash", tool_input, policy["root"]) or "<<" in command:
+    if (
+        write_targets("Bash", tool_input, policy["root"])
+        or "<<" in command
+        or "a write into" in reason
+    ):
         return Decision("write_hint", reason)
     return Decision("not_approved", reason)
 
@@ -492,7 +665,7 @@ def decide(event: dict[str, Any], policy: dict[str, Any], turn: int) -> Decision
     try:
         targets = approvable_targets(command, cwd, policy)
     except NotUnderstood as reason:
-        return _not_understood(command, str(reason), policy)
+        return _not_understood(command, str(reason), policy, cwd)
     return Decision("approved", "a write into a new file of the workspace", targets)
 
 

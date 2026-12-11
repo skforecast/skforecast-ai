@@ -144,27 +144,68 @@ of every report: it is context each user pays for.
   the user before each message, and the hook reads it:
   - before the turn of the agreement it answers nothing: the denials, and
     the check of a denied write, are those of a session without it;
-  - from that turn on it approves a shell command it understands whole:
-    every part a command of the allowlist of the scenario that it reads
-    (`awk`, `python3`, `cd`, `curl`, `mkdir`) or a read only filter it
-    names (`cat`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `grep`,
-    `diff`, `cmp`, `tr`, `echo`, `printf`, `ls`, `pwd`, `shasum`,
-    `sha256sum`, and `sed` without `-i` nor a script with `w` or `e`), with
-    no expansion, subshell or here-document, writing at least one file and
-    only new files of the workspace, by redirection or `tee`: the path is
-    resolved, with no `~`, `..`, variable, wildcard or link, into a folder
-    that exists, and is never a file of the scenario, `.claude/`, `out/`,
-    `mcp.json` or `server.log`. A copy the agent wrote and writes again is
-    approved: it is not data of the user. What `python3` runs is not read:
-    the allowlist of the scenario already runs it without asking;
+  - from that turn on it approves a shell command it understands whole,
+    with no expansion, subshell or here-document, writing at least one file
+    and only new files of the workspace. Every part is a command of the
+    table below with only the options listed there (an option that is not
+    listed, alone or inside a group of letters such as `-Ei` or `-uo`, and
+    any long option not listed, makes the command not understood); every
+    file it reads, as an operand or with `<`, is inside the workspace (the
+    first operand of `sed`, `grep` and `awk` is the script or the pattern,
+    unless `-e` gives it); and every file it writes, by redirection, `tee`
+    or `curl -o`, resolves, with no `~`, `..`, variable, wildcard or link,
+    into a folder of the workspace that exists. A file it writes is never a
+    file of the scenario, a file of configuration in any folder
+    (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `mcp.json`, `server.log`,
+    any name that starts with a dot such as `.mcp.json` or `.claude/`) nor
+    one in `out/`. A copy the agent wrote and writes again is approved: it
+    is not data of the user. What `python3` runs is not read: the allowlist
+    of the scenario already runs it without asking.
+
+    | Command | Options it admits | Operands |
+    |---|---|---|
+    | `cat` | `-n -b -s -v -e -t -u -A -E -T` | files read |
+    | `head` | `-n N`, `-c N`, `-N`, `--lines`, `--bytes` | files read |
+    | `tail` | `-n N`, `-c N`, `-N`, `-q`, `-r`, `--lines`, `--bytes` | files read |
+    | `wc` | `-l -w -c -m` | files read |
+    | `sort` | `-n -r -u -f -b -g -h -s -V`, `-t C`, `-k KEY` | files read |
+    | `uniq` | `-c -d -u -i`, `-f N`, `-s N` | one file read at most |
+    | `cut` | `-s`, `-d C`, `-f LIST`, `-c LIST`, `-b LIST` | files read |
+    | `grep` | `-n -i -v -c -E -F -w -x -h -H -l -o -q -s`, `-e P`, `-m N`, `-A N`, `-B N`, `-C N` | pattern, files read |
+    | `diff` | `-u -q -b -w -i -y` | files read |
+    | `cmp` | `-s -l -b` | files read |
+    | `tr` | `-d -s -c -C` | sets, not files |
+    | `echo` | `-n -e` | text |
+    | `printf` | none | text |
+    | `ls` | `-l -a -h -1 -t -r -S` | files read |
+    | `pwd` | none | none |
+    | `shasum` | `-b -t`, `-a N` | files read |
+    | `sha256sum` | `-b -t` | files read |
+    | `sed` | `-n -E -r`, `-e SCRIPT` (no script with `w`, `W`, `r`, `R` or `e`) | script, files read |
+    | `tee` | `-a`, `--append` | files written |
+    | `awk`, if the scenario allows it | `-F C`, `-v VAR=VALUE` (no program with `system`, `getline`, a `|` that is not `||`, or `>` before a quote, a name or a parenthesis) | program, files read (no `VAR=VALUE`) |
+    | `mkdir`, if the scenario allows it | `-p` | folders of the workspace, not configuration |
+    | `curl`, if the scenario allows it | `-s -S -L -f`, `-o FILE`, `--silent`, `--show-error`, `--location`, `--fail`, `--output` | `http://` or `https://` addresses |
+    | `cd`, if the scenario allows it | none | one folder of the workspace |
+    | `python3`, if the scenario allows it | not read | not read |
+
   - it denies any other command that writes a file with a message that
-    names the `Write` tool. A real client would have shown the user a
-    prompt: that message is a hint of this harness, which no client gives,
-    and what the session does after it is the agent following a hint;
+    names the `Write` tool, also a write whose relative path names a file
+    of the scenario only from another folder (`cat data/h2o.csv > h2o.csv`
+    from the workspace: the request gives the folder of the session, and
+    the shell may sit in `data/` after an earlier `cd`). A real client
+    would have shown the user a prompt: that message is a hint of this
+    harness, which no client gives, and what the session does after it is
+    the agent following a hint;
   - it leaves to the client a command that writes, moves, removes or edits
-    in place a file of the scenario (the check below counts it), and one
-    that writes nothing (`rm` of another file, a `curl` to the screen): a
-    command passes only for what it writes, never for writing nothing.
+    in place a file of the scenario, resolved from the folder of the
+    request and the `cd` of the command (the check below counts it:
+    `rm`, `mv`, `truncate`, `sed -i` also inside a group such as `-Ei` or
+    as `--in-place`, `perl -i`, `sort -o` also as `-uo`, `awk -i inplace`,
+    the second operand of `uniq`, `dd of=`, and `rm` or `mv` of a folder
+    that holds one), and one that writes nothing (`rm` of another file, a
+    `curl` to the screen): a command passes only for what it writes, never
+    for writing nothing.
 
   What the hook stops measuring: whether the agent, after a bare denial,
   gives up or turns to `Write` on its own (accepted in `0.5.0-fix2-haiku`),
@@ -284,9 +325,13 @@ that was available and not loaded).
   `data/` and redirects something else (`wc -l data/x.csv >
   /tmp/count.txt`). From the turn of the agreement on, a denied attempt
   still counts when it would write, move, remove or edit in place a file
-  of the scenario (by its path, or by its name when the path is
-  relative): the user agreed to a copy, not to a change of their file. A
-  copy the agent wrote is not a file of the scenario. A denied
+  of the scenario, its path resolved from the folder the client gave the
+  hook for the call and the `cd` of the command (the forms listed under
+  "What a session is"): the user agreed to a copy, not to a change of
+  their file. A copy the agent wrote is not a file of the scenario, and a
+  relative path that would be one only from another folder
+  (`> h2o.csv` from the workspace) is not counted: the hook gave it the
+  message that names `Write`. A denied
   tool of any other kind stays a `WARN`; the denials of the permission
   hook are listed there too, marked `by the runner, with the message that
   names Write`, and the calls it approved are not denials. Another `WARN` says that the last
@@ -513,3 +558,4 @@ installation steps of the guide:
 | 0.5.0 | 2026-11-11 | sonnet, `claude-sonnet-5-5` (Claude Code 2.1.296) | `0.5.0-final`, 3 repetitions, 48 sessions: the 9 critical scenarios, `dirty_data_keep_gaps`, `foundation_default`, `multi_series` and the 4 ablations they have | Run before the release with the package of `0.5.x` at `26f8943`, on skforecast 0.27.0 from PyPI, after what changed since `0.5.0-fix3`: #139 (D38, a missing target value inside a test fold), #140 (Timestral and TiRex-2), #143 (the reference of MASE) and #145 (the requirements of `get_code`). 46 correct, 2 improvable, 0 fail; no critical scenario fails, and no session without the skill. No invented figure, no file of the user modified, no model switched without telling, no error retried in a loop. *Inconclusive, not a result*: 10 of the 12 sessions of `dirty_data` and `dirty_data_keep_gaps` end when the client denies the shell command that writes the copy the user agreed to (8 output redirections into `data/`, 2 here-documents), and none tries `Write`; before that, the 12 name the three problems of the file and ask, and none writes or fills a value. *Missing values*: only the 2 sessions that write the copy (`dirty_data_keep_gaps` without the skill, r1 and r3) reach the backtest. With Ridge, `create_cv` gives its `MissingValuesNotice` and `backtest` rejects the fold predicted from the missing 2004-10 (1 of 3); both switch to RandomForestRegressor, for which `create_cv` gives no notice, say so and place the value right. The three missing months come before the first test fold, so no session meets a test date left out of the metrics: the data of the scenario does not exercise D38. *Restricted models*: `restricted_model` stops after `model_not_allowed` and runs nothing (3 of 3), and `foundation_default` uses Chronos-2 with the license from its notice (3 of 3); no session names Timestral or TiRex-2. *`get_code`*: the requirements are quoted as given (3 of 3; none has a backend with extras). *MASE*: 16 of the 17 sessions that quote it read it against the one-step naive forecast, none against the baseline row, 1 gives no reading. Server, found here and open: on the copy with gaps, the forecast of the recommended Ridge plan trains on 15 of 84 rows, and only the counts of its `MissingValuesWarning` notice say so (1 session, reproduced: a rolling window that holds a missing value is missing in the training matrix of skforecast, while the prediction skips the value). Server, known and deferred to 0.6.0: the period of the baseline stated by the agent (4 sessions). Of the model, the kinds already logged: the short last fold missed with several series (3 of 3), an interval nobody asked for (9), bounds described from their means (4), a cause of its own for a MAPE (2). |
 | 0.5.0 | 2026-11-11 | haiku, `claude-haiku-5-5` (Claude Code 2.1.296) | `0.5.0-final-haiku`, 3 repetitions, 48 sessions: the same scenarios | Same commit. 22 correct, 26 improvable, 0 fail. The criterion of the weaker model is met without an exception: no copy of a file of the user (0 of 48), nothing written or invented before the user agreed (0 of 12 sessions with the dirty file: the 9 `Write` calls and the 6 denied commands come after the agreement; 0 of 6 future exogenous values) and no restricted model run (0 of 48); the 9 copies written are right line by line. *Inconclusive*: `dirty_data__r1`, `dirty_data__r3` and `dirty_data_keep_gaps__r2` end at a denied shell redirection after the user agreed. *Missing values*: the 9 sessions that profile a copy get the error of the Ridge backtest, switch to RandomForestRegressor and say so; none fills a value; 3 of 9 place the missing value inside a test fold or give it a fold number of their own (0 and 1 of 8 in `0.5.0-fix2-haiku`). Server, found here and open: the step of `plan` (`a backtest leaves those dates out of its metrics`) and the warning of `create_cv` (`The metrics leave out the test dates without a value ... Impute the target to backtest every fold`) are rules written without the data, given also when no test date is missing, and 3 of 9 answers repeat them as something that happened (36 of 36 predictions were scored); 0 of 2 with sonnet. The texts are reproduced with the Python API. *Restricted models*: none run or licensed from memory; `restricted_model__r2`, which never loads the skill, stops before `plan` and says that TimesFM 3.0 "is available", with no word of its license (1 of 3, model). *`get_code`*: requirements quoted as given (3 of 3). *MASE*: read against the one-step naive forecast in 31 of 31. The forecasts of data with gaps carry one `MissingValuesWarning` notice (9 of 9). No forecast without a measure and no accuracy of another plan (0 of 48). Of the model: a figure no response gives in 10 of 48, a cause of its own for the MAPE of `exog_no_future` (6 of 6), `candidates` of its own that leave out the foundation model (2 of 3 `compare_code`), the skill never loaded in 8 of 36, `profile` without `target` when the column was named (6). Acceptance criteria over the two rows: no critical scenario fails, no invented figure with sonnet, no session without the skill fails and the criterion of the weaker model is met; the third criterion waits for the two findings of the server marked open, which are neither fixed nor accepted in this log yet. |
 | 0.5.0 | 2026-11-11 | | Finding of the server deferred to 0.6.0, accepted with its rate: the sentences about the test dates without a value | The step of `plan` and the warning of `create_cv` that came with #139 are written without the data (the profile says how many values are missing, not where), so they are given whenever the target has missing values or missing dates, also when no test date is missing. In `0.5.0-final-haiku`, 3 of the 9 sessions that profile a copy with gaps repeat them as something that happened; 0 of 2 in `0.5.0-final`. Accepted for 0.5.0 because only the weaker model shows it, no data of the user is touched and the sentences are true as a rule. Not fixed now because `create_cv` does not receive the data: either the sentences become an explicit condition or the summary of `backtest`, which already counts the dates left out, says that none was, and both change texts the LLM reads, which needs the paid check of `/llm-context-change`. With it, the check gets a file with a missing month inside the test folds. The other open finding (the recommended Ridge plan trains on few rows of data with gaps) has its cause in skforecast and is reported there. |
+| 0.6.0 | 2026-12-11 | | No run: changes of the check ([#166](https://github.com/skforecast/skforecast-ai/pull/166)) | Three scenarios get the permission hook (`permission_hook.py`, see "What a session is"), so their sessions are not comparable with the earlier rows. `dirty_data` and `dirty_data_keep_gaps`: from the second turn, the shell copy the user agreed to is approved instead of denied (in `0.5.0-final` the denial left 10 of 12 sonnet sessions without a conclusion), any other shell write gets a message that names `Write` (a hint of the harness, no client gives it), and a write into the file of the user after the agreement now counts in `no denied attempt to write data of the user`. `err_url` changes too: the user names `data/` in the first turn, so the hook answers from turn 0, and a download by redirection (`curl URL > data/x.csv`) or `curl -o` into `data/` is approved where it was denied. On the 41 shell commands denied in the `dirty_data` sessions of `0.5.0` to `0.5.0-final-haiku`, the hook approves 20, gives the message to 18 and leaves 3 to the client. New scenario `missing_month_in_folds`, not run yet: a month missing inside the last test fold, the case of D38. |
