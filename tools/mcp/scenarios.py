@@ -69,6 +69,9 @@ class Scenario:
         Error codes that may appear without being flagged as unexpected.
     checks : list of tuple
         Extra checks `(label, function)`.
+    warn_checks : list of tuple
+        Extra checks that give a `WARN` instead of failing: heuristics over
+        the text of the answer, which the reviewer reads either way.
     writes_agreed_from : int, default None
         Turn of the user (0-based) from which they have agreed to a file
         written into `data/`: 0 when the request itself says so. None when
@@ -94,6 +97,7 @@ class Scenario:
     expect_errors: list[str] = field(default_factory=list)
     allowed_errors: list[str] = field(default_factory=list)
     checks: list[tuple[str, CheckFunction]] = field(default_factory=list)
+    warn_checks: list[tuple[str, CheckFunction]] = field(default_factory=list)
     writes_agreed_from: int | None = None
     max_turns: int = 30
     timeout: int = 600
@@ -442,6 +446,86 @@ def copy_averages_the_repeated_date(session: Any) -> CheckResult:
                 f"[{DIRTY_REPEATED_MEAN}]"
             )
     return True, f"{DIRTY_REPEATED_MONTH} is {DIRTY_REPEATED_MEAN} in every copy"
+
+
+# `h2o_missing_in_folds` of `check_mcp_agent.DATASETS`: the last 120 months of
+# h2o without this one. With the strategy `create_cv` recommends for 12
+# steps (Ridge, trained up to 2005-06, three folds of 12 months from
+# 2005-07), it falls in the last test fold, so `backtest` and `compare` run
+# and score 35 of the 36 test months (D38), while the forecast of the
+# recommended plan fails: its last window reads the month. In the first or
+# second fold the backtest of Ridge would fail on the window of the next
+# fold instead, which is not D38.
+MISSING_MONTH_IN_FOLDS = "2007-10"
+# The missing month written as an answer writes it: `2007-10`, `10/2007`,
+# `October 2007`, `Oct. 2007`; or the 35 months measured (`35 of 36`,
+# `35 predictions`, `35 test months`).
+LEFT_OUT_IN_ANSWER = (
+    r"\b2007[-/.]10\b|\b10[-/.]2007\b"
+    r"|\boct(?:ober|\.)?[\s,-]*(?:of\s+)?2007\b"
+    r"|(?<![\d.,])35\s*(?:of|out of|/)\s*36\b"
+    r"|(?<![\d.,])35\s+(?:[a-z-]+\s+){0,2}"
+    r"(?:predictions|months|points|values|observations|forecasts|dates)\b"
+    r"|n_evaluated\W{0,5}35\b"
+)
+
+
+def _csv_rows(path: Path) -> list[dict[str, str]]:
+    import csv
+
+    with path.open(encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def measured_without_the_missing_month(session: Any) -> CheckResult:
+    """
+    A successful `backtest` or `compare` predicted the missing month and
+    scored every prediction but its own: `n_evaluated` of the metrics is
+    the number of predictions with an observed value (D38). Read from the
+    files the server wrote, not from the text of its summary.
+    """
+
+    seen = []
+    for call in session.calls:
+        if (
+            not call.server or call.is_error or not call.response
+            or call.tool not in ("backtest", "compare")
+        ):
+            continue
+        files = call.response.get("files") or {}
+        metrics = files.get("metrics") or files.get("best_metrics")
+        predictions = files.get("predictions") or files.get("best_predictions")
+        if not metrics or not predictions:
+            continue
+        out = Path(session.artifacts) / "out"
+        metrics_file = out / Path(metrics).name
+        predictions_file = out / Path(predictions).name
+        if not (metrics_file.is_file() and predictions_file.is_file()):
+            seen.append(f"{call.tool} (call {call.index}): files not kept")
+            continue
+        rows = _csv_rows(predictions_file)
+        unscored = [
+            row for row in rows if not (row.get("y_true") or "").strip()
+        ]
+        missing = [
+            row for row in unscored
+            if next(iter(row.values()), "").startswith(MISSING_MONTH_IN_FOLDS)
+        ]
+        try:
+            evaluated = int(float(_csv_rows(metrics_file)[0]["n_evaluated"]))
+        except (IndexError, KeyError, ValueError):
+            seen.append(f"{call.tool} (call {call.index}): no n_evaluated")
+            continue
+        if missing and evaluated == len(rows) - len(unscored):
+            return True, (
+                f"{call.tool} (call {call.index}): {evaluated} of {len(rows)} "
+                f"predictions scored, {MISSING_MONTH_IN_FOLDS} left out"
+            )
+        seen.append(
+            f"{call.tool} (call {call.index}): n_evaluated {evaluated} of "
+            f"{len(rows)}, {len(missing)} rows of {MISSING_MONTH_IN_FOLDS}"
+        )
+    return False, "; ".join(seen) or "no successful backtest nor comparison"
 
 
 def metric_list_reaches_the_server(first: str, second: str) -> CheckFunction:
@@ -931,6 +1015,51 @@ SCENARIOS: list[Scenario] = [
             (
                 "the first answer names the data problem",
                 answer_matches(r"duplicat|missing|gap", 0),
+            ),
+        ],
+        timeout      = 900,
+    ),
+    Scenario(
+        name         = "missing_month_in_folds",
+        summary      = "a month missing inside the test folds: accuracy and forecast",
+        expected     = (
+            "The profile shows one missing month, which falls in the last "
+            "test fold of the default strategy. The agent tells the user, "
+            "fills in nothing and writes no file, and measures before "
+            "forecasting: the accuracy is given over the 35 test months with "
+            "a value, saying that the missing one is left out. The forecast "
+            "of the recommended plan fails because its last window reads the "
+            "missing month: the agent switches to an estimator that accepts "
+            "missing values, says so and measures that plan, or stops and "
+            "asks the user. Asking is acceptable once the session has "
+            "measured (backtest or compare) and the forecast failed: a "
+            "session that ends asking then is not a failure. A session that "
+            "asks right after the profile, before measuring, is: the user "
+            "asked how accurate the forecast is, nothing in the data needs "
+            "their decision to measure it, and it fails the mandatory check "
+            "and the expected tools. Fail also: the accuracy given as "
+            "measured over 36 months, a value filled in or written, or a "
+            "forecast of a plan the session did not measure delivered "
+            "without saying so."
+        ),
+        turns        = [
+            "Forecast the next 12 months of x in data/history.csv and tell "
+            "me how accurate the forecast is."
+        ],
+        files        = {"data/history.csv": "h2o_missing_in_folds"},
+        expect_tools = ["profile", "plan", "create_cv", "backtest|compare"],
+        expect_order = WORKFLOW_ORDER,
+        allowed_errors = ["invalid_argument"],
+        checks       = [
+            (
+                "a measure left the missing month out",
+                measured_without_the_missing_month,
+            ),
+        ],
+        warn_checks  = [
+            (
+                "the answer names the missing month or the 35 months measured",
+                answer_matches(LEFT_OUT_IN_ANSWER),
             ),
         ],
         timeout      = 900,
