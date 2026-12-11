@@ -312,9 +312,13 @@ def test_build_context_message_data_warning_of_exog_follows_the_plan():
             "- Missing values in a plan: if a plan of this profile keeps the "
             "recommended ForecasterRecursive with Ridge, its preprocessing step "
             "handle_missing_values says: The target has missing timestamps "
-            "(asfreq() restores them as missing values): ForecasterRecursive "
-            "with Ridge cannot predict from them, and `dropna_from_series` only "
-            "drops the training rows that read one. An estimator that accepts "
+            "(asfreq() restores them as missing values): `dropna_from_series` "
+            "drops the training rows that read one, but ForecasterRecursive "
+            "with Ridge cannot predict from one. `forecast()` and `backtest()` "
+            "raise, naming the dates, if one is among the last values before "
+            "the dates they predict, those that the lags read (at the end of "
+            "the data, of the training dates of `test_size` or before a test "
+            "fold). The plan does not know where they are. An estimator that accepts "
             "missing values (such as 'RandomForestRegressor') predicts from "
             "them. Imputing the target, after asking the user, avoids these "
             "errors. If a test date has no value, the metrics of a backtest or "
@@ -382,9 +386,9 @@ def test_build_context_message_missing_values_plan_only_without_plan():
     assert "Missing values in a plan" not in with_plan
     assert (
         "  - [informational] The target has missing timestamps (asfreq() "
-        "restores them as missing values): ForecasterRecursive with Ridge "
-        "cannot predict from them, and `dropna_from_series` only drops the "
-        "training rows that read one."
+        "restores them as missing values): `dropna_from_series` drops the "
+        "training rows that read one, but ForecasterRecursive with Ridge "
+        "cannot predict from one."
     ) in with_plan
 
 

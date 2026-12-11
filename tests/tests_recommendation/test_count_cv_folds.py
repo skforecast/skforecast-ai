@@ -105,6 +105,50 @@ def test_count_cv_folds_output_when_date_initial_train_size(initial_train_size):
 
 
 @pytest.mark.parametrize(
+    "initial_train_size, expected",
+    [
+        (72, 4),
+        ("2023-01-03 23:00:00", 4),
+        ("2023-01-03 23:59:00", 4),
+        (73, 3),
+        ("2023-01-04 00:00:00", 3),
+    ],
+    ids=[
+        "72 observations",
+        "last hour of the day",
+        "end of the day",
+        "73 observations",
+        "midnight of the next day",
+    ],
+)
+def test_count_cv_folds_output_when_date_is_the_last_training_date(
+    initial_train_size, expected
+):
+    """
+    Test that a date initial_train_size is the last date of the initial
+    training, included, as the prompt of `create_cv()` tells the LLM: in
+    100 hourly observations from 2023-01-01, training up to the end of
+    2023-01-03 ('23:00:00' or '23:59:00') is 72 observations and 4 complete
+    folds of 7 steps, and midnight of the next day trains on one more (73)
+    and leaves 3.
+    """
+    cv = TimeSeriesFold(
+             steps                 = 7,
+             initial_train_size    = initial_train_size,
+             allow_incomplete_fold = False,
+         )
+
+    n_folds = count_cv_folds(
+                  cv             = cv,
+                  n_observations = 100,
+                  start_date     = "2023-01-01",
+                  frequency      = "h",
+              )
+
+    assert n_folds == expected
+
+
+@pytest.mark.parametrize(
     "start_date, frequency, n_observations, initial_train_size, expected",
     [
         ("1991-07-01", "MS", 204, "2003-04-01", 6),

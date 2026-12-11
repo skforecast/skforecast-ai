@@ -55,7 +55,7 @@ The main changes in this release are:
 
 + The generated scripts convert dates written as whole numbers (`20200131`) to text before reading them with their format (`data['date'] = data['date'].astype(str)`), since pandas 3.1 deprecates reading whole numbers with a format. The predictions are the same ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
-+ The summaries that `ask()` and coding agents read are more precise: that of [<code>ForecastingAssistant.compare()</code>][assistant] says which period the baseline repeats, that of a backtest of one series with missing values says when no test date lacks one, the plan and `create_cv()` state what happens to a test date without a value as a condition, and a profile with missing values or missing timestamps says what a plan with its recommended estimator would do with them ([#157](https://github.com/skforecast/skforecast-ai/pull/157), [#163](https://github.com/skforecast/skforecast-ai/pull/163)).
++ The summaries that `ask()` and coding agents read are more precise: [<code>ForecastingAssistant.compare()</code>][assistant] says which period the baseline repeats, a backtest of one series with missing values says when no test date lacks one, the plan and `create_cv()` state as conditions what a missing value changes (a test date without a value, a prediction an estimator cannot make), and a profile with missing values says what a plan with its recommended estimator would do with them ([#157](https://github.com/skforecast/skforecast-ai/pull/157), [#163](https://github.com/skforecast/skforecast-ai/pull/163)).
 
 + MCP server: the description of `describe_object` says when to use it instead of `get_code` or `get_failure` and that an id the server no longer keeps is `unknown_id`, and that of `plan` says that each call creates a new plan ([#164](https://github.com/skforecast/skforecast-ai/pull/164)).
 
@@ -64,6 +64,8 @@ The main changes in this release are:
 + [<code>ForecastingAssistant.ask()</code>][assistant] can quote a fact about the library from its skills (a default, a limit), saying that it comes from the documentation, where it used to say the value was not available. The values of your data and results still come only from the context. ([#160](https://github.com/skforecast/skforecast-ai/pull/160))
 
 + With data finer than a day, the dates of a [<code>DataProfile</code>][profiles] (`start_date`, `series_lengths`) and the default `initial_train_size` of [<code>ForecastingAssistant.create_cv()</code>][assistant] carry the time also at midnight (`'2012-12-07 00:00:00'`), in `cv_config`, the script and what `ask()` reads, which took the date alone for a missing time. Daily data and the folds are unchanged; a date you pass is kept as written ([#163](https://github.com/skforecast/skforecast-ai/pull/163)).
+
++ [<code>ForecastingAssistant.create_cv()</code>][assistant] with a `prompt` that gives the end of the initial training as a date asks the LLM for that date, the last one of the training and included, instead of a number of observations it counts, which no check could tell from the one intended.
 
 + skforecast-ai now requires `skforecast>=0.28.0` and Python 3.11 or later: with Python 3.10, pip keeps installing 0.5.0. The minimum versions of numpy, pandas, scipy and statsmodels rise to those of skforecast 0.28 (2.0, 2.3, 1.13 and 0.14.6), and installing skforecast-ai 0.6.0 upgrades them if they are older ([#151](https://github.com/skforecast/skforecast-ai/pull/151)).
 
