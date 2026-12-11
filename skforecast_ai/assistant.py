@@ -466,7 +466,8 @@ def _check_backtest_run(
     )
     if plan.forecaster == "ForecasterStats":
         # The metrics leave out the test dates without a value, but
-        # ForecasterStats cannot train or update its model on them.
+        # ForecasterStats cannot train on one, and each fold trains on the
+        # dates before its gap and its test dates.
         _check_evaluated_target(
             data         = data,
             data_profile = data_profile,
@@ -4114,6 +4115,8 @@ class ForecastingAssistant:
         validate_interval(interval)
 
         # Checked once here: every candidate would fail on the same dates.
+        # The dates ForecasterStats trains on are checked per candidate
+        # (`_check_backtest_run`).
         _check_evaluated_target(
             data         = data_df,
             data_profile = profile.data_profile,

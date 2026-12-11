@@ -76,9 +76,9 @@ def validate_last_window(
       them and the forecast runs as before. For
       ForecasterRecursiveMultiSeries, only the series it predicts.
 
-    ForecasterStats fails on any missing value of the target and a
-    ForecasterFoundation model takes them as they are, so only the final
-    rows are checked for them. Data the generated code cannot read (an
+    ForecasterStats fails on any missing value of the target it trains on
+    and a ForecasterFoundation model takes them as they are, so only the
+    final rows are checked for them. Data the generated code cannot read (an
     index that is neither dates nor a RangeIndex, long-format data without
     its date and series id columns, ForecasterDirectMultiVariate on several
     series in long format) is left to the error of the generated code.
@@ -2744,7 +2744,8 @@ def warn_backtest_missing_values(plan: ForecastPlan, profile: DataProfile) -> No
     backtest fails and what avoids it, each case a condition: `backtest()`
     checks every fold of the target and of the exogenous columns before
     running (see `validate_backtest_windows` and `validate_backtest_exog`;
-    `_check_evaluated_target` only rejects test folds without any value).
+    for the forecasters warned here, `_check_evaluated_target` only rejects
+    test folds without any value).
 
     Parameters
     ----------

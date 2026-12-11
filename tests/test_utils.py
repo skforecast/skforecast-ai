@@ -1011,49 +1011,174 @@ def _gapped_single_series(drop: list[int]) -> tuple[pd.DataFrame, DataProfile]:
     return data, create_data_profile(data, target="y", date_column="date")
 
 
+# The message of a ForecasterStats backtest with a missing value on a date
+# that a fold trains on: the dates, then the last training date.
+_STATS_TRAINED = (
+    "The target has {n} missing value(s) on dates that ForecasterStats trains "
+    "on in this backtest ({dates}), counting the missing timestamps that "
+    "asfreq() restores. skforecast refits it in every fold, each fold on the "
+    "dates before its gap and its test dates, the last one up to {last}, and "
+    "it cannot train on a missing value"
+)
+
+
 @pytest.mark.parametrize(
-    "drop, initial_train_size, expected",
+    "drop, cv_kwargs, n, dates, last, rest",
     [
-        ([85], 70, "in test fold 4 of 6 (2023-03-27 00:00:00)"),
         (
-            [72, 77, 82, 87, 92, 97], 70,
-            "in all 6 test folds (2023-03-14 00:00:00, 2023-03-19 00:00:00, "
-            "2023-03-24 00:00:00, 2023-03-29 00:00:00, 2023-04-03 00:00:00 and "
-            "1 more)",
+            [20], {"steps": 5, "initial_train_size": 70},
+            1, "2023-01-21 00:00:00", "2023-04-05 00:00:00",
+            ". Impute the target.",
         ),
         (
-            [52, 57, 62, 67, 72, 77, 97], 50,
-            "in test folds 1, 2, 3, 4, 5 and 2 more of 10 (2023-02-22 00:00:00, "
-            "2023-02-27 00:00:00, 2023-03-04 00:00:00, 2023-03-09 00:00:00, "
-            "2023-03-14 00:00:00 and 2 more)",
+            [92], {"steps": 5, "initial_train_size": 70},
+            1, "2023-04-03 00:00:00", "2023-04-05 00:00:00",
+            ". Impute the target, or use a strategy whose last fold trains only "
+            "on dates before 2023-04-03 00:00:00.",
+        ),
+        (
+            [70], {"steps": 5, "initial_train_size": 70, "gap": 2},
+            1, "2023-03-12 00:00:00", "2023-04-05 00:00:00",
+            ". Impute the target, or use a strategy whose last fold trains only "
+            "on dates before 2023-03-12 00:00:00.",
+        ),
+        (
+            [94], {"steps": 5, "initial_train_size": 70, "gap": 2},
+            1, "2023-04-05 00:00:00", "2023-04-05 00:00:00",
+            ". Impute the target, or use a strategy whose last fold trains only "
+            "on dates before 2023-04-05 00:00:00.",
+        ),
+        (
+            [75], {"steps": 5, "initial_train_size": 70, "fold_stride": 7},
+            1, "2023-03-17 00:00:00", "2023-04-08 00:00:00",
+            ". Impute the target, or use a strategy whose last fold trains only "
+            "on dates before 2023-03-17 00:00:00.",
+        ),
+        (
+            [96], {"steps": 5, "initial_train_size": 70, "fold_stride": 3},
+            1, "2023-04-07 00:00:00", "2023-04-07 00:00:00",
+            ". Impute the target, or use a strategy whose last fold trains only "
+            "on dates before 2023-04-07 00:00:00.",
+        ),
+        (
+            [52, 57, 62, 67, 72, 77, 97], {"steps": 5, "initial_train_size": 50},
+            6,
+            "2023-02-22 00:00:00, 2023-02-27 00:00:00, 2023-03-04 00:00:00, "
+            "2023-03-09 00:00:00, 2023-03-14 00:00:00 and 1 more",
+            "2023-04-05 00:00:00",
+            "; the metrics leave out the 1 later test date without a value. "
+            "Impute the target, or use a strategy whose last fold trains only "
+            "on dates before 2023-02-22 00:00:00.",
         ),
     ],
-    ids=["one fold", "every fold", "more than five folds"],
+    ids=[
+        "initial training", "penultimate fold", "gap of the first fold",
+        "last date before the gap of the last fold", "between folds",
+        "overlapping folds", "more than five dates and one left out",
+    ],
 )
-def test_check_evaluated_target_ValueError_names_the_folds_with_forecaster_stats(
-    drop, initial_train_size, expected
+def test_check_evaluated_target_ValueError_when_forecaster_stats_trains_on_a_missing_value(
+    drop, cv_kwargs, n, dates, last, rest
 ):
     """
-    Test that with ForecasterStats, which cannot train on a missing value nor
-    update its model with one, every missing value of the test folds is
-    rejected, naming the folds that hold one, numbered from 1 in the order
-    the backtest runs them: up to 5 numbers and then how many more, or every
-    fold when all of them hold one.
+    Test that with ForecasterStats, which skforecast refits in every fold on
+    the dates before the gap and the test dates of the fold and which cannot
+    train on a missing value, a missing value on a date that a fold trains
+    on is rejected, whether it is in the initial training window, in a test
+    fold before the last, in the gap of a fold before the last or between
+    test folds. The message names the dates and the last training date,
+    says that the metrics leave out the later test dates without a value
+    only when there is one, and offers a strategy whose last fold trains
+    before the first of them only when it is not in the initial training.
     """
     data, data_profile = _gapped_single_series(drop=drop)
-    cv = TimeSeriesFold(
-        steps=5, initial_train_size=initial_train_size, verbose=False
-    )
+    cv = TimeSeriesFold(**cv_kwargs, verbose=False)
 
     err_msg = re.escape(
-        f"The target has {len(drop)} missing value(s) {expected}, counting the "
-        f"missing timestamps that asfreq() restores. ForecasterStats cannot "
-        f"train on them nor update its model with them. Impute the target, or "
-        f"evaluate on dates without missing values."
+        _STATS_TRAINED.format(n=n, dates=dates, last=last) + rest
+    )
+    with pytest.raises(DataContentError, match=f"^{err_msg}$") as exc_info:
+        _check_evaluated_target(
+            data         = data,
+            data_profile = data_profile,
+            cv           = cv,
+            forecaster   = "ForecasterStats",
+        )
+    assert exc_info.value.field == "data"
+
+
+@pytest.mark.parametrize(
+    "drop, cv_kwargs",
+    [
+        ([97], {"steps": 5, "initial_train_size": 70}),
+        ([96, 99], {"steps": 5, "initial_train_size": 70}),
+        ([97], {"steps": 5, "initial_train_size": 70, "refit": False}),
+        ([97], {"steps": 5, "initial_train_size": 70, "refit": True}),
+        ([97], {"steps": 5, "initial_train_size": 70, "refit": 2}),
+        ([95, 96], {"steps": 5, "initial_train_size": 70, "gap": 2}),
+        ([97], {"steps": 5, "initial_train_size": 70, "fold_stride": 3}),
+        ([96], {"steps": 6, "initial_train_size": 71}),
+        (
+            [97],
+            {"steps": 6, "initial_train_size": 71, "allow_incomplete_fold": False},
+        ),
+    ],
+    ids=[
+        "last fold", "last fold and last date", "refit False", "refit True",
+        "refit 2", "gap of the last fold", "overlapping folds",
+        "incomplete last fold", "dates after the last fold",
+    ],
+)
+def test_check_evaluated_target_output_when_forecaster_stats_and_missing_values_after_its_training(
+    drop, cv_kwargs
+):
+    """
+    Test that with ForecasterStats a missing value that no fold trains on
+    is accepted: in the test dates of the last fold or its gap (which may
+    also be test dates of earlier folds when they overlap), or after the
+    last fold, whatever `refit` (skforecast refits it in every fold).
+    skforecast leaves those dates out of the metrics.
+    """
+    data, data_profile = _gapped_single_series(drop=drop)
+    cv = TimeSeriesFold(**cv_kwargs, verbose=False)
+
+    assert _check_evaluated_target(
+        data         = data,
+        data_profile = data_profile,
+        cv           = cv,
+        forecaster   = "ForecasterStats",
+    ) is None
+
+
+def test_check_evaluated_target_ValueError_names_closed_days_with_forecaster_stats():
+    """
+    Test that with ForecasterStats the missing dates that a fold trains on
+    and that all fall on days of the week without any value (a shop closed
+    on Sundays) are reported with those days and the advice of filling them
+    with 0 if the business is closed, after asking the user. The first is
+    in the initial training window, so no strategy avoids them.
+    """
+    data_profile = create_data_profile(
+        df_no_sundays, target="sales", date_column="date"
+    )
+    cv = TimeSeriesFold(steps=14, initial_train_size=320, verbose=False)
+
+    err_msg = re.escape(
+        _STATS_TRAINED.format(
+            n     = 51,
+            dates = (
+                "2023-01-08 00:00:00, 2023-01-15 00:00:00, 2023-01-22 00:00:00, "
+                "2023-01-29 00:00:00, 2023-02-05 00:00:00 and 46 more"
+            ),
+            last  = "2023-12-29 00:00:00",
+        )
+        + ". All of them fall on Sundays, when the target never has a value. If "
+        "the business is closed on Sundays, fill them with 0 in the data, after "
+        "asking the user; otherwise, impute the target."
     )
     with pytest.raises(DataContentError, match=f"^{err_msg}$"):
         _check_evaluated_target(
-            data         = data,
+            data         = df_no_sundays,
             data_profile = data_profile,
             cv           = cv,
             forecaster   = "ForecasterStats",
@@ -1222,14 +1347,23 @@ def test_check_evaluated_target_output_when_test_folds_have_missing_values(
     assert _check_evaluated_target(data=data, data_profile=data_profile, cv=cv) is None
 
 
-def test_check_evaluated_target_ValueError_when_test_folds_have_no_value():
+@pytest.mark.parametrize(
+    "forecaster, steps",
+    [(None, 5), ("ForecasterStats", 5), ("ForecasterStats", 30)],
+    ids=["shared check", "ForecasterStats", "ForecasterStats, one fold"],
+)
+def test_check_evaluated_target_ValueError_when_test_folds_have_no_value(
+    forecaster, steps
+):
     """
     Test that test folds without any value of the target are reported with
     their dates before running, as a DataContentError on `data`: no metric
-    can be computed on them.
+    can be computed on them. With ForecasterStats too, also when no fold
+    trains on them (a single fold): its check of the training dates does
+    not let them pass.
     """
     data, data_profile = _single_series_without_values(start=70)
-    cv = TimeSeriesFold(steps=5, initial_train_size=70, verbose=False)
+    cv = TimeSeriesFold(steps=steps, initial_train_size=70, verbose=False)
 
     err_msg = re.escape(
         "The target has no value on the 30 dates of the test folds "
@@ -1240,7 +1374,12 @@ def test_check_evaluated_target_ValueError_when_test_folds_have_no_value():
         "with values, or impute the target."
     )
     with pytest.raises(ValueError, match=f"^{err_msg}$") as exc_info:
-        _check_evaluated_target(data=data, data_profile=data_profile, cv=cv)
+        _check_evaluated_target(
+            data         = data,
+            data_profile = data_profile,
+            cv           = cv,
+            forecaster   = forecaster,
+        )
 
     # The class that tells a problem of the content of the data from an
     # argument to correct.

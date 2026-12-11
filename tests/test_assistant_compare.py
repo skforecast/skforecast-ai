@@ -2753,6 +2753,74 @@ def test_compare_output_when_target_missing_in_test_folds():
     )
 
 
+_STATS_AND_RIDGE = [
+    ("stats", {"forecaster": "ForecasterStats"}),
+    _LIGHT_CANDIDATES[1],
+]
+
+
+def test_compare_CandidateFailedWarning_when_forecaster_stats_trains_on_a_missing_value():
+    """
+    Test that a ForecasterStats candidate with a missing timestamp in the
+    initial training window fails before running with the DataContentError
+    of the dates it trains on, ranked last, and the other candidate runs.
+    Its check raised IndexError when no test fold held a missing value.
+    """
+    dates = pd.date_range("2023-01-01", periods=100, freq="D")
+    data = pd.DataFrame(
+        {"date": dates, "sales": np.arange(100, dtype=float)}
+    ).drop(index=[20]).reset_index(drop=True)
+
+    with pytest.warns(CandidateFailedWarning, match="Candidate 'stats' failed"):
+        result = assistant.compare(
+            data          = data,
+            cv            = _single_cv(),
+            target        = "sales",
+            date_column   = "date",
+            candidates    = _STATS_AND_RIDGE,
+            show_progress = False,
+        )
+
+    assert list(result.results["name"]) == ["direct_ridge", "stats"]
+    assert list(result.failures) == ["stats"]
+    failure = result.failures["stats"]
+    assert failure.error_type == "DataContentError"
+    assert failure.message == (
+        "The target has 1 missing value(s) on dates that ForecasterStats trains "
+        "on in this backtest (2023-01-21 00:00:00), counting the missing "
+        "timestamps that asfreq() restores. skforecast refits it in every fold, "
+        "each fold on the dates before its gap and its test dates, the last one "
+        "up to 2023-04-05 00:00:00, and it cannot train on a missing value. "
+        "Impute the target."
+    )
+
+
+def test_compare_output_when_forecaster_stats_and_target_missing_in_the_last_fold():
+    """
+    Test that a ForecasterStats candidate runs when the only missing
+    timestamp is in the test dates of the last fold, which no fold trains
+    on: skforecast leaves it out of the metrics of every candidate, measured
+    on 29 of the 30 test dates.
+    """
+    dates = pd.date_range("2023-01-01", periods=100, freq="D")
+    data = pd.DataFrame(
+        {"date": dates, "sales": np.arange(100, dtype=float)}
+    ).drop(index=[97]).reset_index(drop=True)
+
+    result = assistant.compare(
+        data          = data,
+        cv            = _single_cv(),
+        target        = "sales",
+        date_column   = "date",
+        candidates    = _STATS_AND_RIDGE,
+        show_progress = False,
+    )
+
+    assert sorted(result.results["name"]) == ["direct_ridge", "stats"]
+    assert list(result.results["n_evaluated"]) == [29, 29]
+    assert not result.failures
+
+
 @pytest.mark.parametrize(
     "kwargs, match",
     [
