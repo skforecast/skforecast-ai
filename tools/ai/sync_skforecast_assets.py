@@ -227,7 +227,7 @@ def _dir_hash(directory: Path) -> str:
         return h.hexdigest()
     for file_path in sorted(directory.rglob("*")):
         if file_path.is_file():
-            h.update(str(file_path.relative_to(directory)).encode())
+            h.update(file_path.relative_to(directory).as_posix().encode())
             h.update(file_path.read_bytes())
     return h.hexdigest()
 
