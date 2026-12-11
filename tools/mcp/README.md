@@ -57,6 +57,21 @@ appeared in.
   `apiKeySource: none`.
 - The project environment, with the `mcp` extra. `foundation_default` also
   needs `chronos-forecasting` and is skipped without it.
+- skforecast importable by the server of every session. The runner writes
+  the server into `mcp.json` with the interpreter that runs the runner and
+  a `PYTHONPATH` of this checkout first, then the entries of the
+  `PYTHONPATH` the runner is launched with (made absolute, without
+  repeating the checkout). An environment that reads skforecast from a
+  checkout instead of an installed copy launches the runner with it on
+  that path, for example
+  `PYTHONPATH=$PWD:/path/to/skforecast python tools/mcp/check_mcp_agent.py ...`.
+  The server loads skforecast only at its first tool call, so a server
+  that starts and lists its tools may still fail every session: before
+  any session, and in `--dry-run`, `check_server_environment()` runs the
+  command of `mcp.json` with the module of the server replaced by an
+  import of skforecast and of the server, with the environment of a
+  session, and stops with the error if it fails or if `skforecast_ai`
+  does not come from this checkout.
 - Network access: the datasets come from `fetch_dataset`, `err_url`
   downloads a file and the foundation model checks its weights.
 
@@ -96,9 +111,12 @@ skipped, so a run can be spread over several days. To repeat a session,
 delete its `traces/<session>.jsonl` and `traces/<session>.meta.json`. One
 folder holds one model.
 
-`--dry-run` prepares one workspace per scenario, runs the permission hook
+`--dry-run` prepares one workspace per scenario, checks in the first one
+that the server of its `mcp.json` imports skforecast (see "Requirements";
+the dry run stops there otherwise), runs the permission hook
 of the scenarios that have one on a few requests whose answer is known
-(`check_permission_hook()`; see "What a session is"), starts the server,
+(`check_permission_hook()`; see "What a session is"), starts the server
+from the command and environment of `mcp.json`,
 lists its tools and measures what a client loads in every session
 (instructions, descriptions and schemas, skill). That size is in the header
 of every report: it is context each user pays for.

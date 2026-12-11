@@ -431,10 +431,96 @@ def server_config(root: Path) -> dict[str, Any]:
             SERVER_NAME: {
                 "command": "/bin/sh",
                 "args": ["-c", command],
-                "env": {"PYTHONPATH": str(REPO_ROOT)},
+                "env": {"PYTHONPATH": server_pythonpath()},
             }
         }
     }
+
+
+def server_pythonpath() -> str:
+    """
+    `PYTHONPATH` of the server of a session: this checkout first, so the
+    server tested is the code of the repository and not an installed copy,
+    then the entries of the `PYTHONPATH` the runner was launched with (an
+    environment that reads skforecast from a checkout has it only there),
+    made absolute, since the server runs in the workspace, and without
+    repeating the checkout.
+    """
+
+    entries = [str(REPO_ROOT)]
+    seen = {os.path.realpath(REPO_ROOT)}
+    for entry in os.environ.get("PYTHONPATH", "").split(os.pathsep):
+        if not entry:
+            continue
+        absolute = os.path.abspath(entry)
+        if os.path.realpath(absolute) not in seen:
+            seen.add(os.path.realpath(absolute))
+            entries.append(absolute)
+    return os.pathsep.join(entries)
+
+
+def server_environment(config: dict[str, Any]) -> dict[str, str]:
+    """
+    Environment the server of a session runs with: the one of the client
+    (`clean_environment`), which Claude Code passes to the server, with the
+    `env` of `mcp.json` over it.
+    """
+
+    return {**clean_environment(), **config["mcpServers"][SERVER_NAME]["env"]}
+
+
+def check_server_environment(root: Path) -> str:
+    """
+    Run, through the shell of `mcp.json` of a prepared workspace and with
+    the environment and folder its server gets, the interpreter of the
+    server on a few imports: skforecast and the server module of this
+    checkout. The server loads skforecast only at its first tool call, so a
+    server that starts and lists its tools may still fail every session.
+
+    Returns
+    -------
+    found : str
+        The version of skforecast and where `skforecast_ai` was imported
+        from.
+
+    Raises
+    ------
+    SystemExit
+        When an import fails or `skforecast_ai` does not come from this
+        checkout.
+    """
+
+    config = json.loads((root / "mcp.json").read_text(encoding="utf-8"))
+    server = config["mcpServers"][SERVER_NAME]
+    probe = (
+        "import skforecast, skforecast_ai, skforecast_ai.mcp.server; "
+        "print(skforecast.__version__); print(skforecast_ai.__file__)"
+    )
+    # The command of `mcp.json` with the module of the server replaced by
+    # the probe: the same shell, interpreter, environment and folder.
+    command = server["args"][-1].split(" -m skforecast_ai mcp ")[0]
+    if not command.startswith("exec ") or command == server["args"][-1]:
+        sys.exit(f"Unexpected command of the server in mcp.json: {server['args'][-1]!r}")
+    done = subprocess.run(
+        [server["command"], *server["args"][:-1], f"{command} -c {shlex.quote(probe)}"],
+        env=server_environment(config), cwd=root, capture_output=True, text=True,
+        timeout=300,
+    )
+    if done.returncode != 0:
+        tail = "\n".join(done.stderr.strip().splitlines()[-3:])
+        sys.exit(
+            "The server of a session would not run: its interpreter, with the "
+            f"environment of mcp.json (PYTHONPATH={server['env']['PYTHONPATH']}), "
+            f"fails to import skforecast or skforecast_ai:\n{tail}\nLaunch the "
+            "runner with a PYTHONPATH that reaches skforecast, or install it."
+        )
+    version, module = done.stdout.strip().splitlines()[-2:]
+    if not Path(module).resolve().is_relative_to(REPO_ROOT):
+        sys.exit(
+            f"The server of a session would import skforecast_ai from {module}, "
+            f"not from this checkout ({REPO_ROOT})."
+        )
+    return f"skforecast {version}, skforecast_ai from {Path(module).parent}"
 
 
 def _session_tools(scenario: Scenario) -> list[str]:
@@ -1883,13 +1969,14 @@ def measure_context() -> dict[str, Any]:
     root = Path(os.path.realpath(tempfile.mkdtemp(prefix="skfai_mcp_dry_")))
     (root / "data").mkdir()
     (root / "out").mkdir()
+    # The server as a session starts it: the command and environment that
+    # `prepare_workspace` writes into `mcp.json`.
+    config = server_config(root)
+    server = config["mcpServers"][SERVER_NAME]
     parameters = StdioServerParameters(
-        command = sys.executable,
-        args    = [
-            "-m", "skforecast_ai", "mcp",
-            "--allow-dir", str(root / "data"), "--output-dir", str(root / "out"),
-        ],
-        env     = {**clean_environment(), "PYTHONPATH": str(REPO_ROOT)},
+        command = server["command"],
+        args    = server["args"],
+        env     = server_environment(config),
         cwd     = str(root),
     )
 
@@ -2560,6 +2647,16 @@ def run(arguments: argparse.Namespace) -> None:
         f"[auth] {status.get('authMethod')}, plan {status.get('subscriptionType')}: "
         "sessions use the subscription; API keys are removed from their environment"
     )
+    # Before any session: a server that cannot import skforecast would fail
+    # every one of them at its first tool call.
+    probe_root = Path(os.path.realpath(tempfile.mkdtemp(prefix="skfai_mcp_probe_")))
+    try:
+        (probe_root / "mcp.json").write_text(
+            json.dumps(server_config(probe_root), indent=2), encoding="utf-8"
+        )
+        print(f"[server] {check_server_environment(probe_root)}")
+    finally:
+        shutil.rmtree(probe_root, ignore_errors=True)
     for folder in ("traces", "server_logs", "artifacts"):
         (run_dir / folder).mkdir(parents=True, exist_ok=True)
 
@@ -2859,13 +2956,21 @@ def permission_hook_cases(
 
 def dry_run() -> None:
     """
-    Prepare one workspace per scenario, try the permission hook where the
+    Prepare one workspace per scenario, check in the first one that the
+    server of its `mcp.json` imports skforecast (`check_server_environment`,
+    which stops the dry run otherwise), try the permission hook where the
     scenario has one, start the server, list its tools and measure the
     fixed context. No agent runs.
     """
 
-    for scenario in SCENARIOS:
+    for position, scenario in enumerate(SCENARIOS):
         root = prepare_workspace(scenario, with_skill=True)
+        if position == 0:
+            try:
+                print(f"[server] {check_server_environment(root)}")
+            except SystemExit:
+                shutil.rmtree(root, ignore_errors=True)
+                raise
         files = sorted(_hashes(root))
         hook = ""
         if scenario.writes_agreed_from is not None:
