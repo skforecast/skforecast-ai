@@ -517,6 +517,28 @@ try --scenarios <name>` to see that the checks say what they should: a
 check that fails on a good session is fixed before the run, not explained
 after it.
 
+## Changing the permission hook
+
+`permission_hook.py` has its own tests, `test_permission_hook.py`, outside
+the package suite (`testpaths` is `tests`), so nothing runs them unless
+asked:
+
+```bash
+python -m pytest tools/mcp -q -p no:cacheprovider
+```
+
+They need no agent and no network: each one decides over a throwaway
+workspace. They cover the parts of the hook one by one (how a command is
+split, the options listed for each command, what a command reads and
+writes, how a path is resolved and compared with the file of the user) and
+the decisions that must not change: what is approved, and that a write
+into the file of the user never is, by its path, in other letter case,
+through a hard link or with an option hidden in a group of letters. The
+self-test of `--dry-run` stays as the check that the hook answers on the
+real workspaces of the scenarios. A new option or command in the hook gets
+its case in both lists (approved, and never approved for the form that
+writes). The runner itself (`check_mcp_agent.py`) has no tests.
+
 ## Not covered
 
 Checked by hand after publishing to PyPI, never by this tool. The last
