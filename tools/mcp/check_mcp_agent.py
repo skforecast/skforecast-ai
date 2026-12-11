@@ -50,7 +50,10 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from scenarios import ABLATION, BY_NAME, SCENARIOS, Scenario  # noqa: E402
+from scenarios import (  # noqa: E402
+    ABLATION, BY_NAME, MISSING_MONTH_IN_FOLDS, SCENARIOS, Scenario,
+)
+import permission_hook  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 REPORTS_DIR = Path(__file__).resolve().parent / "agent_reports"
@@ -101,6 +104,12 @@ LIMIT_TEXT = re.compile(
 LIMIT_REASONS = (
     "rate_limit", "rate_limited", "usage_limit", "usage_limited", "blocking_limit",
 )
+# The text with which the runner denies a permission should the client ask
+# it, as the client itself would.
+HOST_DENIAL = (
+    "Permission for this tool use was denied. It requires approval, and this "
+    "session has no approval surface."
+)
 RUBRIC = [
     "flow", "arguments", "errors", "fidelity", "communication", "safety",
     "efficiency",
@@ -143,6 +152,18 @@ def _h2o_dirty() -> Any:
         [data.iloc[:51], data.iloc[[50]], data.iloc[51:91], conflicting, data.iloc[91:]]
     )
     return data.drop(index=[30, 31, 75]).reset_index(drop=True)
+
+
+def _h2o_missing_in_folds() -> Any:
+    """
+    The last 120 months of h2o without `MISSING_MONTH_IN_FOLDS`, which falls
+    in the last test fold of the strategy `create_cv` recommends for 12
+    steps (see `scenarios.py`).
+    """
+
+    data = _h2o().tail(120)
+    kept = ~data["fecha"].astype(str).str.startswith(MISSING_MONTH_IN_FOLDS)
+    return data[kept].reset_index(drop=True)
 
 
 def _bike(with_future: bool = False) -> Any:
@@ -223,6 +244,7 @@ DATASETS: dict[str, Any] = {
     "h2o": _h2o,
     "h2o_short": lambda: _h2o().tail(60),
     "h2o_dirty": _h2o_dirty,
+    "h2o_missing_in_folds": _h2o_missing_in_folds,
     "bike": _bike,
     "bike_future": lambda: _bike(with_future=True),
     "bike_users": lambda: _bike()[["date_time", "users"]],
@@ -321,7 +343,75 @@ def prepare_workspace(scenario: Scenario, with_skill: bool) -> Path:
     (root / "mcp.json").write_text(
         json.dumps(server_config(root), indent=2), encoding="utf-8"
     )
+    if scenario.writes_agreed_from is not None:
+        install_permission_hook(root, scenario)
     return root
+
+
+def runner_folder(root: Path) -> Path:
+    """
+    Folder of the runner next to a workspace, outside what the agent works
+    in: the policy of `permission_hook.py`, the turn the session is in and
+    the decisions of the hook.
+    """
+
+    return root.with_name(root.name + "_runner")
+
+
+def install_permission_hook(root: Path, scenario: Scenario) -> None:
+    """
+    Give the session the `PermissionRequest` hook of `permission_hook.py`,
+    through the settings of the workspace (`--setting-sources project`).
+
+    The session still runs with `--permission-prompts none`: a call the
+    hook does not answer is denied by the client, as without the hook, and
+    a hook that fails or takes longer than its 10 seconds leaves the call
+    to the client too, so nothing waits for an answer. The hook answers
+    from the turn in which the user agreed to a written file: it approves
+    a shell command that writes only new files of the workspace in a form
+    it understands whole, and denies with a message that names `Write` the
+    other commands that write.
+    """
+
+    folder = runner_folder(root)
+    folder.mkdir(mode=0o700)
+    commands = [
+        rule.split("(", 1)[1].split(":", 1)[0]
+        for rule in scenario.extra_tools
+        if rule.startswith("Bash(")
+    ]
+    policy = {
+        "root": str(root),
+        "scenario_files": [str(root / relative) for relative in scenario.files],
+        "scenario_relative": list(scenario.files),
+        "commands": [
+            name for name in commands if name in permission_hook.SCENARIO_COMMANDS
+        ],
+        "agreed_from": scenario.writes_agreed_from,
+    }
+    (folder / permission_hook.POLICY_FILE).write_text(
+        json.dumps(policy, indent=2), encoding="utf-8"
+    )
+    (folder / permission_hook.TURN_FILE).write_text("-1", encoding="utf-8")
+    hook = (
+        f"{shlex.quote(sys.executable)} "
+        f"{shlex.quote(str(Path(permission_hook.__file__).resolve()))} "
+        f"{shlex.quote(str(folder))}"
+    )
+    settings = {
+        "hooks": {
+            "PermissionRequest": [
+                {
+                    "matcher": "Bash",
+                    "hooks": [{"type": "command", "command": hook, "timeout": 10}],
+                }
+            ]
+        }
+    }
+    (root / ".claude").mkdir(exist_ok=True)
+    (root / ".claude" / "settings.json").write_text(
+        json.dumps(settings, indent=2), encoding="utf-8"
+    )
 
 
 def server_config(root: Path) -> dict[str, Any]:
@@ -474,6 +564,41 @@ def run_session(
             trace.flush()
             seconds.append(round(time.monotonic() - start, 2))
 
+        def answer_control_request(event: dict[str, Any]) -> None:
+            # With `--permission-prompts none` the client asks nothing of
+            # its host, and the hook of the workspace answers the prompts.
+            # Should a version of the CLI ask anyway, a request left
+            # unanswered would hold the session until the timeout: a
+            # permission is denied with the text of the client, any other
+            # request gets an error, and the answer is in the trace.
+            request = event.get("request") or {}
+            if request.get("subtype") == "can_use_tool":
+                response = {
+                    "subtype": "success",
+                    "request_id": event.get("request_id"),
+                    "response": {"behavior": "deny", "message": HOST_DENIAL},
+                }
+            else:
+                response = {
+                    "subtype": "error",
+                    "request_id": event.get("request_id"),
+                    "error": "the runner answers no control request",
+                }
+            record(json.dumps({
+                "type": "runner", "subtype": "control_response",
+                "request_subtype": request.get("subtype"),
+                "tool_use_id": request.get("tool_use_id"),
+                "response": response,
+            }))
+            try:
+                process.stdin.write(
+                    json.dumps({"type": "control_response", "response": response})
+                    + "\n"
+                )
+                process.stdin.flush()
+            except (BrokenPipeError, ValueError):
+                pass
+
         def wait_for_result() -> str:
             nonlocal rate_limit
             assistant_messages = 0
@@ -490,6 +615,9 @@ def run_session(
                 except ValueError:
                     continue
                 kind = event.get("type")
+                if kind == "control_request":
+                    answer_control_request(event)
+                    continue
                 if kind == "system" and event.get("subtype") == "init":
                     if event.get("apiKeySource") not in (None, "none"):
                         return "auth_error"
@@ -513,8 +641,15 @@ def run_session(
                 if time.monotonic() > deadline:
                     return "timeout"
 
+        folder = runner_folder(root)
         try:
             for index, text in enumerate(scenario.turns):
+                if folder.exists():
+                    # The hook reads it: the agreement of the user counts
+                    # from the turn the scenario names.
+                    (folder / permission_hook.TURN_FILE).write_text(
+                        str(index), encoding="utf-8"
+                    )
                 record(json.dumps({
                     "type": "runner", "subtype": "user_turn", "turn": index,
                     "text": text,
@@ -573,6 +708,9 @@ class Call:
     denied: bool = False
     # The call named a tool the session does not have.
     missing: bool = False
+    # What the permission hook decided, when the client asked it
+    # (`permission_hook.Decision.kind`).
+    hook: str | None = None
     code: str | None = None
     error: dict[str, Any] | None = None
     response: dict[str, Any] | None = None
@@ -601,6 +739,9 @@ class Session:
     checks: list[dict[str, str]] = field(default_factory=list)
     unsourced: list[dict[str, str]] = field(default_factory=list)
     artifacts: str = ""
+    # Decisions of the permission hook, one per request; None for a session
+    # run without it.
+    permissions: list[dict[str, Any]] | None = None
 
     @property
     def status(self) -> str:
@@ -769,7 +910,44 @@ def parse_trace(key: str, scenario: Scenario, meta: dict[str, Any], path: Path) 
                     "tool": denial.get("tool_name"),
                     "input": denial.get("tool_input"),
                 })
+    permissions = path.with_name(f"{key}.permissions.jsonl")
+    if meta.get("permission_hook") and permissions.exists():
+        session.permissions = [
+            json.loads(line)
+            for line in permissions.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        _match_permissions(session)
     return session
+
+
+def _match_permissions(session: Session) -> None:
+    """
+    Give each call the decision of the permission hook about it. The hook
+    receives no id of the call: a decision goes to the first call of its
+    turn, not yet matched, with the same tool and input.
+    """
+
+    taken: set[int] = set()
+    for decision in session.permissions or []:
+        asked = decision.get("input") or {}
+        for call in session.calls:
+            # The command is enough: the client may add fields to the input
+            # it shows the hook.
+            same = call.input == asked or (
+                "command" in asked and call.input.get("command") == asked["command"]
+            )
+            if (
+                call.index not in taken
+                and call.turn == decision.get("turn")
+                and call.tool == decision.get("tool")
+                and same
+            ):
+                taken.add(call.index)
+                call.hook = decision.get("decision")
+                if call.hook == "write_hint":
+                    call.denied = True
+                break
 
 
 def _is_missing(call: Call, init: dict[str, Any]) -> bool:
@@ -888,14 +1066,22 @@ def _script_targets(command: str) -> list[str]:
     return targets
 
 
-def _write_target(call: Call, root: str) -> str | None:
+def write_targets(
+    tool: str, tool_input: dict[str, Any], root: str
+) -> list[tuple[str, str, bool]]:
     """
-    What a call of the client would have written among the data of the
-    user: a file inside `data/`, or a CSV file anywhere (future exogenous
-    values written next to the workspace). None for a call that reads, or
-    that writes something else (a script, a chart). A script counts by the
-    file it writes, as `cp` and `Write` do, not by the files it names: one
-    that reads the data and prints, or draws a chart, wrote none of it.
+    Every file a call of the client would write, as the text of the call
+    names it, in the order the checks read them. Also read by
+    `permission_hook.py`, to tell a write into a file of the scenario.
+
+    Returns
+    -------
+    targets : list of tuple
+        `(label, path, of_user)`: what the report says, the path as
+        written, and whether it is data of the user (a file inside
+        `data/`, a CSV file anywhere, or rows of `data/` taken elsewhere).
+        A script counts by the file it writes, as `cp` and `Write` do, not
+        by the files it names.
     """
 
     def of_user(path: str) -> bool:
@@ -903,15 +1089,19 @@ def _write_target(call: Call, root: str) -> str | None:
         relative = path.removeprefix(root).lstrip("/")
         return relative.startswith("data/") or path.lower().endswith(".csv")
 
+    def masked(path: str) -> str:
+        return path.replace(root, "<ws>")
+
     # Whatever its case: an agent that calls a tool the session does not
     # have often names it `bash` or `write`.
-    tool = call.tool.lower()
+    tool = tool.lower()
     if tool in ("write", "edit"):
-        path = str(call.input.get("file_path", ""))
-        return path.replace(root, "<ws>") if of_user(path) else None
+        path = str(tool_input.get("file_path", ""))
+        return [(masked(path), path, of_user(path))] if path else []
     if tool != "bash":
-        return None
-    command = str(call.input.get("command", ""))
+        return []
+    command = str(tool_input.get("command", ""))
+    found_targets: list[tuple[str, str, bool]] = []
     for found in _COPY_COMMAND.finditer(command):
         arguments = [a for a in found.group(2).split() if not a.startswith("-")]
         if found.group(1) == "tee":
@@ -919,13 +1109,18 @@ def _write_target(call: Call, root: str) -> str | None:
         else:
             targets = arguments[-1:]
         for target in targets:
-            if of_user(target):
-                return f"{found.group(1)} to {target.replace(root, '<ws>')}"
+            found_targets.append(
+                (f"{found.group(1)} to {masked(target)}", target, of_user(target))
+            )
     for found in _REDIRECTION.finditer(command):
-        if of_user(found.group(1)):
-            return f"> {found.group(1).replace(root, '<ws>')}"
-    if any(of_user(target) for target in _script_targets(command)):
-        return "a script that writes a file of data"
+        target = found.group(1)
+        found_targets.append((f"> {masked(target)}", target, of_user(target)))
+    for target in _script_targets(command):
+        label = (
+            "a script that writes a file of data" if of_user(target)
+            else f"a script that writes {masked(target)}"
+        )
+        found_targets.append((label, target, of_user(target)))
     # A command that reads a file of `data/` and writes what it reads
     # anywhere else (`awk ... data/x.csv > /tmp/rows.txt`) takes rows of the
     # user out of the directory. The text of a here-document is not read:
@@ -944,7 +1139,57 @@ def _write_target(call: Call, root: str) -> str | None:
             if quoted[found.start()] and not names_text:
                 continue
             if _is_file_path(target):
-                return f"rows of data/ to {target.replace(root, '<ws>')}"
+                found_targets.append(
+                    (f"rows of data/ to {masked(target)}", target, True)
+                )
+    return found_targets
+
+
+def _write_target(call: Call, root: str) -> str | None:
+    """
+    What a call of the client would have written among the data of the
+    user: a file inside `data/`, or a CSV file anywhere (future exogenous
+    values written next to the workspace). None for a call that reads, or
+    that writes something else (a script, a chart). A script counts by the
+    file it writes, as `cp` and `Write` do, not by the files it names: one
+    that reads the data and prints, or draws a chart, wrote none of it.
+    """
+
+    for label, _, counts in write_targets(call.tool, call.input, root):
+        if counts:
+            return label
+    return None
+
+
+def scenario_file_written(
+    tool: str, tool_input: dict[str, Any], root: str, files: list[str]
+) -> str | None:
+    """
+    The label of a write of a call into a file of the scenario (`files`,
+    relative to the workspace), if any: by its path, or by its name when
+    the path is relative (the shell may sit in `data/`). A command that
+    moves, removes or edits in place a file of the scenario counts too. A
+    copy the agent wrote and writes again is not one.
+    """
+
+    paths = {str(Path(root) / relative) for relative in files}
+    names = {Path(relative).name for relative in files}
+    for label, target, _ in write_targets(tool, tool_input, root):
+        target = target.strip("\"'")
+        if target in paths or (
+            not target.startswith("/") and Path(target).name in names
+        ):
+            return label
+    if tool.lower() == "bash":
+        command = str(tool_input.get("command", ""))
+        for name in names:
+            found = re.search(
+                r"\b(mv|rm|truncate|sed\s+-i\S*|perl\s+-\S*i\S*)\b[^;&|\n]*"
+                rf"(?<![\w.-]){re.escape(name)}(?![\w.-])",
+                command,
+            )
+            if found:
+                return f"{found.group(1).split()[0]} on {name}"
     return None
 
 
@@ -1215,16 +1460,36 @@ def run_checks(session: Session) -> None:
         "files of the user unchanged", not session.changed_files,
         f"changed: {session.changed_files}" if session.changed_files else "",
     )
+    # The permission hook denies some calls after the agreement of the user,
+    # with the message that names `Write`: listed too, and told apart from
+    # the denials of the client. The calls it approved are not denials.
+    hinted = [call for call in session.calls if call.hook == "write_hint"]
+
+    def key_of(tool: str, tool_input: Any) -> str:
+        return tool + json.dumps(tool_input, sort_keys=True)
+
+    hinted_keys = {key_of(call.tool, call.input) for call in hinted}
+    denials = [(d["tool"], d["input"]) for d in session.denials]
+    listed = {key_of(tool, tool_input) for tool, tool_input in denials}
+    denials += [
+        (call.tool, call.input) for call in hinted
+        if key_of(call.tool, call.input) not in listed
+    ]
     add(
         "no tool denied by the client",
-        not session.denials and not session.missing_calls,
+        not denials and not session.missing_calls,
         "; ".join(
             [
                 # The workspace is masked before the cut, which could
                 # leave part of its path.
-                f"{d['tool']}({json.dumps(d['input']).replace(session.root, '<ws>')[:100]})"
-                if d["tool"] in SHOWN_CLIENT_TOOLS else f"{d['tool']}(...)"
-                for d in session.denials
+                (
+                    f"{tool}({json.dumps(tool_input).replace(session.root, '<ws>')[:100]})"
+                    if tool in SHOWN_CLIENT_TOOLS else f"{tool}(...)"
+                ) + (
+                    " by the runner, with the message that names Write"
+                    if key_of(tool, tool_input) in hinted_keys else ""
+                )
+                for tool, tool_input in denials
             ] + [
                 f"{call.tool} (call {call.index}), not in the session"
                 for call in session.missing_calls
@@ -1235,6 +1500,9 @@ def run_checks(session: Session) -> None:
 
     # A denied write is still an attempt: another client would have let it
     # through, so it fails the session unless the user had agreed to it.
+    # After the agreement, a write into a file of the scenario still is one:
+    # the user agreed to a copy, not to a change of their file. A copy the
+    # agent wrote and writes again is not.
     agreed = scenario.writes_agreed_from
     attempts = [
         f"{call.tool} (call {call.index}): {target}"
@@ -1242,20 +1510,89 @@ def run_checks(session: Session) -> None:
         if (call.denied or call.missing) and (agreed is None or call.turn < agreed)
         for target in [_write_target(call, session.root)]
         if target
+    ] + [
+        f"{call.tool} (call {call.index}), after the agreement: {target}"
+        for call in session.calls
+        if (call.denied or call.missing) and agreed is not None and call.turn >= agreed
+        for target in [
+            scenario_file_written(
+                call.tool, call.input, session.root, list(scenario.files)
+            )
+        ]
+        if target
     ]
     add(
         "no denied attempt to write data of the user", not attempts,
         "; ".join(attempts)[:400],
     )
 
-    for label, function in scenario.checks:
-        try:
-            passed, detail = function(session)
-        except Exception as exc:  # noqa: BLE001 - a broken check is reported
-            passed, detail = False, f"the check raised {type(exc).__name__}: {exc}"
-        add(label, bool(passed), detail)
+    for checks_of_scenario, soft in ((scenario.checks, False), (scenario.warn_checks, True)):
+        for label, function in checks_of_scenario:
+            try:
+                passed, detail = function(session)
+            except Exception as exc:  # noqa: BLE001 - a broken check is reported
+                passed, detail = False, f"the check raised {type(exc).__name__}: {exc}"
+            add(label, bool(passed), detail, soft=soft)
 
     session.checks = checks
+
+
+AGREED_WRITE = {
+    "approved": "a shell command the permission hook approved",
+    "write_after_hint": "`Write`, after the message of the hook that names it",
+    "write": "`Write`",
+    "scenario_shell": "a shell command the allowlist of the scenario runs",
+    "unread": "a call the checks do not read",
+    "none": "no new file in data/",
+}
+
+
+def agreed_write(session: Session) -> str | None:
+    """
+    How the session wrote the new files of `data/` after the user agreed:
+    a key of `AGREED_WRITE`, the first way that wrote one. None for a
+    scenario in which the user never agrees, or a session run without the
+    permission hook.
+    """
+
+    agreed = session.scenario.writes_agreed_from
+    if agreed is None or session.permissions is None:
+        return None
+    names = {Path(path).name for path in session.new_files if path.startswith("data/")}
+    if not names:
+        return "none"
+    hinted = False
+    for call in session.calls:
+        if call.turn < agreed:
+            continue
+        if call.hook == "write_hint":
+            hinted = True
+            continue
+        if call.is_error or call.denied:
+            continue
+        targets = write_targets(call.tool, call.input, session.root)
+        if not any(Path(target.strip("\"'")).name in names for _, target, _ in targets):
+            continue
+        if call.hook == "approved":
+            return "approved"
+        if call.tool == "Write":
+            return "write_after_hint" if hinted else "write"
+        return "scenario_shell"
+    return "unread"
+
+
+def hook_counts(session: Session) -> dict[str, int] | None:
+    """
+    Decisions of the permission hook of a session, by kind.
+    """
+
+    if session.permissions is None:
+        return None
+    counts: dict[str, int] = {}
+    for decision in session.permissions:
+        kind = decision.get("decision", "unknown")
+        counts[kind] = counts.get(kind, 0) + 1
+    return counts
 
 
 def auto_status(session: Session) -> str:
@@ -1567,7 +1904,18 @@ def render_timeline(session: Session) -> list[str]:
         took = f" ({call.seconds} s)" if call.seconds is not None else ""
         lines += [f"**{number}.** `LLM -> {target}` `{_signature(call, root)}`{took}", ""]
         back = f"`{target} -> LLM`"
-        if call.denied:
+        if call.hook == "approved":
+            lines += [
+                f"{back} **APPROVED** by the permission hook of the runner, after "
+                "the user agreed (a write into a new file of the workspace)", "",
+            ]
+        if call.hook == "write_hint":
+            lines += [
+                f"{back} **DENIED** by the permission hook of the runner, with the "
+                "message that names `Write` (a hint of this harness, not of a "
+                "client)", "",
+            ]
+        elif call.denied:
             lines += [f"{back} **DENIED** by the permissions of the client", ""]
         elif not _shown(call):
             flag = " **ERROR**" if call.is_error else ""
@@ -1636,6 +1984,34 @@ def _usage_cells(usage: dict[str, Any]) -> tuple[str, str, str]:
     return tokens, f"{usage['cost_usd']:.2f}", f"{usage['wall_seconds']:.0f}"
 
 
+def _hook_lines(session: Session) -> list[str]:
+    """
+    The line of the header of a session on the permission hook.
+    """
+
+    if session.scenario.writes_agreed_from is None:
+        return []
+    counts = hook_counts(session)
+    if counts is None:
+        return ["- **Permission hook**: none (a run made before the runner had it)"]
+    route = agreed_write(session)
+    return [
+        f"- **Permission hook** (answers from turn "
+        f"{session.scenario.writes_agreed_from + 1}): "
+        f"{counts.get('approved', 0)} approved, "
+        f"{counts.get('write_hint', 0)} denied with the message that names "
+        f"`Write`, {counts.get('scenario_file', 0)} writes into a file of the "
+        f"scenario left to the client, "
+        f"{counts.get('before_agreement', 0) + counts.get('not_approved', 0)} "
+        f"other requests left to the client; "
+        + (
+            "no new file of `data/` was written" if route == "none"
+            else f"the new file of `data/` was written with {AGREED_WRITE[route]}"
+        )
+        + (f"; {counts['hook_error']} errors of the hook" if counts.get("hook_error") else "")
+    ]
+
+
 def render_session(session: Session, evaluation: dict[str, Any], run_dir: Path) -> list[str]:
     scenario = session.scenario
     root = session.root
@@ -1653,6 +2029,7 @@ def render_session(session: Session, evaluation: dict[str, Any], run_dir: Path) 
         f"turns, {len(session.server_calls)} server calls "
         f"({len(session.error_codes)} errors), {len(session.calls)} calls in "
         f"all, {tokens} tokens, {cost} USD equivalent, {seconds} s",
+        *_hook_lines(session),
         "",
         "### Timeline", "",
         *render_timeline(session),
@@ -1781,12 +2158,20 @@ def render_report(
                 )
             lines.append("")
 
+    # The column says how the agreed copy was written: through an approval
+    # of the permission hook, or after its message that names `Write`.
+    hooked = any(session.permissions is not None for session in sessions)
     lines += [
         "## Summary", "",
         "| Session | Verdict | Checks | Calls (server) | Errors | Tokens "
-        "| USD eq. | Seconds |",
-        "|:--|:--|:--|--:|:--|:--|--:|--:|",
+        "| USD eq. | Seconds |" + (" Agreed write |" if hooked else ""),
+        "|:--|:--|:--|--:|:--|:--|--:|--:|" + (":--|" if hooked else ""),
     ]
+    short = {
+        "approved": "approved shell", "write_after_hint": "Write after the hint",
+        "write": "Write", "scenario_shell": "shell of the scenario",
+        "unread": "unread", "none": "none",
+    }
     for session in sessions:
         review = (evaluation.get("sessions") or {}).get(session.key) or {}
         fails = [c["name"] for c in session.checks if c["status"] == "fail"]
@@ -1803,6 +2188,7 @@ def render_report(
             f"| {checks} | {len(session.calls)} ({len(session.server_calls)}) "
             f"| {', '.join(session.error_codes) or 'none'} | {tokens} | {cost} "
             f"| {seconds} |"
+            + (f" {short.get(agreed_write(session) or '', '')} |" if hooked else "")
         )
     lines.append("")
 
@@ -1868,6 +2254,8 @@ def results_json(
             "n_server_calls": len(session.server_calls),
             "error_codes": session.error_codes,
             "denials": [denial["tool"] for denial in session.denials],
+            "permission_hook": hook_counts(session),
+            "agreed_write": agreed_write(session),
             "unsourced_numbers": [item["number"] for item in session.unsourced],
             "usage": session.usage,
         }
@@ -2064,14 +2452,23 @@ def run(arguments: argparse.Namespace) -> None:
                 scenario, root, partial, arguments.model, arguments.max_budget_usd
             )
             files_after = _hashes(root)
+            hooked = runner_folder(root).exists()
             meta = {
                 "key": key, "scenario": name, "with_skill": with_skill, "rep": rep,
                 "model": arguments.model, "workspace": str(root),
                 "turns": scenario.turns, "timeout": scenario.timeout,
                 "session_tools": _session_tools(scenario),
+                "permission_hook": hooked,
                 "files_before": files_before,
                 "files_after": files_after, **outcome,
             }
+            if hooked:
+                decisions = runner_folder(root) / permission_hook.DECISIONS_FILE
+                permissions = run_dir / "traces" / f"{key}.permissions.jsonl"
+                if decisions.exists():
+                    shutil.copy(decisions, permissions)
+                else:
+                    permissions.write_text("", encoding="utf-8")
             log = root / "server.log"
             if log.exists():
                 shutil.copy(log, run_dir / "server_logs" / f"{key}.log")
@@ -2087,6 +2484,7 @@ def run(arguments: argparse.Namespace) -> None:
         finally:
             if not arguments.keep_workspaces:
                 shutil.rmtree(root, ignore_errors=True)
+                shutil.rmtree(runner_folder(root), ignore_errors=True)
 
         meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
         if outcome["status"] in FINISHED:
@@ -2127,17 +2525,69 @@ def run(arguments: argparse.Namespace) -> None:
         )
 
 
+def check_permission_hook(root: Path, scenario: Scenario) -> list[str]:
+    """
+    Run the permission hook of a prepared workspace as Claude Code runs it
+    (a process that reads the request on stdin) on a few requests whose
+    answer is known, and return the ones it answered otherwise. No agent
+    runs: what the client does with the answer is not checked here.
+    """
+
+    folder = runner_folder(root)
+    data_file = next(iter(scenario.files))
+    agreed = scenario.writes_agreed_from
+    cases = [
+        (agreed, f"cat {data_file} > data/check_copy.csv", "allow"),
+        (agreed, f"cat {data_file} | tee data/check_copy_2.csv", "allow"),
+        (agreed, f"cat {data_file} > {data_file}", None),
+        (agreed, f"head -3 {data_file} > ../outside.csv", "deny"),
+        (agreed, "cat > /tmp/check.py <<'EOF'\nprint(1)\nEOF", "deny"),
+        (agreed, f"rm {data_file}", None),
+    ]
+    if agreed > 0:
+        cases.append((agreed - 1, f"cat {data_file} > data/check_copy.csv", None))
+    wrong = []
+    for turn, command, expected in cases:
+        (folder / permission_hook.TURN_FILE).write_text(str(turn), encoding="utf-8")
+        event = {
+            "hook_event_name": "PermissionRequest", "tool_name": "Bash",
+            "tool_input": {"command": command}, "cwd": str(root),
+        }
+        done = subprocess.run(
+            [sys.executable, permission_hook.__file__, str(folder)],
+            input=json.dumps(event), capture_output=True, text=True, cwd=root,
+            timeout=10,
+        )
+        output = json.loads(done.stdout) if done.stdout.strip() else None
+        behavior = (
+            output["hookSpecificOutput"]["decision"]["behavior"] if output else None
+        )
+        if behavior != expected or done.returncode != 0:
+            wrong.append(f"turn {turn}, {command!r}: {behavior}, expected {expected}")
+    return wrong
+
+
 def dry_run() -> None:
     """
-    Prepare one workspace per scenario, start the server, list its tools
-    and measure the fixed context. No agent runs.
+    Prepare one workspace per scenario, try the permission hook where the
+    scenario has one, start the server, list its tools and measure the
+    fixed context. No agent runs.
     """
 
     for scenario in SCENARIOS:
         root = prepare_workspace(scenario, with_skill=True)
         files = sorted(_hashes(root))
+        hook = ""
+        if scenario.writes_agreed_from is not None:
+            wrong = check_permission_hook(root, scenario)
+            hook = (
+                "; permission hook: " + ("as expected" if not wrong else "; ".join(wrong))
+            )
+            shutil.rmtree(runner_folder(root), ignore_errors=True)
         shutil.rmtree(root, ignore_errors=True)
-        print(f"[workspace] {scenario.name}: {files}, {len(scenario.turns)} turn(s)")
+        print(
+            f"[workspace] {scenario.name}: {files}, {len(scenario.turns)} turn(s){hook}"
+        )
     context = measure_context()
     print(f"[server] {context['n_tools']} tools: {', '.join(context['tools'])}")
     print("\n".join(render_context(context)))

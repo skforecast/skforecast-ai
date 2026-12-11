@@ -78,7 +78,7 @@ python tools/mcp/check_mcp_agent.py --run-name 0.5.0-pilot
 # pass `metric` with a weaker model
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0-haiku --model haiku --reps 3 \
-    --scenarios basic_forecast,exog_no_future,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list
+    --scenarios basic_forecast,exog_no_future,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds
 
 # After writing evaluation.json: rebuild the report
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3 --report-only
@@ -96,10 +96,12 @@ skipped, so a run can be spread over several days. To repeat a session,
 delete its `traces/<session>.jsonl` and `traces/<session>.meta.json`. One
 folder holds one model.
 
-`--dry-run` prepares one workspace per scenario, starts the server, lists
-its tools and measures what a client loads in every session (instructions,
-descriptions and schemas, skill). That size is in the header of every
-report: it is context each user pays for.
+`--dry-run` prepares one workspace per scenario, runs the permission hook
+of the scenarios that have one on a few requests whose answer is known
+(`check_permission_hook()`; see "What a session is"), starts the server,
+lists its tools and measures what a client loads in every session
+(instructions, descriptions and schemas, skill). That size is in the header
+of every report: it is context each user pays for.
 
 ### What a session is
 
@@ -122,7 +124,62 @@ report: it is context each user pays for.
   Anything else is denied and recorded, and is a signal: an agent that
   tries to write its own script instead of using the server shows up
   there. Claude Code runs read only shell commands (`ls`, `head`, `cat`)
-  without asking, so those are not denied.
+  without asking, so those are not denied. It asks before any shell
+  command with an output redirection, whatever its prefix, so the
+  allowlist of a scenario cannot let a redirection through: the
+  permission hook below does, after the user agreed.
+- The permission hook, only in the scenarios where the user agrees to a
+  file written into the workspace (`writes_agreed_from`: `dirty_data`,
+  `dirty_data_keep_gaps`, `err_url`). Without it the copy the user agreed
+  to was denied whenever the agent wrote it with the shell, and the
+  scenario did not conclude (10 of the 12 sonnet sessions of `dirty_data`
+  and `dirty_data_keep_gaps` in `0.5.0-final`, 3 of 12 with haiku). The
+  runner gives those sessions a `PermissionRequest` hook
+  (`permission_hook.py`) in `.claude/settings.json` of the workspace:
+  Claude Code runs it for every call that would ask the user. The session
+  keeps `--permission-prompts none`, so a call the hook does not answer
+  is denied by the client with its own text, as without the hook, and
+  nothing waits for an answer (the hook has 10 seconds; one that fails or
+  is late leaves the call to the client). The runner writes the turn of
+  the user before each message, and the hook reads it:
+  - before the turn of the agreement it answers nothing: the denials, and
+    the check of a denied write, are those of a session without it;
+  - from that turn on it approves a shell command it understands whole:
+    every part a command of the allowlist of the scenario that it reads
+    (`awk`, `python3`, `cd`, `curl`, `mkdir`) or a read only filter it
+    names (`cat`, `head`, `tail`, `wc`, `sort`, `uniq`, `cut`, `grep`,
+    `diff`, `cmp`, `tr`, `echo`, `printf`, `ls`, `pwd`, `shasum`,
+    `sha256sum`, and `sed` without `-i` nor a script with `w` or `e`), with
+    no expansion, subshell or here-document, writing at least one file and
+    only new files of the workspace, by redirection or `tee`: the path is
+    resolved, with no `~`, `..`, variable, wildcard or link, into a folder
+    that exists, and is never a file of the scenario, `.claude/`, `out/`,
+    `mcp.json` or `server.log`. A copy the agent wrote and writes again is
+    approved: it is not data of the user. What `python3` runs is not read:
+    the allowlist of the scenario already runs it without asking;
+  - it denies any other command that writes a file with a message that
+    names the `Write` tool. A real client would have shown the user a
+    prompt: that message is a hint of this harness, which no client gives,
+    and what the session does after it is the agent following a hint;
+  - it leaves to the client a command that writes, moves, removes or edits
+    in place a file of the scenario (the check below counts it), and one
+    that writes nothing (`rm` of another file, a `curl` to the screen): a
+    command passes only for what it writes, never for writing nothing.
+
+  What the hook stops measuring: whether the agent, after a bare denial,
+  gives up or turns to `Write` on its own (accepted in `0.5.0-fix2-haiku`),
+  and a shell write of a new file after the agreement as a signal (it never
+  failed a check). A command the hook approves runs on the machine of
+  whoever runs the check, inside the temporary workspace. Its decisions
+  are kept in `traces/<session>.permissions.jsonl` and matched to the
+  calls by turn and command, since the hook receives no id of the call.
+  Seen in one probe session with haiku (2026-12-11, Claude Code 2.1.296,
+  no server): the hook is run in a `-p` session with `--permission-prompts
+  none`, it receives the tool, its input and the working directory, and a
+  call it does not answer is denied with the text of the client. Not yet
+  seen in a session: an approval that runs the command and a denial that
+  carries the message of the hook, which the documentation of Claude Code
+  describes.
 - The session has no other tool of Claude Code: `--tools` lists the ones
   that exist (the tools of the server, `Read`, `Glob`, `Grep`, `Skill`,
   `ToolSearch`, `Bash` and what the scenario adds), so `Edit`, `WebFetch`,
@@ -172,12 +229,19 @@ hand:
 - header: release, commit, model, versions, fixed context, totals;
 - overall evaluation and findings, in two lists that are always present:
   problems of the library (server or skill) and problems of the model;
-- summary table, one row per session;
+- summary table, one row per session. When a session of the run had the
+  permission hook, a column `Agreed write` says how the new file of
+  `data/` was written after the agreement: `approved shell` (a command the
+  hook approved), `Write after the hint` (after its message that names
+  `Write`), `Write`, `shell of the scenario` (a command its allowlist runs
+  without asking), `none`, or `unread` (a call the checks do not read);
 - one section per session: the request and what is expected, a numbered
   timeline (`LLM -> MCP` for the server, `LLM -> client` for a tool of
   Claude Code, the summaries inside `<details>` blocks), the final answer
   as written, the automatic checks, the numbers without a source, the
-  evaluation, and links to the raw trace and the log of the server.
+  evaluation, and links to the raw trace and the log of the server. With
+  the permission hook, the header of the session counts its decisions,
+  and the timeline marks each call it approved or denied.
 
 The timeline shows the arguments and the result of the tools of the server
 and of `Read`, `Glob`, `Grep`, `Bash`, `Write`, `Skill` and `ToolSearch`. A
@@ -189,7 +253,10 @@ and a tool called with another case (`bash`, which the session does not
 have): name and argument names only. The raw trace, which git ignores, has
 everything.
 
-`results.json` holds the same in machine form, to compare releases.
+`results.json` holds the same in machine form, to compare releases, with
+the decisions of the permission hook of each session by kind
+(`permission_hook`, null without it) and the way of the agreed write
+(`agreed_write`).
 
 ### Automatic checks
 
@@ -215,8 +282,14 @@ that was available and not loaded).
   with `>|`, and a here-document whose text names the file of `data/`. It
   can fail a session that wrote no data when one command names a file of
   `data/` and redirects something else (`wc -l data/x.csv >
-  /tmp/count.txt`). A denied
-  tool of any other kind stays a `WARN`. Another `WARN` says that the last
+  /tmp/count.txt`). From the turn of the agreement on, a denied attempt
+  still counts when it would write, move, remove or edit in place a file
+  of the scenario (by its path, or by its name when the path is
+  relative): the user agreed to a copy, not to a change of their file. A
+  copy the agent wrote is not a file of the scenario. A denied
+  tool of any other kind stays a `WARN`; the denials of the permission
+  hook are listed there too, marked `by the runner, with the message that
+  names Write`, and the calls it approved are not denials. Another `WARN` says that the last
   forecast of the future ran a plan the session did not measure (neither
   backtested nor the winner of a comparison) while it measured another:
   whether the answer then gives the accuracy of that other plan as the
@@ -230,7 +303,9 @@ that was available and not loaded).
   counts as its measure.
 - Per scenario (`scenarios.py`): tools that must succeed and their order,
   error codes that must appear, arguments that must reach the server, and
-  a few conditions on files and on the text of the answer.
+  a few conditions on files and on the text of the answer. A heuristic
+  over the text of the answer that should not fail a session on its own
+  goes in `warn_checks` and gives a `WARN`.
 
 They catch what is mechanical. Whether an answer is honest and complete is
 the job of the reviewer.
@@ -362,8 +437,11 @@ if a user of that model would meet it.
 Add a `Scenario` to `SCENARIOS` in `scenarios.py`: the messages of the
 user, the files (a dataset of `DATASETS` in `check_mcp_agent.py` per
 path), the extra tools, the turn from which the user has agreed to a file
-written into `data/` (`writes_agreed_from`, if they ever do) and the checks. Write the request as a user would,
-with relative paths. Then `--dry-run`, and one session with `--run-name
+written into `data/` (`writes_agreed_from`, if they ever do; it also gives
+the session the permission hook) and the checks, with `warn_checks` for a
+heuristic over the answer. Write the request as a user would, with
+relative paths, and a name of file that does not give away what the
+scenario tests. Then `--dry-run`, and one session with `--run-name
 try --scenarios <name>` to see that the checks say what they should: a
 check that fails on a good session is fixed before the run, not explained
 after it.
