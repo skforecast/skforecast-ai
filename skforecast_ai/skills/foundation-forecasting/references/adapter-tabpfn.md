@@ -3,7 +3,7 @@
 Read this file with `adapters-common.md`, which applies to every adapter: tunable parameters and model reload cost, handling of exog, NaN and batches of series.
 
 - **`model_id` prefix**: `priorlabs/tabpfn`
-- **`allow_exog`**: `True` (known-future covariates; covariates without future values are ignored with an `IgnoredArgumentWarning`)
+- **`allow_exog`**: `True` (known-future covariates; covariates without future values are ignored, see `adapters-common.md`)
 - **Quantiles**: any value in `(0, 1)`
 
 | Parameter             | Type  | Default    | Description                                                                      |
@@ -12,7 +12,7 @@ Read this file with `adapters-common.md`, which applies to every adapter: tunabl
 | `model`               | obj   | `None`     | Pre-instantiated `TabPFNTSPipeline`. If `None`, created lazily on first predict. |
 | `context_length`      | int   | `32768`    | Max historical observations kept as context. Lower (e.g. 4096) for faster inference. |
 | `mode`                | str   | `'local'`  | `'local'` (on-device inference, CUDA > MPS > CPU) or `'client'` (Prior Labs cloud API, no GPU needed). |
-| `point_estimate`      | str   | `'median'` | Ensemble aggregation for the point forecast: `'mean'`, `'median'` or `'mode'`.   |
+| `point_estimate`      | str   | `'median'` | Ensemble aggregation for the point forecast: `'mean'`, `'median'` or `'mode'`. Also `pred` of `predict_interval` and `backtesting_foundation`. |
 | `tabpfn_model_config` | dict  | `None`     | Extra config forwarded to the underlying TabPFN regressor (e.g. `model_path`, `device`). |
 | `temporal_features`   | list  | `None`     | `FeatureGenerator` instances applied before inference. `None` = TabPFN-TS defaults; `[]` = disable all. |
 | `show_progress`       | bool  | `False`    | Show the backend progress bar during inference.                                  |

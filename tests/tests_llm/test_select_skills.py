@@ -239,11 +239,11 @@ def test_select_skills_trims_to_budget():
     result = select_skills(
         task_type="single_series",
         question="How to add prediction intervals and hyperparameter tuning?",
-        token_budget=5000,
+        token_budget=7000,
     )
-    # Budget of 5000 fits choosing-a-forecaster (2829) +
-    # forecasting-single-series (1505) = 4334, but not the next skill by
-    # priority, hyperparameter-optimization (5765).
+    # Budget of 7000 fits choosing-a-forecaster (4711) +
+    # forecasting-single-series (1636) = 6347, but not the next skill by
+    # priority, hyperparameter-optimization (6943), nor its SKILL.md alone.
     assert "choosing-a-forecaster" in result
     assert "forecasting-single-series" in result
     assert "prediction-intervals" not in result
@@ -772,10 +772,12 @@ def test_select_skills_foundation_missing_adapter_file_within_a_small_budget(
         result = select_skills(
             task_type        = ["single_series", "foundation"],
             question         = "Why was this model chosen?",
-            token_budget     = 12_000,
+            token_budget     = 16_000,
             foundation_model = "autogluon/chronos-2-small",
         )
 
+    # choosing-a-forecaster (4711) and the SKILL.md with the common
+    # reference (about 10600) fit; the whole skill (21507) does not.
     assert result == ["choosing-a-forecaster", FOUNDATION_COMMON]
     assert len(caplog.records) == 1
 
@@ -1282,13 +1284,14 @@ def test_select_skills_logs_info_when_foundation_gives_up_references(caplog):
         result = select_skills(
             task_type        = "foundation",
             question         = "Why was this model chosen?",
-            token_budget     = 6_000,
+            token_budget     = 7_000,
             foundation_model = "autogluon/chronos-2-small",
         )
 
+    # The SKILL.md alone (6196) fits; with the common reference it does not.
     assert result == ["foundation-forecasting/SKILL.md"]
     assert [record.getMessage() for record in caplog.records] == [
-        "Skills trimmed to budget (6000 tokens): kept "
+        "Skills trimmed to budget (7000 tokens): kept "
         "['foundation-forecasting/SKILL.md'], dropped []"
     ]
 
