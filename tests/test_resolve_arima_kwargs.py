@@ -156,7 +156,11 @@ def test_resolve_arima_kwargs_does_not_modify_estimator_kwargs():
             "leave out `order` to select both orders automatically.",
         ),
     ],
-    ids=["seasonal_order_without_order", "order_none_with_seasonal_order", "order_with_none"],
+    ids=[
+        "seasonal_order_without_order",
+        "order_none_with_seasonal_order",
+        "order_with_none",
+    ],
 )
 def test_resolve_arima_kwargs_InvalidInputError_when_orders_cannot_be_fitted(
     estimator_kwargs, err_msg
@@ -174,23 +178,25 @@ def test_resolve_arima_kwargs_InvalidInputError_when_orders_cannot_be_fitted(
         assert exc_info.value.field == "estimator_kwargs"
 
 
+_NON_SEASONAL_CASES = [
+    ({"seasonal_order": [0, 0, 0]}, 12, 12),
+    ({"order": None, "seasonal_order": (0, 0, 0)}, 7, 7),
+    ({"seasonal_order": (0, 0, 0), "m": 4}, None, 4),
+]
+
+
 @pytest.mark.parametrize(
     "estimator_kwargs, seasonal_period, m",
-    [
-        ({"seasonal_order": [0, 0, 0]}, 12, 12),
-        ({"order": None, "seasonal_order": (0, 0, 0)}, 7, 7),
-        ({"seasonal_order": (0, 0, 0), "m": 4}, None, 4),
-    ],
+    _NON_SEASONAL_CASES,
     ids=lambda dt: f"{dt}",
 )
-def test_resolve_arima_kwargs_InvalidInputError_when_non_seasonal_order_with_seasonal_period(
+def test_resolve_arima_kwargs_InvalidInputError_when_non_seasonal_order_with_period(
     estimator_kwargs, seasonal_period, m
 ):
     """
     Test that `seasonal_order=(0, 0, 0)` without `order` is rejected when
     the `m` the script writes (the user's or the one of the frequency) is
-    above 1, with the fix that does not change what the user asked for,
-    and passes when the period is not checked.
+    above 1, with the fix that does not change what the user asked for.
     """
     err_msg = (
         f"`estimator_kwargs` gives `seasonal_order`=(0, 0, 0) without "
@@ -202,6 +208,62 @@ def test_resolve_arima_kwargs_InvalidInputError_when_non_seasonal_order_with_sea
 
     with pytest.raises(InvalidInputError, match=re.escape(err_msg)) as exc_info:
         resolve_arima_kwargs(estimator_kwargs, seasonal_period)
-    resolve_arima_kwargs(estimator_kwargs, seasonal_period, check_period=False)
 
     assert exc_info.value.field == "estimator_kwargs"
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs, seasonal_period",
+    [(case[0], case[1]) for case in _NON_SEASONAL_CASES],
+    ids=lambda dt: f"{dt}",
+)
+def test_resolve_arima_kwargs_output_when_non_seasonal_order_and_period_not_checked(
+    estimator_kwargs, seasonal_period
+):
+    """
+    Test that `seasonal_order=(0, 0, 0)` without `order` passes when the
+    seasonal period is not checked (`check_period=False`, as in the plan
+    model, which does not know the frequency).
+    """
+    result, seasonal_order_defaulted = resolve_arima_kwargs(
+        estimator_kwargs, seasonal_period, check_period=False
+    )
+
+    assert result["order"] is None
+    assert result["seasonal_order"] == (0, 0, 0)
+    assert seasonal_order_defaulted is False
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs, expected",
+    [
+        # An `m` that is not an integer (a bool, a text) is left to the
+        # constructor, which rejects it with its own message.
+        (
+            {"seasonal_order": [0, 0, 0], "m": True},
+            {"order": None, "seasonal_order": (0, 0, 0), "m": True},
+        ),
+        (
+            {"seasonal_order": [0, 0, 0], "m": "12"},
+            {"order": None, "seasonal_order": (0, 0, 0), "m": "12"},
+        ),
+        # So is a `seasonal_order` that is neither a tuple nor a list.
+        (
+            {"seasonal_order": "abc"},
+            {"order": None, "seasonal_order": "abc", "m": 12},
+        ),
+    ],
+    ids=["m_bool", "m_text", "seasonal_order_text"],
+)
+def test_resolve_arima_kwargs_output_when_value_is_not_an_order_or_a_period(
+    estimator_kwargs, expected
+):
+    """
+    Test that a value that is not a tuple or list of orders, or not an
+    integer period, passes through unchanged and without an error of the
+    plan: the check of the constructor, which runs after, rejects it.
+    """
+    result, seasonal_order_defaulted = resolve_arima_kwargs(estimator_kwargs, 12)
+
+    assert result == expected
+    assert seasonal_order_defaulted is False

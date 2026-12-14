@@ -466,11 +466,10 @@ def test_render_forecast_statistical_output_when_order_and_seasonal_order_given(
 
 
 @pytest.mark.parametrize(
-    "estimator_kwargs, seasonal_period_frequency, err_msg",
+    "estimator_kwargs, err_msg",
     [
         (
             {"seasonal_order": [1, 0, 0]},
-            "D",
             "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without "
             "`order`: ForecasterStats selects the ARIMA orders automatically "
             "when `order` is None, and the selection cannot keep a given "
@@ -480,7 +479,6 @@ def test_render_forecast_statistical_output_when_order_and_seasonal_order_given(
         ),
         (
             {"order": [1, 0, 0], "seasonal_order": None},
-            "D",
             "`estimator_kwargs` gives `order`=(1, 0, 0) with "
             "`seasonal_order=None`, which selects the model automatically "
             "and cannot keep `order`. Leave out `seasonal_order` for a "
@@ -491,7 +489,6 @@ def test_render_forecast_statistical_output_when_order_and_seasonal_order_given(
         ),
         (
             {"seasonal_order": [0, 0, 0]},
-            "D",
             "`estimator_kwargs` gives `seasonal_order`=(0, 0, 0) without "
             "`order`, which asks for an automatic non-seasonal model, but "
             "the seasonal period is m=7. Add `m=1` to select a non-seasonal "
@@ -502,7 +499,7 @@ def test_render_forecast_statistical_output_when_order_and_seasonal_order_given(
     ids=lambda dt: f"{dt}"[:40],
 )
 def test_render_forecast_statistical_InvalidInputError_when_orders_cannot_be_fitted(
-    estimator_kwargs, seasonal_period_frequency, err_msg
+    estimator_kwargs, err_msg
 ):
     """
     Test that render_forecast_statistical rejects, with the error of the

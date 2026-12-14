@@ -26,6 +26,7 @@ from tests.fixtures_assistant import (
     df_calendar_named_exog,
     df_categorical_exog,
     df_crossing_zero,
+    df_every_three_days,
     df_hourly,
     df_irregular,
     df_multi_long,
@@ -2672,17 +2673,13 @@ def test_plan_explanation_when_arima_order_given():
 def test_plan_output_when_arima_non_seasonal_order_and_no_seasonal_period():
     """
     Test that `seasonal_order=(0, 0, 0)` without `order` is accepted when
-    the frequency has no seasonal period (weekly data every three days
-    gets no `m`), since skforecast then selects a non-seasonal model.
+    the frequency has no seasonal period (data every three days gets no
+    `m`), since skforecast then selects a non-seasonal model.
     """
     assistant = ForecastingAssistant()
-    data = pd.DataFrame(
-        {
-            "date": pd.date_range("2023-01-01", periods=60, freq="3D"),
-            "y": np.sin(np.arange(60) / 4) + np.arange(60) / 30,
-        }
+    profile = assistant.profile(
+        data=df_every_three_days, target="y", date_column="date"
     )
-    profile = assistant.profile(data=data, target="y", date_column="date")
 
     plan = assistant.plan(
         profile, steps=4, forecaster="ForecasterStats",
