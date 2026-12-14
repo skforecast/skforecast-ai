@@ -1109,3 +1109,27 @@ def test_forecast_code_output_when_data_without_dates_and_exog_path(
         "exog_future.index = pd.RangeIndex(data.index[-1] + 1, "
         "data.index[-1] + 1 + len(exog_future))\n" in code
     )
+
+
+def test_forecast_code_output_when_arima_order_given():
+    """
+    Test that forecast_code() writes the ARIMA model the plan asks for when
+    `estimator_kwargs` gives only `order` (a list, as the CLI and the MCP
+    server give it): the order as a tuple, `seasonal_order=(0, 0, 0)` and
+    the comment that says it was not given.
+    """
+    assistant = ForecastingAssistant()
+
+    code = assistant.forecast_code(
+        data=df_h2o, target="x", steps=6, forecaster="ForecasterStats",
+        estimator_kwargs={"order": [1, 0, 0]},
+    ).code
+
+    assert (
+        "# Create forecaster (ARIMA with the given order)\n"
+        "# `seasonal_order` was not given, so the model has no seasonal "
+        "component\n"
+        "forecaster = ForecasterStats(\n"
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+        ")\n"
+    ) in code

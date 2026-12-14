@@ -143,3 +143,46 @@ def test_build_plan_explanation_no_skipped_calendar_note_when_nothing_skipped(
     )
 
     assert "skipped" not in explanation
+
+
+@pytest.mark.parametrize(
+    "given_arima_orders, expected",
+    [
+        (
+            ((1, 0, 0), (0, 0, 0), True),
+            "No lag or window features: the ARIMA order is the one requested "
+            "(`order`=(1, 0, 0)) and the model is not selected automatically. "
+            "`seasonal_order` was not given, so the model has no seasonal "
+            "component (`seasonal_order`=(0, 0, 0)).",
+        ),
+        (
+            ((2, 1, 1), (1, 0, 0), False),
+            "No lag or window features: the ARIMA orders are the ones "
+            "requested (`order`=(2, 1, 1), `seasonal_order`=(1, 0, 0)), so "
+            "the model is not selected automatically.",
+        ),
+    ],
+    ids=["seasonal_order_defaulted", "both_orders_given"],
+)
+def test_build_plan_explanation_states_given_arima_orders(
+    given_arima_orders, expected
+):
+    """
+    Test that a statistical plan with a given `order` says the model is not
+    selected automatically, and what `seasonal_order` is, instead of saying
+    that the model estimates its own structure.
+    """
+    explanation = build_plan_explanation(
+        forecaster          = "ForecasterStats",
+        estimator           = "Arima",
+        lags                = None,
+        window_features     = None,
+        interval_method     = None,
+        dropna_from_series  = None,
+        use_exog            = False,
+        task_type           = "statistical",
+        given_arima_orders  = given_arima_orders,
+    )
+
+    assert expected in explanation
+    assert "estimates its own" not in explanation

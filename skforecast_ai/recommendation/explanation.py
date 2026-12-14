@@ -27,6 +27,7 @@ def build_plan_explanation(
     calendar_features: dict | None = None,
     task_type: str | None = None,
     skipped_calendar_features: list[str] | None = None,
+    given_arima_orders: tuple[tuple, tuple, bool] | None = None,
 ) -> str:
     """
     Compose a sentence-by-sentence summary of the plan configuration.
@@ -65,6 +66,12 @@ def build_plan_explanation(
         Calendar features left out because the columns they would create
         already exist among the exogenous variables. None or empty when
         nothing was skipped.
+    given_arima_orders : tuple, default None
+        `(order, seasonal_order, seasonal_order_defaulted)` of a
+        `'statistical'` plan whose `order` the user gave (the model is then
+        not selected automatically); `seasonal_order_defaulted` is True when
+        the script writes `seasonal_order=(0, 0, 0)` because none was given.
+        None when the orders are selected automatically.
 
     Returns
     -------
@@ -85,6 +92,23 @@ def build_plan_explanation(
             "No lag or window features: the foundation model forecasts "
             "directly from the raw context window."
         )
+    elif task_type == "statistical" and given_arima_orders is not None:
+        order, seasonal_order, defaulted = given_arima_orders
+        if defaulted:
+            parts.append(
+                f"No lag or window features: the ARIMA order is the one "
+                f"requested (`order`={order}) and the model is not selected "
+                f"automatically. `seasonal_order` was not given, so the "
+                f"model has no seasonal component "
+                f"(`seasonal_order`={seasonal_order})."
+            )
+        else:
+            parts.append(
+                f"No lag or window features: the ARIMA orders are the ones "
+                f"requested (`order`={order}, `seasonal_order`="
+                f"{seasonal_order}), so the model is not selected "
+                f"automatically."
+            )
     elif task_type == "statistical":
         parts.append(
             "No lag or window features: the statistical model estimates its "

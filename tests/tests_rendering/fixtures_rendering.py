@@ -478,6 +478,35 @@ plan_statistical_with_intervals = ForecastPlan(
     explanation="Auto-ARIMA with prediction intervals.",
 )
 
+# A given `order` (a list, as JSON gives it) without `seasonal_order`: the
+# script writes `seasonal_order=(0, 0, 0)`.
+plan_statistical_order = ForecastPlan(
+    task_type="statistical",
+    forecaster="ForecasterStats",
+    forecaster_kwargs={},
+    estimator=None,
+    estimator_kwargs={"order": [1, 0, 0]},
+    steps=10,
+    frequency="D",
+    use_exog=False,
+    end_train="2023-03-12",
+    explanation="ARIMA with the given order.",
+)
+
+# Both orders given, one as a tuple and one as a list.
+plan_statistical_orders = ForecastPlan(
+    task_type="statistical",
+    forecaster="ForecasterStats",
+    forecaster_kwargs={},
+    estimator=None,
+    estimator_kwargs={"order": (2, 1, 1), "seasonal_order": [1, 0, 0]},
+    steps=10,
+    frequency="D",
+    use_exog=False,
+    end_train="2023-03-12",
+    explanation="ARIMA with both orders given.",
+)
+
 plan_foundation = ForecastPlan(
     task_type="foundation",
     forecaster="ForecasterFoundation",

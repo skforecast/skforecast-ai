@@ -41,6 +41,7 @@ from ._validation import (
     warn_estimator_not_installed,
     validate_calendar_override,
     validate_estimator,
+    resolve_arima_kwargs,
     validate_estimator_kwargs,
     validate_confirm_cost,
     validate_interval,
@@ -147,6 +148,7 @@ from .recommendation import (
     warn_first_window,
     warn_interval_residuals,
 )
+from .recommendation.autoregressive import arima_seasonal_period
 from .recommendation.missing_values import tolerant_estimator_phrase
 from .schemas import (
     CV_OVERRIDE_NAMES,
@@ -1401,7 +1403,11 @@ class ForecastingAssistant:
             estimator_kwargs = estimator_kwargs,
             task_type        = task_type,
         )
-        plan_warnings += validate_estimator_kwargs(est, estimator_kwargs)
+        plan_warnings += validate_estimator_kwargs(
+            est,
+            estimator_kwargs,
+            seasonal_period = arima_seasonal_period(data_profile.frequency),
+        )
 
         # The foundation model is validated before anything else is derived,
         # so an unsupported model ID or interval fails with its own message.
@@ -1674,6 +1680,18 @@ class ForecastingAssistant:
             or bool(planned_profile.missing_exog)
             or data_profile.has_gaps
         )
+        given_arima_orders = None
+        if task_type == "statistical":
+            arima_kwargs, seasonal_order_defaulted = resolve_arima_kwargs(
+                estimator_kwargs,
+                arima_seasonal_period(data_profile.frequency),
+            )
+            if arima_kwargs["order"] is not None:
+                given_arima_orders = (
+                    arima_kwargs["order"],
+                    arima_kwargs["seasonal_order"],
+                    seasonal_order_defaulted,
+                )
         explanation = build_plan_explanation(
             forecaster                = fc,
             estimator                 = est,
@@ -1686,6 +1704,7 @@ class ForecastingAssistant:
             calendar_features         = calendar_features,
             task_type                 = task_type,
             skipped_calendar_features = skipped_calendar_features,
+            given_arima_orders        = given_arima_orders,
         )
         if estimator_explanation is not None:
             explanation = f"{explanation} {estimator_explanation}"

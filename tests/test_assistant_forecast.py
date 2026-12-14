@@ -3802,3 +3802,84 @@ def test_forecast_output_when_stats_interval_80_is_narrower_than_95():
     np.testing.assert_allclose(
         widths[0.1], widths[0.025] * 1.2815516 / 1.9599640, rtol=1e-4
     )
+
+
+def test_forecast_output_when_arima_order_given():
+    """
+    Test that forecast() with only `order` fits the model asked for: the
+    predictions are those of `Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0))`
+    fitted by hand on the same training data (values taken from
+    skforecast), not those of the automatic selection, which skforecast
+    0.28 used to run in its place; and that the script it ran writes it.
+    """
+    assistant = ForecastingAssistant()
+
+    given = assistant.forecast(
+        data=df_h2o, target="x", steps=6, test_size=6,
+        forecaster="ForecasterStats", estimator_kwargs={"order": [1, 0, 0]},
+    )
+    auto = assistant.forecast(
+        data=df_h2o, target="x", steps=6, test_size=6,
+        forecaster="ForecasterStats",
+    )
+
+    assert given.plan.estimator_kwargs == {"order": [1, 0, 0]}
+    assert (
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+        in given.code
+    )
+    np.testing.assert_allclose(
+        given.predictions["pred"].to_numpy(),
+        np.array([1.083051, 1.010886, 0.95521, 0.912255, 0.879115, 0.853547]),
+        rtol=1e-5,
+    )
+    np.testing.assert_allclose(
+        auto.predictions["pred"].to_numpy(),
+        np.array([1.205713, 0.644377, 0.718869, 0.638704, 0.776749, 0.853093]),
+        rtol=1e-5,
+    )
+
+
+def test_forecast_output_when_arima_order_and_seasonal_order_given():
+    """
+    Test that forecast() fits the seasonal model given, `order` (2, 1, 1)
+    and `seasonal_order` (1, 0, 0) with `m=12`, as skforecast does when it
+    is built by hand on the same training data.
+    """
+    assistant = ForecastingAssistant()
+
+    result = assistant.forecast(
+        data=df_h2o, target="x", steps=6, test_size=6,
+        forecaster="ForecasterStats",
+        estimator_kwargs={"order": [2, 1, 1], "seasonal_order": [1, 0, 0]},
+    )
+
+    np.testing.assert_allclose(
+        result.predictions["pred"].to_numpy(),
+        np.array([1.251684, 0.657947, 0.749615, 0.611616, 0.780517, 0.865596]),
+        rtol=1e-5,
+    )
+
+
+def test_forecast_InvalidInputError_when_arima_non_seasonal_order_with_period_in_plan():
+    """
+    Test that forecast() rejects, before running the script, a plan edited
+    by hand to `seasonal_order=(0, 0, 0)` without `order` on monthly data
+    (which the plan model cannot tell without the frequency), with the
+    error that says what to pass and not a `ForecastExecutionError` with
+    the one of skforecast.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(data=df_h2o, target="x")
+    plan = assistant.plan(profile, steps=6, forecaster="ForecasterStats")
+    plan = plan.model_copy(update={"estimator_kwargs": {"seasonal_order": [0, 0, 0]}})
+    err_msg = re.escape(
+        "`estimator_kwargs` gives `seasonal_order`=(0, 0, 0) without `order`, "
+        "which asks for an automatic non-seasonal model, but the seasonal "
+        "period is m=12. Add `m=1` to select a non-seasonal model "
+        "automatically, or leave out `seasonal_order` to select the seasonal "
+        "one."
+    )
+
+    with pytest.raises(InvalidInputError, match=err_msg):
+        assistant.forecast(data=df_h2o, target="x", profile=profile, plan=plan)
