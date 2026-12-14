@@ -518,11 +518,21 @@ def test_render_script_section_describes_backtesting_script(
             "foundation",
             [0.1, 0.9],
             "native",
-            "the quantiles of the forecast (`q_0.1`, `q_0.5`, `q_0.9`; `q_0.5` "
-            "is the point forecast)",
+            "the point forecast `pred` and the bounds of the interval "
+            "(`q_0.1`, `q_0.9`)",
+        ),
+        (
+            "foundation",
+            [0.5, 0.9],
+            "native",
+            "the point forecast `pred` and the bounds of the interval "
+            "(`q_0.5`, `q_0.9`)",
         ),
     ],
-    ids=["no interval", "interval", "foundation quantiles"],
+    ids=[
+        "no interval", "interval", "foundation quantiles",
+        "foundation quantiles with 0.5 as bound",
+    ],
 )
 def test_render_script_section_names_the_prediction_columns_of_a_backtest(
     task_type, interval, interval_method, expected
@@ -530,9 +540,10 @@ def test_render_script_section_names_the_prediction_columns_of_a_backtest(
     """
     Test that the outputs of a backtesting script name the columns of the
     forecast after the identifiers and `y_true`: the point forecast, the
-    bounds of the interval of the plan, or the quantiles of a foundation
-    model. With the identifiers alone, the point forecast and the interval
-    were taken as absent.
+    bounds of the interval of the plan, or `pred` and the quantiles of the
+    bounds of a foundation model, also when 0.5 is a bound, which is then
+    not the point forecast. With the identifiers alone, the point forecast
+    and the interval were taken as absent.
     """
     backtest_plan = plan.model_copy(update={
         "task_type"       : task_type,

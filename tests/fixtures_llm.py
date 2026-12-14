@@ -208,22 +208,34 @@ predictions_multi = pd.DataFrame(
     ),
 )
 
-# Backtest predictions of a foundation model with an interval:
-# `backtesting_foundation` returns quantiles only, so there is no `pred`
-# column and the median `q_0.5` is the point forecast. 40 rows, so the golden
-# captures the per-level summary of the median.
+# Backtest predictions of a foundation model with an interval: since
+# skforecast 0.28, `backtesting_foundation` returns the point forecast `pred`
+# followed by the quantiles of the bounds of the interval, without the
+# median. 40 rows, so the golden captures the per-level summary of `pred`.
 predictions_quantiles_multi = pd.DataFrame(
     {
         "level":  ["store_a", "store_b"] * 20,
         "fold":   np.repeat(np.arange(4), 10),
         "step":   np.tile(np.repeat(np.arange(1, 6), 2), 4),
         "y_true": np.arange(40, dtype=float) * 2.5 + 1003.125,
+        "pred":   np.arange(40, dtype=float) * 2.5 + 1000.0,
         "q_0.1":  np.arange(40, dtype=float) * 2.5 + 900.0,
-        "q_0.5": np.arange(40, dtype=float) * 2.5 + 1000.0,
-        "q_0.9": np.arange(40, dtype=float) * 2.5 + 1100.0,
+        "q_0.9":  np.arange(40, dtype=float) * 2.5 + 1100.0,
     },
     index=pd.date_range("2023-04-11", periods=20, freq="D").repeat(2),
 )
+
+# The same backtest as a result saved by a version before 0.6.0 (skforecast
+# 0.27 or earlier) gives it: the median `q_0.5` between the bounds and no
+# `pred`. The median of the fourth row (store_b, with an observed value) is
+# missing.
+predictions_quantiles_multi_before_pred = (
+    predictions_quantiles_multi
+    .rename(columns={"pred": "q_0.5"})
+    [["level", "fold", "step", "y_true", "q_0.1", "q_0.5", "q_0.9"]]
+    .copy()
+)
+predictions_quantiles_multi_before_pred.iloc[3, 5] = np.nan
 
 # 40 rows, above `MAX_CONTEXT_DATAFRAME_ROWS`, so the golden captures the
 # truncation notice as well as the head, tail, and per-column summary.

@@ -254,7 +254,9 @@ def render_forecast_foundation(
 
     # --- Predict ---
     # `predict_interval` returns `pred`, `lower_bound` and `upper_bound`,
-    # the columns every other forecaster returns, with the median as `pred`.
+    # the columns every other forecaster returns. Since skforecast 0.28 its
+    # `pred` is the point forecast of `predict` (the median, unless the
+    # `point_estimate` of the adapter selects another).
     if plan.interval_method is not None:
         interval = list(plan.interval) if plan.interval is not None else [0.1, 0.9]
         core_lines.append("# Predict intervals (native quantiles)")
