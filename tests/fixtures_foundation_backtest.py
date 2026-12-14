@@ -37,7 +37,9 @@ POINT_OFFSET = 0.25
 QUANTILE_SPREAD = 40.0
 
 # Arguments of `predict` in the adapter contract of skforecast 0.28.
-_ADAPTER_PREDICT_ARGUMENTS = ["self", "steps", "context", "context_exog", "exog", "quantiles"]
+_ADAPTER_PREDICT_ARGUMENTS = [
+    "self", "steps", "context", "context_exog", "exog", "quantiles"
+]
 
 
 def _fake_predict(self, steps, context, context_exog, exog, quantiles):

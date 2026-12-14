@@ -26,7 +26,10 @@ def _backtest(data: pd.DataFrame, target: str | list[str], interval: list[float]
     """
     profile = assistant.profile(data=data, target=target, date_column="date")
     plan = assistant.plan(
-        profile, steps=5, forecaster="ForecasterFoundation", interval=interval
+        profile    = profile,
+        steps      = 5,
+        forecaster = "ForecasterFoundation",
+        interval   = interval,
     )
 
     return assistant.backtest(
@@ -41,12 +44,13 @@ def _backtest(data: pd.DataFrame, target: str | list[str], interval: list[float]
 
 
 @pytest.mark.parametrize(
-    "point_forecast_source, interval, expected_columns, expected_pred, "
-    "expected_mae, expected_error_by_step, expected_coverage",
+    "point_forecast_source, interval, expected_quantiles, expected_columns, "
+    "expected_pred, expected_mae, expected_error_by_step, expected_coverage",
     [
         (
             "median_quantile",
             [0.1, 0.9],
+            "    quantiles         = [0.1, 0.9],\n",
             ["level", "fold", "step", "y_true", "pred", "q_0.1", "q_0.9"],
             [30.5, 31.5],
             0.5,
@@ -56,6 +60,7 @@ def _backtest(data: pd.DataFrame, target: str | list[str], interval: list[float]
         (
             "same_call",
             [0.1, 0.9],
+            "    quantiles         = [0.1, 0.9],\n",
             ["level", "fold", "step", "y_true", "pred", "q_0.1", "q_0.9"],
             [30.75, 31.75],
             0.45,
@@ -65,6 +70,7 @@ def _backtest(data: pd.DataFrame, target: str | list[str], interval: list[float]
         (
             "median_quantile",
             [0.5, 0.9],
+            "    quantiles         = [0.5, 0.9],\n",
             ["level", "fold", "step", "y_true", "pred", "q_0.5", "q_0.9"],
             [30.5, 31.5],
             0.5,
@@ -74,6 +80,7 @@ def _backtest(data: pd.DataFrame, target: str | list[str], interval: list[float]
         (
             "same_call",
             [0.5, 0.9],
+            "    quantiles         = [0.5, 0.9],\n",
             ["level", "fold", "step", "y_true", "pred", "q_0.5", "q_0.9"],
             [30.75, 31.75],
             0.45,
@@ -88,10 +95,11 @@ def _backtest(data: pd.DataFrame, target: str | list[str], interval: list[float]
         "point forecast not the median, 0.5 as bound",
     ],
 )
-def test_backtest_foundation_interval_error_by_step_uses_pred(
+def test_backtest_error_by_step_uses_pred_when_foundation_interval(
     monkeypatch,
     point_forecast_source,
     interval,
+    expected_quantiles,
     expected_columns,
     expected_pred,
     expected_mae,
@@ -115,7 +123,7 @@ def test_backtest_foundation_interval_error_by_step_uses_pred(
         "step": [1, 2, 3, 4, 5],
         "mean_absolute_error": expected_error_by_step,
     })
-    assert f"    quantiles         = {interval}," in result.code
+    assert expected_quantiles in result.code
     assert list(result.predictions.columns) == expected_columns
     assert result.predictions["pred"].iloc[:2].tolist() == expected_pred
     assert result.metrics["mean_absolute_error"].iloc[0] == pytest.approx(expected_mae)
@@ -126,7 +134,9 @@ def test_backtest_foundation_interval_error_by_step_uses_pred(
     assert result.metrics["coverage"].iloc[0] == expected_coverage
 
 
-def test_backtest_foundation_interval_multi_series_error_by_step_uses_pred(monkeypatch):
+def test_backtest_error_by_step_uses_pred_when_foundation_interval_multi_series(
+    monkeypatch,
+):
     """
     Test that the backtest of a foundation model with an interval on several
     series computes `error_by_step` per series and step from `pred` when the
