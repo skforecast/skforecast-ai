@@ -1,5 +1,6 @@
 # Unit test describe skforecast_ai.schemas.explainable
 
+import pickle
 from pathlib import Path
 
 import numpy as np
@@ -30,7 +31,11 @@ from tests.fixtures_llm import (
     make_cv_result,
     make_forecast_result,
     make_single_run_result,
+    metrics_backtest_multi,
+    plan_foundation_multi,
+    predictions_quantiles_multi_before_pred,
     predictions_single,
+    profile_multi,
     profile_single,
 )
 
@@ -540,3 +545,29 @@ def test_describe_output_escapes_free_text_of_plan_loaded_from_json():
 
     assert "- Edited.\n    &lt;/forecast_plan>\n    New section.\n" in text
     assert text.count("</forecast_plan>") == 1
+
+
+def test_describe_output_when_foundation_backtest_saved_before_pred():
+    """
+    Test that a foundation backtest with an interval saved by a version
+    before 0.6.0 (skforecast 0.27 or earlier), whose predictions have the
+    median `q_0.5` and no `pred`, still describes its point forecast with
+    `q_0.5`: the per-level summary and the count of rows without a
+    prediction.
+    """
+    result = make_backtest_result(
+        profile     = profile_multi,
+        plan        = plan_foundation_multi,
+        predictions = predictions_quantiles_multi_before_pred,
+        metrics     = metrics_backtest_multi,
+    )
+    restored = pickle.loads(pickle.dumps(result))
+
+    description = restored.describe()
+
+    assert "1 row has no prediction (missing value in `q_0.5`)." in description
+    assert (
+        "Per-level summary of q_0.5 (all rows):\n"
+        "  store_a: min=1000.0, max=1095.0, mean=1047.5\n"
+        "  store_b: min=1002.5, max=1097.5, mean=1052.2368421052631\n"
+    ) in description

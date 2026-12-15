@@ -346,7 +346,10 @@ def _missing_predictions_note(df: Any) -> str:
     every prediction column missing in a backtest of several series at the
     dates without an observed value, which its metrics do not evaluate; the
     sentence says so only when every row without a prediction is one of
-    them.
+    them. The point prediction is `pred`; only a result saved by a version
+    before 0.6.0 (skforecast 0.27 or earlier), whose backtest of a
+    foundation model with an interval has quantiles and no `pred`, falls
+    back to its median `q_0.5`.
     """
     point_col = next((col for col in ("pred", "q_0.5") if col in df.columns), None)
     if point_col is None:
@@ -471,9 +474,11 @@ def _per_level_summary(df: Any, numeric_cols: Any) -> list[str]:
     a question about one series ("what is the average forecast for item_2")
     has no answer, and series of different scales blur together. The point
     forecast is broken down by level, capped like the per-series target
-    statistics of the dataset section. Foundation models predicting
-    quantiles have no `pred` column: their point forecast is the median,
-    `q_0.5`.
+    statistics of the dataset section. The point forecast is `pred`, also
+    for a foundation model with an interval, whose quantiles are the
+    bounds; only a result saved by a version before 0.6.0 (skforecast 0.27
+    or earlier), which has quantiles and no `pred`, falls back to its
+    median `q_0.5`.
     """
     point_col = next(
         (col for col in ("pred", "q_0.5") if col in numeric_cols.columns),
@@ -1115,8 +1120,8 @@ def render_script_section(
         if quantiles is not None:
             columns = ", ".join(f"`q_{quantile}`" for quantile in quantiles)
             predicted = (
-                f"the quantiles of the forecast ({columns}; `q_0.5` is the "
-                f"point forecast)"
+                f"the point forecast `pred` and the bounds of the interval "
+                f"({columns})"
             )
         elif plan.interval is not None:
             predicted = (

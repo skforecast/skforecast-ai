@@ -498,8 +498,10 @@ class BacktestResult(SingleRunResult):
         Full backtest predictions across all folds, with the columns of
         skforecast: `level` (several series), `fold`, `step` (the step of
         the horizon of each prediction), `y_true` (the observed value, from
-        the data), `pred` and the interval bounds. `y_true` reaches the
-        LLM of `ask()` only with `send_data_to_llm=True`.
+        the data), `pred` and the interval bounds (`lower_bound` and
+        `upper_bound`, or for a foundation model the quantiles of the
+        bounds, such as `q_0.1` and `q_0.9`). `y_true` reaches the LLM of
+        `ask()` only with `send_data_to_llm=True`.
     error_by_step : pandas DataFrame, None
         Mean absolute error by step of the horizon, computed by the script
         from `predictions` (column `mean_absolute_error`, one row per

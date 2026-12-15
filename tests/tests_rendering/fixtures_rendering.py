@@ -535,6 +535,18 @@ plan_foundation_with_intervals = ForecastPlan(
     explanation="Foundation model with quantile predictions.",
 )
 
+# An interval with the median as its lower bound: `q_0.5` is a bound of the
+# backtest predictions, not the point forecast, which is `pred`.
+plan_foundation_with_median_bound = plan_foundation_with_intervals.model_copy(
+    update={"interval": [0.5, 0.9]}
+)
+
+# An `interval_method` without `interval` (a plan written by hand): the
+# scripts predict the interval [0.1, 0.9].
+plan_foundation_method_without_interval = plan_foundation_with_intervals.model_copy(
+    update={"interval": None}
+)
+
 plan_foundation_numeric_covariates = ForecastPlan(
     task_type="foundation",
     forecaster="ForecasterFoundation",

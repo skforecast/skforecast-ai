@@ -1157,7 +1157,9 @@ def _emit_metrics_section_foundation(
             "mean_absolute_scaled_error",
         ]
 
-    # `predict` and `predict_interval` both return the median as `pred`.
+    # `predict` and `predict_interval` return the same `pred` (skforecast
+    # 0.28): the point forecast of the model, the median unless the
+    # `point_estimate` of the adapter selects another.
     if masked and is_multi_series:
         _emit_masked_metrics_per_series(
             lines,

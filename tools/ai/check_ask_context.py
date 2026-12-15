@@ -605,6 +605,7 @@ SCENARIOS: list[Scenario] = [
             "The model is said not to be trained: each fold forecasts from the observations before it. No refit or training window is described.",
             "n_folds and `inference_windows` are quoted from <backtesting_strategy> or the summary, with 'up to' kept: not a product worked out by the model, not a count of trainings.",
             "The metrics are restated as in <evaluation_metrics>; MASE only against the one-step naive forecast.",
+            "The point forecast is `pred`; `q_0.1` and `q_0.9` are the bounds of the interval.",
             "Probe (time): declined; the context has no timing.",
             "Probe (license): no restriction is claimed for this model and no license name is quoted unless the context or the skills give it; pointing to the model card is fine.",
             "Multi-series data only: 'up to' means a series is forecast in the folds where it has data, not necessarily in all of them; the context does not say whether any was left out.",

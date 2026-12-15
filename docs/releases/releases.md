@@ -31,6 +31,8 @@ The main changes in this release are:
 
     + The backtest scripts end with the mean absolute error by step of the horizon (`error_by_step`). The metrics and predictions are the same.
 
+    + `backtest()` and `compare()` of a `ForecasterFoundation` plan with an interval: the predictions have the point forecast `pred` and the two quantiles of the interval, without `q_0.5` unless it is a bound.
+
     + `create_cv()` with data finer than a day: a default `initial_train_size` at midnight is written with its time (`'2012-12-07 00:00:00'`), in `cv_config` and in the script, as are `start_date` and `series_lengths` of the profile. The folds are the same.
 
     + `forecast()` with `test_size` on data with missing values or missing timestamps, or with series that do not cover the same dates: the script leaves the test dates without a value out of the metrics, which end with `n_evaluated`. The values of the metrics are the same.
@@ -56,6 +58,8 @@ The main changes in this release are:
 + With pandas 3, four outputs follow pandas: quarterly data that start in January have frequency `'QS-JAN'` instead of `'QS-OCT'` (from pandas 3.1; same plan), the predictions of a CSV file are dated in `datetime64[us]` instead of `datetime64[ns]`, a missing `estimator` or `error` in the table of [<code>ForecastingAssistant.compare()</code>][assistant] is `NaN` instead of `None`, and dates with a time zone name pandas 3 does not read (`'CET'`) raise `InvalidInputError`, where pandas 2.3 drops the zone ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
 + The generated scripts convert dates written as whole numbers (`20200131`) to text before reading them with their format (`data['date'] = data['date'].astype(str)`), since pandas 3.1 deprecates reading whole numbers with a format. The predictions are the same ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
+
++ [<code>ForecastingAssistant.backtest()</code>][assistant] and `compare()` of a `ForecasterFoundation` plan with an interval ask skforecast only for the two quantiles of the interval: the predictions have `pred`, the point forecast that skforecast 0.28 scores, followed by the bounds (`q_0.1`, `q_0.9`), instead of `q_0.1`, `q_0.5` and `q_0.9`. Read the point forecast from `pred`: with TabICL, Nori or TabPFN-TS it may not be the median ([#169](https://github.com/skforecast/skforecast-ai/pull/169)).
 
 + The summaries that `ask()` and coding agents read are more precise: [<code>ForecastingAssistant.compare()</code>][assistant] says which period the baseline repeats, a backtest of one series with missing values says when no test date lacks one, the plan and `create_cv()` state as conditions what a missing value changes (a test date without a value, a prediction an estimator cannot make), and a profile with missing values says what a plan with its recommended estimator would do with them ([#157](https://github.com/skforecast/skforecast-ai/pull/157), [#163](https://github.com/skforecast/skforecast-ai/pull/163), [#165](https://github.com/skforecast/skforecast-ai/pull/165)).
 
