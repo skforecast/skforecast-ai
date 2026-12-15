@@ -58,13 +58,13 @@ RESERVED_RESPONSE_TOKENS = 2048
 # It does not have to hold `foundation-forecasting` whole, which is the
 # reason it went from 20,000 to 25,000 in 0.6.0: that skill is sent as its
 # SKILL.md, the reference common to every adapter and the files of the
-# adapters the question is about (about 11,000 to 12,100 tokens with one
-# adapter, against 21,500 whole), so its cost no longer grows with every
+# adapters the question is about (about 11,500 to 12,600 tokens with one
+# adapter, against 22,700 whole), so its cost no longer grows with every
 # adapter skforecast adds. What the ceiling decides now is how many skills
 # a question about several topics gets: `choosing-a-forecaster`,
 # `foundation-forecasting` with one adapter, `metric-selection` and
 # `backtesting-configuration` added up to about 21,200 tokens when it was
-# set, and to about 25,750 since the sync of 2026-12-14, which grew the
+# set, and to about 26,200 since the syncs of December 2026, which grew the
 # first two: the last one no longer fits.
 # `tools/ai/measure_skill_selection.py` counts what a value cuts.
 MAX_SKILL_TOKENS = 25_000
