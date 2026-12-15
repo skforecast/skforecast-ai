@@ -2670,6 +2670,46 @@ def test_plan_explanation_when_arima_order_given():
     ) in default.explanation
 
 
+@pytest.mark.parametrize(
+    "freq, estimator_kwargs",
+    [
+        ("3D", {"order": [1, 0, 0], "seasonal_order": [1, 0, 0]}),
+        ("MS", {"order": [1, 0, 0], "seasonal_order": [1, 0, 0], "m": 1}),
+    ],
+    ids=["frequency without a seasonal period", "m=1 given"],
+)
+def test_plan_InvalidInputError_when_arima_seasonal_order_and_no_seasonal_period(
+    freq, estimator_kwargs
+):
+    """
+    Test that plan() rejects a given `seasonal_order` other than (0, 0, 0)
+    without a seasonal period (data every three days gets no `m`, or `m=1`
+    given), with the error of the `Arima` constructor of skforecast, instead
+    of a plan whose script fails when it runs.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(
+        data        = pd.DataFrame({
+            "date": pd.date_range("2020-01-01", periods=60, freq=freq),
+            "y":    np.arange(60, dtype=float) % 7,
+        }),
+        target      = "y",
+        date_column = "date",
+    )
+
+    err_msg = re.escape(
+        "`estimator_kwargs` is not valid for Arima: `seasonal_order` = "
+        "(1, 0, 0) needs a seasonal period, but `m` = 1."
+    )
+    with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
+        assistant.plan(
+            profile, steps=6, forecaster="ForecasterStats",
+            estimator_kwargs=estimator_kwargs,
+        )
+
+    assert exc_info.value.field == "estimator_kwargs"
+
+
 def test_plan_output_when_arima_non_seasonal_order_and_no_seasonal_period():
     """
     Test that `seasonal_order=(0, 0, 0)` without `order` is accepted when

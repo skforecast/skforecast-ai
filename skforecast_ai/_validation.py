@@ -286,7 +286,8 @@ def resolve_arima_kwargs(
     with `seasonal_order=None`, and, when `check_period` is True, for
     `seasonal_order=(0, 0, 0)` without `order` and a seasonal period above
     1. A given `order` with a `seasonal_order` other than (0, 0, 0) and `m=1`
-    (or no `m`) is not rejected: skforecast fits it.
+    (or no `m`) is not rejected here: the constructor of `Arima` does it,
+    and `validate_estimator_kwargs` builds the model with these arguments.
     """
 
     user_kwargs = dict(estimator_kwargs or {})
