@@ -2336,3 +2336,29 @@ def test_backtest_output_when_stats_interval_80_is_narrower_than_95():
         [[0.6296296296296297, 0.14169101871061165]],
         rtol=5e-4,
     )
+
+
+def test_backtest_output_when_arima_order_given():
+    """
+    Test that backtest() with only `order` fits the model asked for in every
+    fold: the first fold equals `Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0))`
+    fitted by hand on its training data (198 observations), and the script
+    it ran writes that model.
+    """
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+
+    result = assistant.backtest(
+        data=df_h2o, target="x", cv=cv, forecaster="ForecasterStats",
+        estimator_kwargs={"order": [1, 0, 0]}, show_progress=False,
+    )
+
+    assert (
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+        in result.code
+    )
+    np.testing.assert_allclose(
+        result.predictions.loc[result.predictions["fold"] == 0, "pred"].to_numpy(),
+        np.array([1.083051, 1.010886, 0.95521]),
+        rtol=1e-5,
+    )

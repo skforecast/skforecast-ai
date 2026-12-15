@@ -629,3 +629,85 @@ def test_tool_plan_future_exog_notice_of_a_stats_plan_names_only_numeric_columns
     assert [m.split(":")[0] for m in future_exog(recursive)] == [
         "This plan uses the exogenous columns 'promo', 'weekday'"
     ]
+
+
+def test_tool_plan_output_when_arima_order_given_as_json_list(tmp_path):
+    """
+    Test that `plan` takes the ARIMA `order` as a JSON list (the form an
+    agent sends), keeps it as given and its script writes the model asked
+    for, with `seasonal_order=(0, 0, 0)` that was not given.
+    """
+    server, _, profile_id = _profiled(tmp_path)
+
+    result = content_of(
+        call(
+            server,
+            "plan",
+            {
+                "profile_id": profile_id,
+                "steps": 6,
+                "forecaster": "ForecasterStats",
+                "estimator_kwargs": {"order": [1, 0, 0]},
+            },
+        )
+    )
+    code = content_of(call(server, "get_code", {"object_id": result["id"]}))
+
+    assert result["notices"] == []
+    assert (
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+    ) in code["code"]
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs, message",
+    [
+        (
+            {"seasonal_order": [1, 0, 0]},
+            "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without "
+            "`order`: ForecasterStats selects the ARIMA orders automatically "
+            "when `order` is None, and the selection cannot keep a given "
+            "`seasonal_order`. Give `order` too (for example "
+            "`order=(1, 0, 0)`) to fit the model you give, or leave out "
+            "`seasonal_order` to select both orders automatically.",
+        ),
+        (
+            {"seasonal_order": [0, 0, 0]},
+            "`estimator_kwargs` gives `seasonal_order`=(0, 0, 0) without "
+            "`order`, which asks for an automatic non-seasonal model, but "
+            "the seasonal period is m=12. Add `m=1` to select a non-seasonal "
+            "model automatically, or leave out `seasonal_order` to select "
+            "the seasonal one.",
+        ),
+    ],
+    ids=["seasonal_order_without_order", "non_seasonal_with_period"],
+)
+def test_tool_plan_invalid_argument_when_arima_orders_cannot_be_fitted(
+    tmp_path, estimator_kwargs, message
+):
+    """
+    Test that `plan` answers `invalid_argument` on `estimator_kwargs`, with
+    the message that says what to pass, for ARIMA orders skforecast cannot
+    fit, instead of an `execution_failed` with the error of skforecast when
+    the plan runs.
+    """
+    server, _, profile_id = _profiled(tmp_path)
+
+    error = error_of(
+        call(
+            server,
+            "plan",
+            {
+                "profile_id": profile_id,
+                "steps": 6,
+                "forecaster": "ForecasterStats",
+                "estimator_kwargs": estimator_kwargs,
+            },
+        ),
+        "plan",
+    )
+
+    assert error["code"] == "invalid_argument"
+    assert error["field"] == "estimator_kwargs"
+    assert error["message"] == message
+

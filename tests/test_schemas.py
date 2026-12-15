@@ -124,6 +124,68 @@ def test_forecast_plan_ValidationError_when_interval_without_interval_method(
 
 
 @pytest.mark.parametrize(
+    "estimator_kwargs, match",
+    [
+        (
+            {"seasonal_order": [1, 0, 0]},
+            "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without "
+            "`order`",
+        ),
+        (
+            {"order": [1, 0, 0], "seasonal_order": None},
+            "`estimator_kwargs` gives `order`=(1, 0, 0) with "
+            "`seasonal_order=None`",
+        ),
+    ],
+    ids=["seasonal_order_without_order", "order_with_seasonal_order_none"],
+)
+def test_forecast_plan_ValidationError_when_statistical_orders_cannot_be_fitted(
+    estimator_kwargs, match
+):
+    """
+    Test that a ForecastPlan built by hand or loaded from JSON with ARIMA
+    orders that skforecast rejects fails with the same `ValidationError`
+    as the other checks of the estimator, instead of a script that fails
+    when it runs.
+    """
+    with pytest.raises(ValidationError, match=re.escape(match)):
+        ForecastPlan(
+            task_type        = "statistical",
+            forecaster       = "ForecasterStats",
+            estimator        = "Arima",
+            estimator_kwargs = estimator_kwargs,
+            steps            = 10,
+            explanation      = "Test.",
+        )
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs",
+    [{"order": [1, 0, 0]}, {"seasonal_order": [0, 0, 0]}, {"order": None, "m": 12}],
+    ids=lambda dt: f"{dt}",
+)
+def test_forecast_plan_accepts_statistical_orders_that_can_be_fitted(
+    estimator_kwargs,
+):
+    """
+    Test that a ForecastPlan keeps the ARIMA keyword arguments as given
+    when they can be fitted (`seasonal_order=(0, 0, 0)` alone depends on
+    the seasonal period, which the plan does not hold, and is checked where
+    the script is made).
+    """
+    plan = ForecastPlan(
+        task_type        = "statistical",
+        forecaster       = "ForecasterStats",
+        estimator        = "Arima",
+        estimator_kwargs = estimator_kwargs,
+        steps            = 10,
+        explanation      = "Test.",
+    )
+
+    assert plan.estimator_kwargs == estimator_kwargs
+
+
+@pytest.mark.parametrize(
     "estimator, estimator_kwargs, interval, match",
     [
         (None, {}, None, "needs the Hugging Face model ID"),

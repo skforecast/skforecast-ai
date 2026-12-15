@@ -36,6 +36,7 @@ from .fixtures_rendering import (
     plan_single_recursive_no_exog,
     plan_statistical,
     plan_statistical_exog,
+    plan_statistical_order,
     profile_multi_long,
     profile_multi_long_exog,
     profile_multi_wide,
@@ -1461,4 +1462,71 @@ def test_render_backtesting_single_series_output_when_feature_overrides():
         "print(error_by_step)"
     )
 
+    assert result.full_script == expected
+
+
+def test_render_backtesting_statistical_output_when_order_given():
+    """
+    Test that render_backtesting_statistical writes the same model as the
+    forecast script when `estimator_kwargs` gives only `order`: a tuple,
+    `seasonal_order=(0, 0, 0)` and the comment that says so.
+    """
+    result = render_backtesting_statistical(
+        plan_statistical_order, profile_single_no_exog, cv_basic
+    )
+
+    expected = (
+        'import pandas as pd\n'
+        'from skforecast.stats import Arima\n'
+        'from skforecast.recursive import ForecasterStats\n'
+        'from skforecast.model_selection import TimeSeriesFold, backtesting_stats\n'
+        '\n'
+        '# Load data\n'
+        "data = pd.read_csv('data.csv')\n"
+        '\n'
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        'data = data.sort_index()\n'
+        '\n'
+        '# Create forecaster (ARIMA with the given order)\n'
+        '# `seasonal_order` was not given, so the model has no seasonal component\n'
+        'forecaster = ForecasterStats(\n'
+        '    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=7),\n'
+        ')\n'
+        '\n'
+        '# Time series cross-validation configuration\n'
+        'cv = TimeSeriesFold(\n'
+        '    steps              = 10,\n'
+        '    initial_train_size = 80,\n'
+        '    refit              = True,\n'
+        '    fixed_train_size   = True,\n'
+        ')\n'
+        '\n'
+        '# Run backtesting\n'
+        'metrics, predictions = backtesting_stats(\n'
+        '    forecaster        = forecaster,\n'
+        "    y                 = data['sales'],\n"
+        '    cv                = cv,\n'
+        "    metric            = ['mean_absolute_error', 'root_mean_squared_error', 'mean_absolute_scaled_error'],\n"
+        '    freeze_params     = True,\n'
+        "    n_jobs            = 'auto',\n"
+        '    verbose           = False,\n'
+        '    show_progress     = True,\n'
+        '    suppress_warnings = True,\n'
+        ')\n'
+        '\n'
+        'print(metrics)\n'
+        'print(predictions.head())\n'
+        '\n'
+        '# Mean absolute error by step of the horizon\n'
+        'error_by_step = (\n'
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        '    .abs()\n'
+        "    .groupby(predictions['step'])\n"
+        '    .mean()\n'
+        "    .reset_index(name='mean_absolute_error')\n"
+        ')\n'
+        'print(error_by_step)'
+    )
     assert result.full_script == expected

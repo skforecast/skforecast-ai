@@ -39,6 +39,7 @@ from .fixtures_csv_dialect import (
     write_excel_es,
     write_thousands,
 )
+from .fixtures_datasets import df_h2o
 from .fixtures_assistant import (
     df_categorical_exog,
     df_day_first,
@@ -371,6 +372,44 @@ class TestPlan:
         )
         assert result.exit_code != 0
         assert "Invalid JSON" in result.output
+
+    def test_plan_estimator_kwargs_arima_order_as_json_list(self, tmp_path):
+        """
+        Plan with a JSON list for the ARIMA `order` (JSON has no tuples)
+        keeps it as given in the plan and says in the explanation that the
+        model is not selected automatically.
+        """
+        csv_path = _write_csv(tmp_path, df_h2o.reset_index())
+        result = runner.invoke(
+            app,
+            ["plan", csv_path, "--target", "x", "--date-column", "fecha",
+             "--steps", "6", "--forecaster", "ForecasterStats",
+             "--estimator-kwargs", '{"order": [1, 0, 0]}',
+             "--format", "json", "--quiet"],
+        )
+        assert result.exit_code == 0
+        plan = json.loads(result.output)["plan"]
+        assert plan["estimator_kwargs"] == {"order": [1, 0, 0]}
+        assert "the model is not selected automatically" in plan["explanation"]
+
+    def test_plan_estimator_kwargs_arima_orders_rejected(self, tmp_path):
+        """
+        Plan with ARIMA orders that skforecast cannot fit exits with an
+        error that says what to pass, before any script runs.
+        """
+        csv_path = _write_csv(tmp_path, df_h2o.reset_index())
+        result = runner.invoke(
+            app,
+            ["plan", csv_path, "--target", "x", "--date-column", "fecha",
+             "--steps", "6", "--forecaster", "ForecasterStats",
+             "--estimator-kwargs", '{"seasonal_order": [1, 0, 0]}', "--quiet"],
+        )
+        assert result.exit_code != 0
+        output = " ".join(result.output.split())
+        assert (
+            "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without "
+            "`order`: ForecasterStats selects the ARIMA orders automatically"
+        ) in output
 
     def test_plan_estimator_kwargs_not_dict(self, tmp_path):
         """
@@ -3283,3 +3322,31 @@ class TestDayFirstDates:
             "exog_future['date'] = pd.to_datetime(exog_future['date'])\n"
             in data["code"]
         )
+
+
+# ---------------------------------------------------------------------------
+# ARIMA orders through forecast-code
+# ---------------------------------------------------------------------------
+
+
+class TestForecastCodeArimaOrder:
+    """Tests for the ARIMA `order` given to `forecast-code`."""
+
+    def test_forecast_code_arima_order_as_json_list(self, tmp_path):
+        """
+        forecast-code writes the model the JSON `order` asks for, with the
+        `seasonal_order` the script adds and the comment that says so.
+        """
+        csv_path = _write_csv(tmp_path, df_h2o.reset_index())
+        result = runner.invoke(
+            app,
+            ["forecast-code", csv_path, "--target", "x", "--date-column", "fecha",
+             "--steps", "6", "--forecaster", "ForecasterStats",
+             "--estimator-kwargs", '{"order": [1, 0, 0]}', "--quiet"],
+        )
+        assert result.exit_code == 0
+        assert "# Create forecaster (ARIMA with the given order)" in result.output
+        assert (
+            "estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),"
+        ) in result.output
+

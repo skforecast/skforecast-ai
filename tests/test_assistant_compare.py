@@ -4798,3 +4798,75 @@ def test_compare_default_candidates_leave_out_exog_when_the_user_did(monkeypatch
         "Baseline (seasonal naive)": False,
     }
     assert result.strategy_plan_name == "ForecasterRecursive"
+
+
+def test_compare_output_when_statistical_candidate_gives_arima_order():
+    """
+    Test that a ForecasterStats candidate with only `order` runs the model it
+    asks for next to the automatic one (same forecaster, so the same folds):
+    its plan keeps the `order` as given, its script writes
+    `seasonal_order=(0, 0, 0)` and its first fold equals the model fitted by
+    hand.
+    """
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+
+    result = assistant.compare(
+        data=df_h2o, target="x", cv=cv, show_progress=False,
+        candidates=[
+            ("ar1", {
+                "forecaster": "ForecasterStats",
+                "estimator_kwargs": {"order": [1, 0, 0]},
+            }),
+            ("auto", {"forecaster": "ForecasterStats"}),
+        ],
+    )
+
+    ar1 = result.candidates["ar1"]
+    assert result.failures == {}
+    assert ar1.plan.estimator_kwargs == {"order": [1, 0, 0]}
+    assert (
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+        in ar1.code
+    )
+    assert (
+        "    estimator = Arima(order=None, seasonal_order=None, m=12),\n"
+        in result.candidates["auto"].code
+    )
+    np.testing.assert_allclose(
+        ar1.predictions.loc[ar1.predictions["fold"] == 0, "pred"].to_numpy(),
+        np.array([1.083051, 1.010886, 0.95521]),
+        rtol=1e-5,
+    )
+
+
+def test_compare_records_failure_when_statistical_candidate_gives_unfittable_orders():
+    """
+    Test that a ForecasterStats candidate whose orders skforecast cannot
+    fit fails when its plan is made, with the error of the plan and not the
+    one of skforecast from inside its script, and is ranked last without
+    stopping the others.
+    """
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+
+    with pytest.warns(CandidateFailedWarning, match="Candidate 'bad' failed"):
+        result = assistant.compare(
+            data=df_h2o, target="x", cv=cv, show_progress=False, baseline=False,
+            candidates=[
+                ("auto", {"forecaster": "ForecasterStats"}),
+                ("bad", {
+                    "forecaster": "ForecasterStats",
+                    "estimator_kwargs": {"order": [1, 0, 0], "seasonal_order": None},
+                }),
+            ],
+        )
+
+    assert list(result.failures) == ["bad"]
+    failure = result.failures["bad"]
+    assert failure.error_type == "InvalidInputError"
+    assert failure.message.startswith(
+        "`estimator_kwargs` gives `order`=(1, 0, 0) with `seasonal_order=None`, "
+        "which selects the model automatically and cannot keep `order`."
+    )
+    assert list(result.results["name"]) == ["auto", "bad"]

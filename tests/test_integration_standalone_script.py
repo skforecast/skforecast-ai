@@ -369,6 +369,66 @@ def test_standalone_script_matches_forecast_when_statistical(tmp_path):
     _assert_same_predictions(_run_standalone(code, tmp_path), executed.predictions)
 
 
+def test_standalone_script_matches_forecast_when_arima_order_given(tmp_path):
+    """
+    Test that the ForecasterStats script of a plan with only `order`, run as
+    a file, fits the model asked for: it yields the predictions of forecast()
+    and those of `Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0))` fitted by
+    hand on the same training data (values taken from skforecast), not those
+    of the automatic selection that skforecast used to run in its place.
+    """
+    csv_path = tmp_path / "h2o.csv"
+    df_h2o.to_csv(csv_path)
+    assistant = ForecastingAssistant()
+    kwargs = dict(
+        data=csv_path, target="x", date_column="fecha", steps=6,
+        test_size=6, forecaster="ForecasterStats",
+        estimator_kwargs={"order": [1, 0, 0]},
+    )
+
+    code = assistant.forecast_code(**kwargs).code
+    executed = assistant.forecast(**kwargs)
+    standalone = _run_standalone(code, tmp_path)
+
+    assert "estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12)," in code
+    _assert_same_predictions(standalone, executed.predictions)
+    np.testing.assert_allclose(
+        standalone["pred"].to_numpy(),
+        [1.083051, 1.010886, 0.95521, 0.912255, 0.879115, 0.853547],
+        rtol=1e-5,
+    )
+
+
+def test_standalone_backtesting_script_matches_backtest_when_arima_order_given(
+    tmp_path,
+):
+    """
+    Test that the backtesting script of a ForecasterStats plan with only
+    `order`, run as a file, yields the predictions of backtest(), whose first
+    fold is the model fitted by hand.
+    """
+    csv_path = tmp_path / "h2o.csv"
+    df_h2o.to_csv(csv_path)
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+    kwargs = dict(
+        data=csv_path, target="x", date_column="fecha", cv=cv,
+        forecaster="ForecasterStats", estimator_kwargs={"order": [1, 0, 0]},
+    )
+
+    code = assistant.backtest_code(**kwargs).code
+    executed = assistant.backtest(**kwargs, show_progress=False)
+    standalone = _run_standalone(code, tmp_path)
+
+    np.testing.assert_allclose(
+        standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
+        rtol=1e-6,
+    )
+    np.testing.assert_allclose(
+        standalone["pred"].to_numpy()[:3], [1.083051, 1.010886, 0.95521], rtol=1e-5
+    )
+
+
 def test_standalone_script_matches_forecast_when_baseline(tmp_path):
     """
     Test that the ForecasterEquivalentDate (baseline) script, with conformal

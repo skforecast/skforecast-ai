@@ -821,3 +821,26 @@ def test_backtest_code_reads_csv_with_the_dialect_of_the_file(tmp_path):
     assert "decimal=" not in comma.code
     assert result.profile.data_profile.csv_sep == ";"
     assert result.profile.data_profile.csv_decimal == ","
+
+
+def test_backtest_code_output_when_arima_order_given():
+    """
+    Test that backtest_code() writes the same ARIMA model as forecast_code()
+    when `estimator_kwargs` gives only `order`.
+    """
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+
+    code = assistant.backtest_code(
+        data=df_h2o, target="x", cv=cv, forecaster="ForecasterStats",
+        estimator_kwargs={"order": [1, 0, 0]},
+    ).code
+
+    assert (
+        "# Create forecaster (ARIMA with the given order)\n"
+        "# `seasonal_order` was not given, so the model has no seasonal "
+        "component\n"
+        "forecaster = ForecasterStats(\n"
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+        ")\n"
+    ) in code

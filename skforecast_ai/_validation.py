@@ -200,9 +200,10 @@ def validate_estimator(
     -----
     A `ValueError` is raised for a machine-learning estimator outside
     `SUPPORTED_ESTIMATORS`, for an estimator other than `'Arima'` in a
-    statistical plan (the script always builds an ARIMA model), and for a
-    key that is not a valid Python parameter name. Foundation and baseline
-    estimators are validated elsewhere.
+    statistical plan (the script always builds an ARIMA model), for a
+    key that is not a valid Python parameter name, and for ARIMA orders that
+    `resolve_arima_kwargs` rejects. Foundation and baseline estimators are
+    validated elsewhere.
     """
 
     validate_kwarg_names(estimator_kwargs)
@@ -227,6 +228,128 @@ def validate_estimator(
             f"through `estimator_kwargs`.",
             field = "estimator",
         )
+
+    if task_type == "statistical":
+        # The orders that cannot be fitted, whatever the seasonal period; the
+        # one that depends on it is checked where the frequency is known.
+        resolve_arima_kwargs(estimator_kwargs, check_period=False)
+
+
+_NO_SEASONAL_ORDER = (0, 0, 0)
+
+
+def resolve_arima_kwargs(
+    estimator_kwargs: dict | None,
+    seasonal_period: int | None = None,
+    check_period: bool = True,
+) -> tuple[dict[str, object], bool]:
+    """
+    Keyword arguments of the `Arima` model that the script of a
+    `ForecasterStats` plan writes, and the check that skforecast accepts
+    them.
+
+    The script starts from `order=None, seasonal_order=None` (both orders
+    selected automatically) and the seasonal period of the frequency, and
+    puts `estimator_kwargs` on top. skforecast fits a given model only when
+    `order` is a tuple and `seasonal_order` is not None, and selects the
+    model automatically only with `order=None` and `seasonal_order=None`
+    (or `seasonal_order=(0, 0, 0)` with `m=1`). So a given `order` without
+    `seasonal_order` gets `seasonal_order=(0, 0, 0)`, written in the script,
+    and the mixes that have no such fix are rejected here, before the
+    script runs.
+
+    Parameters
+    ----------
+    estimator_kwargs : dict, None
+        Keyword arguments for the estimator, as the user gave them.
+    seasonal_period : int, None, default None
+        Seasonal period `m` the script writes for the frequency of the data.
+        None when it writes none, which leaves the `m=1` of skforecast.
+    check_period : bool, default True
+        Whether to check `seasonal_order=(0, 0, 0)` against the seasonal
+        period. False where the frequency is not known (the plan model).
+
+    Returns
+    -------
+    arima_kwargs : dict
+        Keyword arguments in the order the script writes them. `order` and
+        `seasonal_order` are tuples, whether the user gave tuples or lists
+        (JSON has no tuples).
+    seasonal_order_defaulted : bool
+        True when `order` is given without `seasonal_order` and the script
+        writes `seasonal_order=(0, 0, 0)` for it.
+
+    Notes
+    -----
+    An `InvalidInputError` (a `ValueError`) is raised for a
+    `seasonal_order` other than (0, 0, 0) without `order`, for an `order`
+    with `seasonal_order=None`, and, when `check_period` is True, for
+    `seasonal_order=(0, 0, 0)` without `order` and a seasonal period above
+    1. A given `order` with a `seasonal_order` other than (0, 0, 0) and `m=1`
+    (or no `m`) is not rejected: skforecast fits it.
+    """
+
+    user_kwargs = dict(estimator_kwargs or {})
+    arima_kwargs: dict[str, object] = {"order": None, "seasonal_order": None}
+    if seasonal_period is not None:
+        arima_kwargs["m"] = seasonal_period
+    arima_kwargs.update(user_kwargs)
+    for key in ("order", "seasonal_order"):
+        if isinstance(arima_kwargs[key], list):
+            arima_kwargs[key] = tuple(arima_kwargs[key])
+    order = arima_kwargs["order"]
+    seasonal_order = arima_kwargs["seasonal_order"]
+    seasonal_order_given = "seasonal_order" in user_kwargs
+
+    if order is not None:
+        if not seasonal_order_given:
+            arima_kwargs["seasonal_order"] = _NO_SEASONAL_ORDER
+            return arima_kwargs, True
+        if seasonal_order is None:
+            raise InvalidInputError(
+                f"`estimator_kwargs` gives `order`={order} with "
+                f"`seasonal_order=None`, which selects the model "
+                f"automatically and cannot keep `order`. Leave out "
+                f"`seasonal_order` for a model with that order and no "
+                f"seasonal component (the script writes "
+                f"`seasonal_order={_NO_SEASONAL_ORDER}`), give a "
+                f"`seasonal_order` tuple, or leave out `order` to select "
+                f"both orders automatically.",
+                field = "estimator_kwargs",
+            )
+        return arima_kwargs, False
+
+    if not isinstance(seasonal_order, tuple):
+        # None (both orders selected) or a value the constructor rejects.
+        return arima_kwargs, False
+    if seasonal_order != _NO_SEASONAL_ORDER:
+        raise InvalidInputError(
+            f"`estimator_kwargs` gives `seasonal_order`={seasonal_order} "
+            f"without `order`: ForecasterStats selects the ARIMA orders "
+            f"automatically when `order` is None, and the selection cannot "
+            f"keep a given `seasonal_order`. Give `order` too (for example "
+            f"`order=(1, 0, 0)`) to fit the model you give, or leave out "
+            f"`seasonal_order` to select both orders automatically.",
+            field = "estimator_kwargs",
+        )
+    period = arima_kwargs.get("m", 1)
+    if (
+        check_period
+        and isinstance(period, int)
+        and not isinstance(period, bool)
+        and period > 1
+    ):
+        raise InvalidInputError(
+            f"`estimator_kwargs` gives `seasonal_order`="
+            f"{_NO_SEASONAL_ORDER} without `order`, which asks for an "
+            f"automatic non-seasonal model, but the seasonal period is "
+            f"m={period}. Add `m=1` to select a non-seasonal model "
+            f"automatically, or leave out `seasonal_order` to select the "
+            f"seasonal one.",
+            field = "estimator_kwargs",
+        )
+
+    return arima_kwargs, False
 
 
 def _estimator_class(estimator: str | None) -> type | None:
@@ -364,6 +487,7 @@ def _library_param_names(estimator: str) -> set[str]:
 def validate_estimator_kwargs(
     estimator: str,
     estimator_kwargs: dict | None,
+    seasonal_period: int | None = None,
 ) -> list[str]:
     """
     Check the keyword argument names against the estimator constructor.
@@ -381,6 +505,11 @@ def validate_estimator_kwargs(
         Name of a supported estimator.
     estimator_kwargs : dict, None
         Keyword arguments for the estimator.
+    seasonal_period : int, None, default None
+        Seasonal period `m` that the script of a `ForecasterStats` plan
+        writes for the frequency of the data (None when it writes none).
+        Only read for `'Arima'`, whose `estimator_kwargs` are checked as
+        the script writes them (`resolve_arima_kwargs`).
 
     Returns
     -------
@@ -429,7 +558,14 @@ def validate_estimator_kwargs(
             f"{estimator} has no parameter {key!r}.{hint}{listed}",
             field = "estimator_kwargs",
         )
-    _check_estimator_kwarg_values(cls, estimator, estimator_kwargs)
+    if estimator == "Arima":
+        # The script builds the model with its own defaults on top of which
+        # the user's keys go, so that is what is checked: the constructor
+        # defaults (`order=(1, 0, 0)`) never reach the model.
+        arima_kwargs, _ = resolve_arima_kwargs(estimator_kwargs, seasonal_period)
+        _check_estimator_kwarg_values(cls, estimator, arima_kwargs)
+    else:
+        _check_estimator_kwarg_values(cls, estimator, estimator_kwargs)
 
     return warning_messages
 
@@ -444,7 +580,8 @@ def _check_estimator_kwarg_values(
     with them, so a wrong value fails when the plan is made and not when
     its script fits the estimator.
 
-    The constructor of the `Arima` model checks its values; those of
+    The constructor of the `Arima` model checks its values (and gets the
+    keyword arguments the script writes, not only the user's); those of
     scikit-learn only store them, and `_validate_params` applies the
     constraints that `fit` would apply, without data. The other libraries
     (LightGBM, XGBoost, CatBoost) check their values only when they fit.

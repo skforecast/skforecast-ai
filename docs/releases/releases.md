@@ -35,6 +35,8 @@ The main changes in this release are:
 
     + `forecast()` with `test_size` on data with missing values or missing timestamps, or with series that do not cover the same dates: the script leaves the test dates without a value out of the metrics, which end with `n_evaluated`. The values of the metrics are the same.
 
+    + `ForecasterStats` with an `order` in `estimator_kwargs`: the model fitted is the one asked for, no longer the one selected automatically, so its predictions and metrics change. Without `seasonal_order` it has no seasonal component; pass `seasonal_order` for one.
+
     See **Changed** and **Fixed**.
 
 
@@ -85,6 +87,8 @@ The main changes in this release are:
 + A text exogenous variable of dtype `string` in data passed in memory was read as numeric, and the run failed with `could not convert string to float`. It is now categorical, as text of dtype `object` ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
 + Fixed an issue in [<code>ForecastingAssistant.forecast()</code>][assistant] where long-format `exog` passed in memory with its dates as whole numbers (`20200131`) raised an error about rows missing for the dates to forecast. The error now says that the dates are whole numbers and how to convert them ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
+
++ Fixed an issue in [<code>ForecastingAssistant.plan()</code>][assistant] with `ForecasterStats` where the `order` of `estimator_kwargs` was ignored (the model was selected automatically) and, with skforecast 0.28, `forecast()` failed with an error of `Arima`. The given `order` is now fitted, with no seasonal component unless `seasonal_order` is given (the script writes `seasonal_order=(0, 0, 0)`). Orders skforecast cannot fit, such as `seasonal_order` without `order`, raise `InvalidInputError` saying what to pass, and `{'seasonal_order': None}` and `{'order': None, 'm': 12}` are no longer rejected ([#170](https://github.com/skforecast/skforecast-ai/pull/170)).
 
 
 ## 0.5.0 <small>Nov 11, 2026</small> { id="0.5.0" }

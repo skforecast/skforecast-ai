@@ -52,6 +52,15 @@ df_no_exog = pd.DataFrame(
     }
 )
 
+# --- Single series every three days (60 observations): a frequency without
+# a seasonal period for the ARIMA script ---
+df_every_three_days = pd.DataFrame(
+    {
+        "date": pd.date_range("2023-01-01", periods=60, freq="3D"),
+        "y": np.sin(np.arange(60) / 4) + np.arange(60) / 30,
+    }
+)
+
 # --- Single series with hourly frequency (200 observations) ---
 _n_obs_hourly = 200
 _dates_hourly = pd.date_range("2023-01-01", periods=_n_obs_hourly, freq="h")

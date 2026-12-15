@@ -128,6 +128,51 @@ def test_validate_estimator_ValueError_when_statistical_estimator_not_arima():
 
 
 @pytest.mark.parametrize(
+    "estimator_kwargs, err_msg",
+    [
+        (
+            {"seasonal_order": [1, 0, 0]},
+            "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without "
+            "`order`: ForecasterStats selects the ARIMA orders automatically",
+        ),
+        (
+            {"order": (1, 0, 0), "seasonal_order": None},
+            "`estimator_kwargs` gives `order`=(1, 0, 0) with "
+            "`seasonal_order=None`, which selects the model automatically",
+        ),
+    ],
+    ids=["seasonal_order_without_order", "order_with_seasonal_order_none"],
+)
+def test_validate_estimator_InvalidInputError_when_statistical_orders_cannot_be_fitted(
+    estimator_kwargs, err_msg
+):
+    """
+    Test that a statistical plan rejects the ARIMA orders skforecast cannot
+    fit, which the plan model also checks, so a plan loaded from JSON fails
+    when it is loaded and not when its script runs.
+    """
+    with pytest.raises(InvalidInputError, match=re.escape(err_msg)) as exc_info:
+        validate_estimator(
+            estimator        = "Arima",
+            estimator_kwargs = estimator_kwargs,
+            task_type        = "statistical",
+        )
+
+    assert exc_info.value.field == "estimator_kwargs"
+
+
+def test_validate_estimator_leaves_non_seasonal_order_to_the_seasonal_period():
+    """
+    Test that `seasonal_order=(0, 0, 0)` without `order` passes here, where
+    the frequency of the data is not known: it fails only with a seasonal
+    period above 1, which `plan()` and the renderer check.
+    """
+    assert validate_estimator(
+        "Arima", {"seasonal_order": [0, 0, 0]}, "statistical"
+    ) is None
+
+
+@pytest.mark.parametrize(
     "estimator, estimator_kwargs, task_type",
     [
         ("LGBMRegressor", {"n_estimators": 10}, "single_series"),
@@ -191,6 +236,71 @@ def test_validate_estimator_kwargs_output_when_arima_names_valid():
     messages = validate_estimator_kwargs("Arima", {"order": (1, 0, 0)})
 
     assert messages == []
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs, seasonal_period",
+    [
+        ({"order": (1, 0, 0)}, 12),
+        ({"order": [1, 0, 0], "seasonal_order": [1, 0, 0]}, 12),
+        # Valid for the script, which writes `order=None` itself; the `order`
+        # of the constructor, (1, 0, 0), never reaches the model.
+        ({"seasonal_order": None}, 12),
+        ({"order": None, "m": 12}, 12),
+        ({"order": None, "m": 12}, None),
+        ({"seasonal_order": [0, 0, 0], "m": 1}, 12),
+        ({"seasonal_order": [0, 0, 0]}, None),
+    ],
+    ids=lambda dt: f"{dt}",
+)
+def test_validate_estimator_kwargs_output_when_arima_orders_valid(
+    estimator_kwargs, seasonal_period
+):
+    """
+    Test that the keyword arguments of Arima are checked as the script
+    writes them, on top of its own defaults (`order=None`,
+    `seasonal_order=None` and the seasonal period), so valid combinations
+    that the constructor alone rejects with its own defaults pass.
+    """
+    messages = validate_estimator_kwargs(
+        "Arima", estimator_kwargs, seasonal_period=seasonal_period
+    )
+
+    assert messages == []
+
+
+def test_validate_estimator_kwargs_InvalidInputError_when_arima_non_seasonal_with_period():
+    """
+    Test that `seasonal_order=(0, 0, 0)` without `order` is rejected with
+    the error of the plan, not with the one of skforecast, when the script
+    writes a seasonal period above 1.
+    """
+    err_msg = re.escape(
+        "`estimator_kwargs` gives `seasonal_order`=(0, 0, 0) without `order`, "
+        "which asks for an automatic non-seasonal model, but the seasonal "
+        "period is m=12. Add `m=1` to select a non-seasonal model "
+        "automatically, or leave out `seasonal_order` to select the seasonal "
+        "one."
+    )
+    with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
+        validate_estimator_kwargs(
+            "Arima", {"seasonal_order": [0, 0, 0]}, seasonal_period=12
+        )
+
+    assert exc_info.value.field == "estimator_kwargs"
+
+
+def test_validate_estimator_kwargs_InvalidInputError_when_arima_order_length_wrong():
+    """
+    Test that a value skforecast rejects still raises through the
+    constructor, with the orders as the script writes them.
+    """
+    err_msg = re.escape(
+        "`estimator_kwargs` is not valid for Arima: `order` must be a tuple "
+        "of length 3, got length 2"
+    )
+    with pytest.raises(InvalidInputError, match=err_msg):
+        validate_estimator_kwargs("Arima", {"order": [1, 0]}, seasonal_period=12)
 
 
 def test_validate_estimator_kwargs_UserWarning_when_passthrough_name_unknown():

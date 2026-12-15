@@ -1,12 +1,17 @@
 # Unit test render_forecast_statistical rendering
 
+import re
+
 import pytest
 
 from skforecast_ai.rendering import render_forecast_statistical
+from skforecast_ai.exceptions import InvalidInputError
 from skforecast_ai.schemas import RenderedScript
 
 from .fixtures_rendering import (
     plan_statistical,
+    plan_statistical_order,
+    plan_statistical_orders,
     plan_statistical_exog,
     plan_statistical_with_intervals,
     profile_single_mixed_exog,
@@ -318,3 +323,194 @@ def test_render_forecast_statistical_output_when_target_has_missing_values():
         "# and call predict() on the desired horizon.\n"
     )
     assert result.full_script == expected
+
+
+def test_render_forecast_statistical_output_when_order_given():
+    """
+    Test that render_forecast_statistical writes the model the plan asks for
+    when `estimator_kwargs` gives `order` (as a list, which JSON gives):
+    a tuple, `seasonal_order=(0, 0, 0)` that the plan did not give, the
+    comment that says so, and the seasonal period of the frequency kept.
+    """
+    result = render_forecast_statistical(plan_statistical_order, profile_single_no_exog)
+
+    expected = (
+        'import pandas as pd\n'
+        'from sklearn.metrics import mean_absolute_error, root_mean_squared_error\n'
+        'from skforecast.metrics import mean_absolute_scaled_error\n'
+        'from skforecast.stats import Arima\n'
+        'from skforecast.recursive import ForecasterStats\n'
+        '\n'
+        '# Load data\n'
+        "data = pd.read_csv('data.csv')\n"
+        '\n'
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        'data = data.sort_index()\n'
+        '\n'
+        '# Train/test split\n'
+        "end_train = '2023-03-12'  # last training date, adjust to change the split point\n"
+        'data_train = data.loc[:end_train]\n'
+        'data_test  = data.loc[data.index > end_train]\n'
+        '\n'
+        'print(\n'
+        '    f"Train dates : {data_train.index.min()} --- {data_train.index.max()}  (n={len(data_train)})"\n'
+        ')\n'
+        'print(\n'
+        '    f"Test dates  : {data_test.index.min()} --- {data_test.index.max()}  (n={len(data_test)})"\n'
+        ')\n'
+        '\n'
+        '# Create forecaster (ARIMA with the given order)\n'
+        '# `seasonal_order` was not given, so the model has no seasonal component\n'
+        'forecaster = ForecasterStats(\n'
+        '    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=7),\n'
+        ')\n'
+        '\n'
+        '# Fit\n'
+        "forecaster.fit(y=data_train['sales'])\n"
+        '\n'
+        '# Predict\n'
+        'steps = 10\n'
+        'predictions = forecaster.predict(steps=steps)\n'
+        'print(predictions)\n'
+        '\n'
+        '# Evaluate on test set\n'
+        "actual = data_test['sales'].iloc[:steps]\n"
+        'mae = mean_absolute_error(actual, predictions)\n'
+        'rmse = root_mean_squared_error(actual, predictions)\n'
+        'mase = mean_absolute_scaled_error(\n'
+        '    y_true  = actual,\n'
+        '    y_pred  = predictions,\n'
+        "    y_train = data_train['sales'],\n"
+        ')\n'
+        '\n'
+        'print(f"MAE  : {mae:.4f}")\n'
+        'print(f"RMSE : {rmse:.4f}")\n'
+        'print(f"MASE : {mase:.4f}")\n'
+        '\n'
+        '# NOTE: This script uses a train/test split for demonstration purposes.\n'
+        '# For production forecasting, retrain with all available data\n'
+        '# and call predict() on the desired horizon.\n'
+    )
+    assert result.full_script == expected
+
+
+def test_render_forecast_statistical_output_when_order_and_seasonal_order_given():
+    """
+    Test that render_forecast_statistical writes both orders as tuples,
+    whether the plan holds tuples or lists, and no comment about a default
+    `seasonal_order`.
+    """
+    result = render_forecast_statistical(plan_statistical_orders, profile_single_no_exog)
+
+    expected = (
+        'import pandas as pd\n'
+        'from sklearn.metrics import mean_absolute_error, root_mean_squared_error\n'
+        'from skforecast.metrics import mean_absolute_scaled_error\n'
+        'from skforecast.stats import Arima\n'
+        'from skforecast.recursive import ForecasterStats\n'
+        '\n'
+        '# Load data\n'
+        "data = pd.read_csv('data.csv')\n"
+        '\n'
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        'data = data.sort_index()\n'
+        '\n'
+        '# Train/test split\n'
+        "end_train = '2023-03-12'  # last training date, adjust to change the split point\n"
+        'data_train = data.loc[:end_train]\n'
+        'data_test  = data.loc[data.index > end_train]\n'
+        '\n'
+        'print(\n'
+        '    f"Train dates : {data_train.index.min()} --- {data_train.index.max()}  (n={len(data_train)})"\n'
+        ')\n'
+        'print(\n'
+        '    f"Test dates  : {data_test.index.min()} --- {data_test.index.max()}  (n={len(data_test)})"\n'
+        ')\n'
+        '\n'
+        '# Create forecaster (ARIMA with the given order)\n'
+        'forecaster = ForecasterStats(\n'
+        '    estimator = Arima(order=(2, 1, 1), seasonal_order=(1, 0, 0), m=7),\n'
+        ')\n'
+        '\n'
+        '# Fit\n'
+        "forecaster.fit(y=data_train['sales'])\n"
+        '\n'
+        '# Predict\n'
+        'steps = 10\n'
+        'predictions = forecaster.predict(steps=steps)\n'
+        'print(predictions)\n'
+        '\n'
+        '# Evaluate on test set\n'
+        "actual = data_test['sales'].iloc[:steps]\n"
+        'mae = mean_absolute_error(actual, predictions)\n'
+        'rmse = root_mean_squared_error(actual, predictions)\n'
+        'mase = mean_absolute_scaled_error(\n'
+        '    y_true  = actual,\n'
+        '    y_pred  = predictions,\n'
+        "    y_train = data_train['sales'],\n"
+        ')\n'
+        '\n'
+        'print(f"MAE  : {mae:.4f}")\n'
+        'print(f"RMSE : {rmse:.4f}")\n'
+        'print(f"MASE : {mase:.4f}")\n'
+        '\n'
+        '# NOTE: This script uses a train/test split for demonstration purposes.\n'
+        '# For production forecasting, retrain with all available data\n'
+        '# and call predict() on the desired horizon.\n'
+    )
+    assert result.full_script == expected
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs, err_msg",
+    [
+        (
+            {"seasonal_order": [1, 0, 0]},
+            "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without "
+            "`order`: ForecasterStats selects the ARIMA orders automatically "
+            "when `order` is None, and the selection cannot keep a given "
+            "`seasonal_order`. Give `order` too (for example "
+            "`order=(1, 0, 0)`) to fit the model you give, or leave out "
+            "`seasonal_order` to select both orders automatically.",
+        ),
+        (
+            {"order": [1, 0, 0], "seasonal_order": None},
+            "`estimator_kwargs` gives `order`=(1, 0, 0) with "
+            "`seasonal_order=None`, which selects the model automatically "
+            "and cannot keep `order`. Leave out `seasonal_order` for a "
+            "model with that order and no seasonal component (the script "
+            "writes `seasonal_order=(0, 0, 0)`), give a `seasonal_order` "
+            "tuple, or leave out `order` to select both orders "
+            "automatically.",
+        ),
+        (
+            {"seasonal_order": [0, 0, 0]},
+            "`estimator_kwargs` gives `seasonal_order`=(0, 0, 0) without "
+            "`order`, which asks for an automatic non-seasonal model, but "
+            "the seasonal period is m=7. Add `m=1` to select a non-seasonal "
+            "model automatically, or leave out `seasonal_order` to select "
+            "the seasonal one.",
+        ),
+    ],
+    ids=lambda dt: f"{dt}"[:40],
+)
+def test_render_forecast_statistical_InvalidInputError_when_orders_cannot_be_fitted(
+    estimator_kwargs, err_msg
+):
+    """
+    Test that render_forecast_statistical rejects, with the error of the
+    plan, the orders skforecast cannot fit, for a plan built without
+    plan() (the one that depends on the seasonal period, `seasonal_order`
+    (0, 0, 0) without `order`, passes the plan model and is caught here),
+    instead of writing a script that fails when it runs.
+    """
+    plan = plan_statistical.model_construct(
+        **{**plan_statistical.model_dump(), "estimator_kwargs": estimator_kwargs}
+    )
+
+    with pytest.raises(InvalidInputError, match=re.escape(err_msg)):
+        render_forecast_statistical(plan, profile_single_no_exog)
