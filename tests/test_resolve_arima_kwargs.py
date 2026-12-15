@@ -77,8 +77,8 @@ from skforecast_ai.exceptions import InvalidInputError
             {"order": None, "seasonal_order": (0, 0, 0), "m": 1},
             False,
         ),
-        # skforecast fits a given seasonal order without a seasonal period
-        # (`m=1`, or no `m`): it is not rejected here.
+        # A given seasonal order without a seasonal period (`m=1`, or no
+        # `m`) is not rejected here: the constructor of `Arima` does it.
         (
             {"order": [1, 0, 0], "seasonal_order": [1, 0, 0]},
             None,
@@ -102,7 +102,7 @@ def test_resolve_arima_kwargs_output_when_orders_valid(
     defaults, hold tuples for the orders, give `seasonal_order=(0, 0, 0)`
     only to a given `order` without `seasonal_order`, and leave the
     automatic selection as it is. A given `seasonal_order` with `m=1` or
-    without `m` is not rejected, since skforecast fits it.
+    without `m` is left to the constructor of `Arima`, which rejects it.
     """
     result, seasonal_order_defaulted = resolve_arima_kwargs(
         estimator_kwargs, seasonal_period

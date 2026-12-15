@@ -138,11 +138,11 @@ _SKILL_TOKEN_ESTIMATES: dict[str, int] = {
     "hyperparameter-optimization": 6943,
     "metric-selection": 6485,
     "prediction-intervals": 5185,
-    "statistical-models": 4650,
+    "statistical-models": 4734,
     "troubleshooting-common-errors": 4141,
 }
 
-_REFERENCE_TOKEN_ESTIMATE = 14550  # llms-base.txt measured size
+_REFERENCE_TOKEN_ESTIMATE = 14572  # llms-base.txt measured size
 
 # A skill named with this suffix (`'hyperparameter-optimization/SKILL.md'`)
 # is loaded without its `references/`. The budget trimming sends it this
