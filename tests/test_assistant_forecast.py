@@ -3833,10 +3833,12 @@ def test_forecast_output_when_arima_order_given():
         np.array([1.083051, 1.010886, 0.95521, 0.912255, 0.879115, 0.853547]),
         rtol=1e-5,
     )
+    # The automatic selection comes from an ARIMA fit that differs between
+    # platforms.
     np.testing.assert_allclose(
         auto.predictions["pred"].to_numpy(),
         np.array([1.205713, 0.644377, 0.718869, 0.638704, 0.776749, 0.853093]),
-        rtol=1e-5,
+        rtol=5e-4,
     )
 
 
