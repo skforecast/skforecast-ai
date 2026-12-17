@@ -466,6 +466,7 @@ def test_select_skills_foundation_adapter_of_the_plan_model(question, expected):
     "model_id, reference",
     [
         ("amazon/chronos-2", "adapter-chronos.md"),
+        ("amazon/chronos-3-small", "adapter-chronos3.md"),
         ("google/timesfm-2.5-200m-pytorch", "adapter-timesfm25.md"),
         ("google/timesfm-3.0-pytorch", "adapter-timesfm3.md"),
         ("ContinuousIntelligence/ci-proto", "adapter-ciproto.md"),
@@ -556,8 +557,6 @@ def test_select_skills_foundation_model_does_not_select_the_skill():
 @pytest.mark.parametrize(
     "question, references",
     [
-        ("Can Chronos-2 use my exogenous variables?", ["adapter-chronos.md"]),
-        ("Is chronos2 free for commercial use?", ["adapter-chronos.md"]),
         ("What does Moirai need to run?", ["adapter-moirai.md"]),
         ("Does TabICL read past covariates?", ["adapter-tabicl.md"]),
         ("How does TabPFN-TS handle missing values?", ["adapter-tabpfn.md"]),
@@ -571,8 +570,16 @@ def test_select_skills_foundation_model_does_not_select_the_skill():
         ("Is ChakraTS free for commercial use?", ["adapter-chakrats.md"]),
         ("What context length does ci-proto read?", ["adapter-ciproto.md"]),
         ("What context length does CIproto read?", ["adapter-ciproto.md"]),
-        # The name of a family without the version that tells its adapters
-        # apart gives the files of both.
+        # The name of a family whose versions have an adapter each gives the
+        # files of both, also when the question says which version.
+        (
+            "Can Chronos-2 use my exogenous variables?",
+            ["adapter-chronos.md", "adapter-chronos3.md"],
+        ),
+        (
+            "Is chronos3 free for commercial use?",
+            ["adapter-chronos.md", "adapter-chronos3.md"],
+        ),
         (
             "What is the license of TimesFM?",
             ["adapter-timesfm25.md", "adapter-timesfm3.md"],
@@ -600,14 +607,15 @@ def test_select_skills_foundation_adapter_when_question_names_a_model(
 def test_select_skills_foundation_adapters_when_question_names_two_models():
     """
     Test that a question naming two models gets the files of both, in the
-    order the question names them, and both of TimesFM, whose two adapters
-    share the name.
+    order the question names them, with the two adapters that share each
+    name.
     """
     result = select_skills(task_type=None, question="Chronos frente a TimesFM")
 
     assert result == [
         "choosing-a-forecaster",
-        f"{FOUNDATION_CHRONOS}+adapter-timesfm25.md+adapter-timesfm3.md",
+        f"{FOUNDATION_CHRONOS}+adapter-chronos3.md"
+        "+adapter-timesfm25.md+adapter-timesfm3.md",
     ]
 
 
@@ -622,7 +630,9 @@ def test_select_skills_foundation_adapters_of_the_plan_before_the_question():
         foundation_model = "autogluon/chronos-2-small",
     )
 
-    assert result == [f"{FOUNDATION_CHRONOS}+adapter-moirai.md"]
+    assert result == [
+        f"{FOUNDATION_CHRONOS}+adapter-moirai.md+adapter-chronos3.md"
+    ]
 
 
 def test_select_skills_foundation_gives_up_adapters_then_common_to_fit():
@@ -665,13 +675,17 @@ def test_select_skills_foundation_gives_up_adapters_then_common_to_fit():
     ]
 
 
-def test_select_skills_foundation_is_never_whole_with_room_for_it():
+def test_select_skills_foundation_is_never_whole_with_room_for_it(monkeypatch):
     """
     Test that foundation-forecasting is not sent with the files of every
     adapter when the budget has room for them: the ceiling is one of cost,
     and a question is about the adapters it names.
     """
-    assert _SKILL_TOKEN_ESTIMATES["foundation-forecasting"] < MAX_SKILL_TOKENS
+    monkeypatch.setattr(
+        skills_module,
+        "MAX_SKILL_TOKENS",
+        _SKILL_TOKEN_ESTIMATES["foundation-forecasting"] + 1,
+    )
 
     result = select_skills(task_type="foundation", question="general question")
 
@@ -705,13 +719,15 @@ def skills_dir_copy(tmp_path, monkeypatch):
 
 
 def test_select_skills_foundation_whole_when_the_adapter_file_is_missing(
-    skills_dir_copy, caplog
+    skills_dir_copy, caplog, monkeypatch
 ):
     """
     Test that a missing adapter file (renamed in skforecast after this
     code) does not fail the selection: foundation-forecasting goes whole,
-    with every reference, and a warning names the file.
+    with every reference, when the budget holds it, and a warning names the
+    file.
     """
+    monkeypatch.setattr(skills_module, "MAX_SKILL_TOKENS", 30_000)
     references = skills_dir_copy / "foundation-forecasting" / "references"
     (references / "adapter-chronos.md").rename(references / "adapter-chronos2.md")
 
@@ -733,13 +749,14 @@ def test_select_skills_foundation_whole_when_the_adapter_file_is_missing(
 
 
 def test_select_skills_foundation_whole_when_the_skill_is_an_older_sync(
-    skills_dir_copy, caplog
+    skills_dir_copy, caplog, monkeypatch
 ):
     """
     Test that a skill synced before skforecast split the references by
     adapter (a single file, no `adapters-common.md`) goes whole with a
     warning, with or without a model identified.
     """
+    monkeypatch.setattr(skills_module, "MAX_SKILL_TOKENS", 30_000)
     references = skills_dir_copy / "foundation-forecasting" / "references"
     parameters = "".join(
         file.read_text(encoding="utf-8") for file in sorted(references.iterdir())
@@ -772,12 +789,12 @@ def test_select_skills_foundation_missing_adapter_file_within_a_small_budget(
         result = select_skills(
             task_type        = ["single_series", "foundation"],
             question         = "Why was this model chosen?",
-            token_budget     = 16_000,
+            token_budget     = 17_000,
             foundation_model = "autogluon/chronos-2-small",
         )
 
-    # choosing-a-forecaster (4711) and the SKILL.md with the common
-    # reference (about 10600) fit; the whole skill (21507) does not.
+    # choosing-a-forecaster (4712) and the SKILL.md with the common
+    # reference (about 11500) fit; the whole skill (about 25000) does not.
     assert result == ["choosing-a-forecaster", FOUNDATION_COMMON]
     assert len(caplog.records) == 1
 
@@ -790,6 +807,7 @@ def test_select_skills_foundation_missing_adapter_file_within_a_small_budget(
 # registers must be here: the test below fails until a new one is.
 ADAPTER_QUESTIONS = {
     "ChronosAdapter": "Is Chronos a good choice?",
+    "Chronos3Adapter": "Is Chronos-3 a good choice?",
     "TimesFM25Adapter": "Is TimesFM 2.5 a good choice?",
     "TimesFM3Adapter": "Is TimesFM 3.0 a good choice?",
     "TiRex2Adapter": "Is TiRex a good choice?",

@@ -126,23 +126,23 @@ _SKILL_TOKEN_ESTIMATES: dict[str, int] = {
     "autocorrelation-and-lag-selection": 2035,
     "backtesting-configuration": 3274,
     "baseline-forecasting": 2387,
-    "choosing-a-forecaster": 4711,
-    "complete-api-reference": 13202,
+    "choosing-a-forecaster": 4712,
+    "complete-api-reference": 13318,
     "deep-learning-forecasting": 6301,
     "drift-detection": 1256,
     "feature-engineering": 11661,
     "feature-selection": 1768,
     "forecasting-multiple-series": 2214,
     "forecasting-single-series": 1636,
-    "foundation-forecasting": 22673,
-    "hyperparameter-optimization": 6943,
+    "foundation-forecasting": 26046,
+    "hyperparameter-optimization": 6944,
     "metric-selection": 6485,
-    "prediction-intervals": 5185,
+    "prediction-intervals": 5187,
     "statistical-models": 4734,
-    "troubleshooting-common-errors": 4141,
+    "troubleshooting-common-errors": 4170,
 }
 
-_REFERENCE_TOKEN_ESTIMATE = 14780  # llms-base.txt measured size
+_REFERENCE_TOKEN_ESTIMATE = 15266  # llms-base.txt measured size
 
 # A skill named with this suffix (`'hyperparameter-optimization/SKILL.md'`)
 # is loaded without its `references/`. The budget trimming sends it this
@@ -164,7 +164,7 @@ SKILL_REFERENCE_SEPARATOR = "+"
 # of the adapter class without `Adapter` and in lowercase, self-sufficient
 # next to `adapters-common.md`. So a question gets the files of the adapters
 # it is about instead of those of every adapter, which is what took the skill
-# over the ceiling with the 14 of skforecast 0.28. The other skills have no
+# over the ceiling with the 15 of skforecast 0.28. The other skills have no
 # such contract: they go whole or as their SKILL.md alone.
 _FOUNDATION_SKILL = "foundation-forecasting"
 _FOUNDATION_COMMON_REFERENCE = "adapters-common.md"

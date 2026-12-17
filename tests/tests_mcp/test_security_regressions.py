@@ -506,7 +506,7 @@ def test_security_restricted_models_are_the_documented_ones():
     Test that the foundation models the server rejects by default, derived
     from the information skforecast registers, are TimesFM 3.0, Moirai,
     TabPFN, TS-ICL, Timestral, TimeH2O and ChakraTS, and that Chronos-2,
-    TimesFM 2.5, TiRex-2, TabICL, t0, Nori and ci-proto run without
+    Chronos-3, TimesFM 2.5, TiRex-2, TabICL, t0, Nori and ci-proto run without
     `--allow-model`.
     """
     assert RESTRICTED_MODELS == [
@@ -520,6 +520,7 @@ def test_security_restricted_models_are_the_documented_ones():
     ]
     assert [info.default_model_id for info in permissive_adapters()] == [
         "autogluon/chronos-2-small",
+        "amazon/chronos-3-small",
         "google/timesfm-2.5-200m-pytorch",
         "NX-AI/TiRex-2",
         "soda-inria/tabicl",

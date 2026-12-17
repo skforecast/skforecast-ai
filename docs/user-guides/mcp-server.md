@@ -282,6 +282,7 @@ The server reads the license of each foundation model from skforecast. By defaul
 | Model | Model ID prefix | Runs by default | License |
 |:--|:--|:--|:--|
 | Chronos-2 (the default model) | `autogluon/chronos-2`, `amazon/chronos-2` | Yes | |
+| Chronos-3 | `amazon/chronos-3` | Yes | |
 | TimesFM 2.5 | `google/timesfm-2.5` | Yes | |
 | TiRex-2 | `NX-AI/TiRex-2` | Yes | |
 | TabICL | `soda-inria/tabicl` | Yes | |
