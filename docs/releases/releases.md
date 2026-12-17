@@ -92,6 +92,8 @@ The main changes in this release are:
 
 + [<code>ForecastingAssistant.backtest()</code>][assistant] and `compare()` of `ForecasterStats` rejected any missing target value in the test folds, and raised `IndexError` when one was only on a date the folds train on (the initial training window, say). They now reject only the dates that a fold trains on, naming them, and leave the others (the last test fold and its gap) out of the metrics. ([#168](https://github.com/skforecast/skforecast-ai/pull/168))
 
++ Fixed an issue in [<code>ForecastingAssistant.plan()</code>][assistant] with `ForecasterFoundation` where, with dates missing from the data, the plan said that the model cannot predict from them and that `forecast()` and `backtest()` raise. Both run: the plan now says that the model accepts them.
+
 + Fixed an issue in [<code>ForecastingAssistant.forecast()</code>][assistant] with `exog` where daily data in a time zone with daylight saving time, whose last date is the day of a change, accepted no future values: the dates to forecast were expected 24 hours after the last date (at 01:00 or 23:00) instead of at midnight, as skforecast dates them ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
 + Fixed an issue in [<code>ForecastingAssistant.ask()</code>][assistant] where a question naming TiRex, T0, Nori, TS-ICL or Timestral did not load the skill of the foundation models unless the plan already used one, so the answer came without their documentation. Every foundation model of skforecast is now recognised by name, the three new ones included. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158)).
