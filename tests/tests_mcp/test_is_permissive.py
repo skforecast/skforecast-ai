@@ -39,13 +39,14 @@ def test_is_permissive_from_the_information_of_skforecast(model_id, expected):
 def test_is_permissive_splits_the_adapters_of_skforecast():
     """
     Test the split of the adapters of the installed skforecast: Chronos-2,
-    TimesFM 2.5, TiRex-2, TabICL, Nori, T0 and ci-proto run without
+    Chronos-3, TimesFM 2.5, TiRex-2, TabICL, Nori, T0 and ci-proto run without
     `--allow-model`; TimesFM 3.0, Moirai, TabPFN, TS-ICL, Timestral, TimeH2O
     and ChakraTS need it. A change of skforecast that moves an adapter fails
     here, so it is seen in review.
     """
     assert [info.adapter for info in permissive_adapters()] == [
         "ChronosAdapter",
+        "Chronos3Adapter",
         "TimesFM25Adapter",
         "TiRex2Adapter",
         "TabICLAdapter",

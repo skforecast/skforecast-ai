@@ -17,7 +17,7 @@ The main changes in this release are:
 
 + <span class="badge text-bg-feature">Feature</span> [<code>ForecastingAssistant.backtest()</code>][assistant] gives the mean absolute error by step of the horizon (`error_by_step`, by series with several), computed by its script and stated in its summary, so the growth of the error with the horizon is visible without reading the predictions ([#157](https://github.com/skforecast/skforecast-ai/pull/157)).
 
-+ <span class="badge text-bg-feature">Feature</span> The foundation models new in skforecast 0.28.0, TimeH2O of H2O.ai, ChakraTS of YHat Labs and ci-proto of Continuous Intelligence, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs ci-proto by default and the other two with `--allow-model` ([#158](https://github.com/skforecast/skforecast-ai/pull/158)).
++ <span class="badge text-bg-feature">Feature</span> The foundation models new in skforecast 0.28.0, **Chronos-3** of Amazon, TimeH2O of H2O.ai, ChakraTS of YHat Labs and ci-proto of Continuous Intelligence, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs Chronos-3 and ci-proto by default and the other two with `--allow-model` ([#158](https://github.com/skforecast/skforecast-ai/pull/158)).
 
 + <span class="badge text-bg-enhancement">Enhancement</span> skforecast-ai works with pandas 3, the version a new environment gets with skforecast 0.28, with the same plans and predictions as with pandas 2.3, which is still supported ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
@@ -50,6 +50,8 @@ The main changes in this release are:
 
 + The TimeH2O models of H2O.ai (`h2oai/timeh2o-v1`, `h2oai/timeh2o-v1-tiny`), ChakraTS of YHat Labs (`yhatlabs/ChakraTS-OS-10M`) and ci-proto of Continuous Intelligence (`ContinuousIntelligence/ci-proto`), new in skforecast 0.28.0, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs ci-proto by default; TimeH2O (non-commercial license, gated weights) and ChakraTS (non-commercial license, account of its provider) need `--allow-model`. See the [MCP server guide][mcp-guide] ([skforecast#1563](https://github.com/skforecast/skforecast/pull/1563), [skforecast#1581](https://github.com/skforecast/skforecast/pull/1581), [skforecast#1582](https://github.com/skforecast/skforecast/pull/1582), [#158](https://github.com/skforecast/skforecast-ai/pull/158)).
 
++ The Chronos-3 models of Amazon (`amazon/chronos-3-small` and four more sizes), new in skforecast 0.28.0, can be the `estimator` of a `ForecasterFoundation` plan, and the MCP server runs them by default. They need `pip install -U "chronos-forecasting>=3.0"`, which also runs Chronos-2, still the default model ([skforecast#1613](https://github.com/skforecast/skforecast/pull/1613)).
+
 + New `PredictionDatesWarning` of [<code>ForecastingAssistant.backtest()</code>][assistant] and `compare()` when skforecast 0.28 dates predictions at times that are not in the data (daily data in a time zone, in a fold that crosses a daylight saving time change), which leaves them out of the metrics. The warning and the summary count them and say how to evaluate them. See [Exceptions][exceptions] ([skforecast#1556](https://github.com/skforecast/skforecast/pull/1556), [#158](https://github.com/skforecast/skforecast-ai/pull/158)).
 
 
@@ -65,7 +67,7 @@ The main changes in this release are:
 
 + MCP server: the description of `describe_object` says when to use it instead of `get_code` or `get_failure` and that an id the server no longer keeps is `unknown_id`, and that of `plan` says that each call creates a new plan ([#164](https://github.com/skforecast/skforecast-ai/pull/164)).
 
-+ [<code>ForecastingAssistant.ask()</code>][assistant] answers from the skills of skforecast 0.28.0, which cover its three new foundation models. The skill of the foundation models goes with the reference of the models the question is about (that of the plan, those it names) instead of all 14, about 1,300 input tokens fewer than in 0.5.0 with Chronos-2, and `answer.skills` lists the files sent. A question on several topics gets up to 25,000 tokens of skills instead of 20,000. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158), [#159](https://github.com/skforecast/skforecast-ai/pull/159)).
++ [<code>ForecastingAssistant.ask()</code>][assistant] answers from the skills of skforecast 0.28.0, which cover its four new foundation models. The skill of the foundation models goes with the reference of the models the question is about (that of the plan, those it names) instead of all 15, and `answer.skills` lists the files sent. A question on several topics gets up to 25,000 tokens of skills instead of 20,000. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158), [#159](https://github.com/skforecast/skforecast-ai/pull/159)).
 
 + [<code>ForecastingAssistant.ask()</code>][assistant] can quote a fact about the library from its skills (a default, a limit), saying that it comes from the documentation, where it used to say the value was not available. The values of your data and results still come only from the context. ([#160](https://github.com/skforecast/skforecast-ai/pull/160))
 
