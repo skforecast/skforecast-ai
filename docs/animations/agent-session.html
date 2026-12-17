@@ -73,12 +73,15 @@ const ST = {
   head:   {fill:V('muted'), weight:700},
   rule:   {fill:V('border')},
 };
-// Inline Markdown of the agent: **bold** and `code`. The markers are not drawn.
+// Inline Markdown of the agent: **bold** and `code`. The markers are not drawn,
+// nor those of a `code` inside a bold text or a cell of a table, which keep
+// their own style.
+const plain = s => s.replace(/\*\*|`/g, '');
 function inline(s, base = ST.fg){
   const runs = [];
   for (const part of s.split(/(\*\*[^*]+\*\*|`[^`]+`)/)){
     if (!part) continue;
-    if (part.startsWith('**')) runs.push([part.slice(2, -2), ST.bold]);
+    if (part.startsWith('**')) runs.push([plain(part), ST.bold]);
     else if (part.startsWith('`')) runs.push([part.slice(1, -1), ST.code]);
     else runs.push([part, base]);
   }
@@ -194,7 +197,7 @@ for (let i = 0; i < A.length; i++){
     i--;
     const cells = table.map(r => r.slice(1, -1).split('|').map(c => c.trim()));
     const widths = cells[0].map((_, j) => Math.max(...cells.map((r, k) =>
-      k === 1 ? 0 : r[j].replace(/\*\*/g, '').length)));
+      k === 1 ? 0 : plain(r[j]).length)));
     tableEnd = answerRows.length + cells.length - 1;
     cells.forEach((r, k) => {
       if (k === 1){
@@ -203,7 +206,7 @@ for (let i = 0; i < A.length; i++){
       }
       const runs = [[ind, ST.fg]];
       r.forEach((c, j) => {
-        const bold = c.startsWith('**'), v = c.replace(/\*\*/g, '');
+        const bold = c.startsWith('**'), v = plain(c);
         runs.push([v.padEnd(widths[j] + (j < r.length - 1 ? 2 : 0)), k === 0 ? ST.head : bold ? ST.bold : ST.fg]);
       });
       answerRows.push({runs});
@@ -317,12 +320,13 @@ function transcript(t, o){
 }
 
 /* -------------------------------------------------------------- captions */
-const T_PROFILE = toolAt.profile, T_COMPARE = toolAt.compare, T_CODE = toolAt.get_code;
+const T_PROFILE = toolAt.profile, T_COMPARE = toolAt.compare,
+      T_FORECAST = toolAt.forecast;
 const CAPTIONS = [
   [0.0, T_PROFILE - .2, 'You ask in plain language. The agent brings the language model and calls the server as tools.'],
   [T_PROFILE - .2, T_COMPARE - .2, 'profile, plan and create_cv: every decision comes from the deterministic rules of skforecast-ai.'],
-  [T_COMPARE - .2, T_CODE - .2, 'compare backtests the candidates on the same folds, next to a seasonal naive baseline.'],
-  [T_CODE - .2, ANSWER.t0 - .2, 'get_code returns the script of the winner, to run it without the server.'],
+  [T_COMPARE - .2, T_FORECAST - .2, 'compare backtests the candidates on the same folds, next to a seasonal naive baseline.'],
+  [T_FORECAST - .2, ANSWER.t0 - .2, 'forecast runs the winner, and get_code returns its script, to run it without the server.'],
   [ANSWER.t0 - .2, 999, 'The final answer, as the agent wrote it: every figure comes from a response of the server.'],
 ];
 
@@ -339,7 +343,7 @@ SkfAnim.run({
   title: 'A real agent session with the MCP server',
   desc: `Replay of a real session of a coding agent with the skforecast-ai MCP server (run ${S.run}, session ` +
         `${S.session} of the agent check). The user asks: "${C.entries[0].text}" The agent loads the skill of ` +
-        'the server and calls profile, plan, create_cv, compare and get_code. Its final answer ranks five ' +
+        'the server and calls profile, plan, create_cv, compare, forecast and get_code. Its final answer ranks five ' +
         'candidates by MAE next to a seasonal naive baseline and gives the script that forecasts with ' +
         'the winner. Responses and the script are trimmed where an ellipsis marks it.' +
         (SHORT ? ' This cut is abridged: it draws the first three calls as one row and leaves out some messages of the agent and part of its answer.' : ''),

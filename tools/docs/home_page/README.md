@@ -345,18 +345,17 @@ answer come from the `report.md` of the run, read by
 the site) and imitates no product: the panel is labelled only with the
 project folder and the server.
 
-The session is `compare_code__r2` of `0.4.0-final2` (`RUN` and `SESSION` in
-the script): the user asks to compare models for the next 12 months of
-`data/h2o.csv` and for the script of the best one, and the agent calls
-`profile`, `plan`, `create_cv`, `compare` and `get_code`. It was
-chosen because it is the shortest way to the answer, five calls, one per tool
-(`compare_code__r3` also calls `forecast`, whose response adds nothing a
-viewer can see, and in `compare_code__r1` the agent asks `get_code` for the
-script of the comparison before that of the forecast), its verdict is
-`correct` and the
-report finds no number without a source in its answer; the script stops if
-the session it reads has one, since a caption of the animation says that
-every figure comes from a response of the server.
+The session is `compare_code__r3` of `0.6.0-agent-session` (`RUN` and
+`SESSION` in the script), a run of that scenario alone, made to record it: the
+user asks to compare models for the next 12 months of `data/h2o.csv` and for
+the script of the best one, and the agent calls `profile`, `plan`,
+`create_cv`, `compare`, `forecast` and `get_code`. The three sessions of the
+run make the same six calls, one per tool, give the same table and have the
+verdict `correct`; this one was chosen because it is the only one that says
+that the last fold has two steps. The report finds no number without a source
+in its answer; the script stops if the session it reads has one, since a
+caption of the animation says that every figure comes from a response of the
+server.
 
 What the script changes, and nothing else:
 
@@ -378,12 +377,12 @@ with more space between blocks. It only leaves out, never rewrites, and says
 so in its footer:
 
 - The calls of the client (`Skill`, `ToolSearch`) are not shown, and of the
-  messages of the agent between calls only the two of `SHORT_TEXTS` stay:
-  the one before `compare` and the one that names the winner.
+  messages of the agent between calls only the one of `SHORT_TEXTS` stays:
+  the one before `compare`.
 - `profile`, `plan` and `create_cv` share one row (`SHORT_GROUP`): the names
   of the three tools, without arguments, and one line with a fragment of
   each response. They are still three calls; no call is invented.
-- `compare` and `get_code` show one line of fragments (`SHORT_EXCERPTS`).
+- `compare`, `forecast` and `get_code` show one line of fragments (`SHORT_EXCERPTS`).
 - The paragraphs of the final answer in `SHORT_ANSWER_OMITS` become a line
   `⋯ N paragraphs trimmed ⋯`; the table, the requirements and the script stay.
 
