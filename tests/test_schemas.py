@@ -191,7 +191,7 @@ def test_forecast_plan_accepts_statistical_orders_that_can_be_fitted(
         (None, {}, None, "needs the Hugging Face model ID"),
         ("Chronos-2", {}, None, "'Chronos-2' is not a foundation model"),
         (
-            "autogluon/chronos-2-small",
+            "amazon/chronos-3-small",
             {"model_id": "google/timesfm-3.0-pytorch"},
             None,
             "cannot contain 'model_id'",

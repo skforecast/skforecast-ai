@@ -153,7 +153,7 @@ SKILL_MD_ONLY_SUFFIX = "/SKILL.md"
 
 # The suffix can go on to name the reference files that are loaded after the
 # SKILL.md, in that order
-# (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md'`).
+# (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos3.md'`).
 # The name is the list of files sent, so the logs and `AskResult.skills` say
 # what the model read without a table at hand.
 SKILL_REFERENCE_SEPARATOR = "+"
@@ -225,7 +225,7 @@ def load_skill(skill_name: str) -> str:
         suffix `'/SKILL.md'` (`'hyperparameter-optimization/SKILL.md'`),
         only its SKILL.md is loaded, without the references. With reference
         files named after that suffix and joined by `'+'`
-        (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md'`),
+        (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos3.md'`),
         the SKILL.md is followed by those files of `references/`, in that
         order.
 
@@ -406,7 +406,7 @@ def select_skills(
         skill sent without its references carries the suffix `'/SKILL.md'`
         (`'hyperparameter-optimization/SKILL.md'`), and one sent with some
         of them names them after it
-        (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md'`).
+        (`'foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos3.md'`).
     """
     task_types = task_type if isinstance(task_type, list) else [task_type]
     base: list[str] = []

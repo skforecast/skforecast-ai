@@ -25,9 +25,9 @@ from skforecast_ai.llm.skills import (
 
 # The two forms `foundation-forecasting` is selected in when no adapter file
 # is added: its SKILL.md with the reference common to every adapter, and
-# with the file of Chronos-2 after it.
+# with the file of Chronos-3, the default model, after it.
 FOUNDATION_COMMON = "foundation-forecasting/SKILL.md+adapters-common.md"
-FOUNDATION_CHRONOS = f"{FOUNDATION_COMMON}+adapter-chronos.md"
+FOUNDATION_CHRONOS = f"{FOUNDATION_COMMON}+adapter-chronos3.md"
 
 
 def skill_names(skills):
@@ -456,7 +456,7 @@ def test_select_skills_foundation_adapter_of_the_plan_model(question, expected):
         task_type        = ["single_series", "foundation"],
         question         = question,
         token_budget     = budget,
-        foundation_model = "autogluon/chronos-2-small",
+        foundation_model = "amazon/chronos-3-small",
     )
 
     assert result == expected
@@ -502,13 +502,13 @@ def test_select_skills_foundation_adapters_of_several_plan_models():
         question         = "Which candidate is cheaper to run?",
         foundation_model = [
             "google/timesfm-3.0-pytorch",
-            "autogluon/chronos-2-small",
-            "amazon/chronos-2",
+            "amazon/chronos-3-small",
+            "amazon/chronos-3-base",
         ],
     )
 
     assert result == [
-        f"{FOUNDATION_COMMON}+adapter-timesfm3.md+adapter-chronos.md"
+        f"{FOUNDATION_COMMON}+adapter-timesfm3.md+adapter-chronos3.md"
     ]
 
 
@@ -544,7 +544,7 @@ def test_select_skills_foundation_model_does_not_select_the_skill():
     result = select_skills(
         task_type        = "single_series",
         question         = "Which lags should I use?",
-        foundation_model = "autogluon/chronos-2-small",
+        foundation_model = "amazon/chronos-3-small",
     )
 
     assert result == [
@@ -614,7 +614,7 @@ def test_select_skills_foundation_adapters_when_question_names_two_models():
 
     assert result == [
         "choosing-a-forecaster",
-        f"{FOUNDATION_CHRONOS}+adapter-chronos3.md"
+        f"{FOUNDATION_COMMON}+adapter-chronos.md+adapter-chronos3.md"
         "+adapter-timesfm25.md+adapter-timesfm3.md",
     ]
 
@@ -626,12 +626,12 @@ def test_select_skills_foundation_adapters_of_the_plan_before_the_question():
     """
     result = select_skills(
         task_type        = "foundation",
-        question         = "Would Moirai or Chronos-2 handle my covariates?",
-        foundation_model = "autogluon/chronos-2-small",
+        question         = "Would Moirai or Chronos-3 handle my covariates?",
+        foundation_model = "amazon/chronos-3-small",
     )
 
     assert result == [
-        f"{FOUNDATION_CHRONOS}+adapter-moirai.md+adapter-chronos3.md"
+        f"{FOUNDATION_CHRONOS}+adapter-moirai.md+adapter-chronos.md"
     ]
 
 
@@ -654,7 +654,7 @@ def test_select_skills_foundation_gives_up_adapters_then_common_to_fit():
             task_type        = "foundation",
             question         = question,
             token_budget     = budget,
-            foundation_model = "autogluon/chronos-2-small",
+            foundation_model = "amazon/chronos-3-small",
         )
         for budget in [
             tokens[with_both],
@@ -729,20 +729,20 @@ def test_select_skills_foundation_whole_when_the_adapter_file_is_missing(
     """
     monkeypatch.setattr(skills_module, "MAX_SKILL_TOKENS", 30_000)
     references = skills_dir_copy / "foundation-forecasting" / "references"
-    (references / "adapter-chronos.md").rename(references / "adapter-chronos2.md")
+    (references / "adapter-chronos3.md").rename(references / "adapter-renamed.md")
 
     with caplog.at_level(logging.WARNING, logger="skforecast_ai.llm.skills"):
         result = select_skills(
             task_type        = "foundation",
             question         = "Why was this model chosen?",
-            foundation_model = "autogluon/chronos-2-small",
+            foundation_model = "amazon/chronos-3-small",
         )
 
     assert result == ["foundation-forecasting"]
-    assert "## Reference: adapter-chronos2.md" in load_skill(result[0])
+    assert "## Reference: adapter-renamed.md" in load_skill(result[0])
     assert [record.getMessage() for record in caplog.records] == [
         "Skill 'foundation-forecasting': reference file(s) "
-        "['adapter-chronos.md'] not found, so the files of the models of the "
+        "['adapter-chronos3.md'] not found, so the files of the models of the "
         "question cannot be told apart. Sending every reference of the skill "
         "instead."
     ]
@@ -783,14 +783,14 @@ def test_select_skills_foundation_missing_adapter_file_within_a_small_budget(
     the common reference, which is there, instead of being dropped.
     """
     references = skills_dir_copy / "foundation-forecasting" / "references"
-    (references / "adapter-chronos.md").unlink()
+    (references / "adapter-chronos3.md").unlink()
 
     with caplog.at_level(logging.WARNING, logger="skforecast_ai.llm.skills"):
         result = select_skills(
             task_type        = ["single_series", "foundation"],
             question         = "Why was this model chosen?",
             token_budget     = 17_000,
-            foundation_model = "autogluon/chronos-2-small",
+            foundation_model = "amazon/chronos-3-small",
         )
 
     # choosing-a-forecaster (4712) and the SKILL.md with the common
@@ -1028,10 +1028,10 @@ def test_estimate_prompt_tokens_skill_md_with_references():
     )
     skill_md = len(load_skill("foundation-forecasting/SKILL.md"))
     common = len((references_dir / "adapters-common.md").read_text(encoding="utf-8"))
-    chronos = len((references_dir / "adapter-chronos.md").read_text(encoding="utf-8"))
+    chronos = len((references_dir / "adapter-chronos3.md").read_text(encoding="utf-8"))
     separators = len(
         "\n\n---\n\n## Reference: adapters-common.md\n\n"
-        "\n\n---\n\n## Reference: adapter-chronos.md\n\n"
+        "\n\n---\n\n## Reference: adapter-chronos3.md\n\n"
     )
 
     result = estimate_prompt_tokens([FOUNDATION_CHRONOS])
@@ -1286,7 +1286,7 @@ def test_select_skills_no_trimmed_log_for_the_foundation_adapter_form(caplog):
         select_skills(
             task_type        = "foundation",
             question         = "How do I backtest this model?",
-            foundation_model = "autogluon/chronos-2-small",
+            foundation_model = "amazon/chronos-3-small",
         )
 
     assert not any("trimmed" in record.message.lower() for record in caplog.records)
@@ -1303,7 +1303,7 @@ def test_select_skills_logs_info_when_foundation_gives_up_references(caplog):
             task_type        = "foundation",
             question         = "Why was this model chosen?",
             token_budget     = 7_000,
-            foundation_model = "autogluon/chronos-2-small",
+            foundation_model = "amazon/chronos-3-small",
         )
 
     # The SKILL.md alone (6196) fits; with the common reference it does not.

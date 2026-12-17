@@ -27,6 +27,8 @@ from skforecast_ai._foundation import (
     [
         ("autogluon/chronos-2-small", "ChronosAdapter"),
         ("amazon/chronos-2", "ChronosAdapter"),
+        ("amazon/chronos-3-small", "Chronos3Adapter"),
+        ("amazon/chronos-3", "Chronos3Adapter"),
         ("google/timesfm-3.0-pytorch", "TimesFM3Adapter"),
         ("Salesforce/moirai-2.0-R-small", "MoiraiAdapter"),
     ],
@@ -282,7 +284,8 @@ def test_validate_foundation_estimator_kwargs_ValueError_when_model_id():
 @pytest.mark.parametrize(
     "model_id, interval",
     [
-        ("autogluon/chronos-2-small", None),
+        ("amazon/chronos-3-small", None),
+        ("amazon/chronos-3-small", [0.025, 0.975]),
         ("autogluon/chronos-2-small", [0.025, 0.975]),
         ("google/timesfm-3.0-pytorch", [0.1, 0.9]),
         ("google/timesfm-3.0-pytorch", [0.2, 0.7]),
@@ -336,7 +339,7 @@ def test_validate_foundation_interval_ValueError_when_interval_malformed(interva
     )
     with pytest.raises(ValueError, match=err_msg):
         validate_foundation_interval(
-            get_model_info("autogluon/chronos-2-small"), interval
+            get_model_info("amazon/chronos-3-small"), interval
         )
 
 
@@ -346,6 +349,7 @@ def test_validate_foundation_interval_ValueError_when_interval_malformed(interva
 @pytest.mark.parametrize(
     "model_id, expected",
     [
+        ("amazon/chronos-3-small", ["promo", "weekday"]),
         ("autogluon/chronos-2-small", ["promo", "weekday"]),
         ("google/timesfm-3.0-pytorch", ["promo"]),
         ("Salesforce/moirai-2.0-R-small", []),

@@ -304,7 +304,7 @@ def test_dropped_plan_decisions_exog_settings_for_foundation_model_without_categ
 def test_dropped_plan_decisions_exog_settings_for_foundation_model_with_categorical():
     """
     Test that a foundation model that reads categorical covariates
-    ('autogluon/chronos-2-small') does not drop `categorical_features`, only
+    ('amazon/chronos-3-small') does not drop `categorical_features`, only
     `transformer_exog`.
     """
     expected = (

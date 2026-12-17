@@ -310,7 +310,7 @@ def test_ask_sends_foundation_forecasting_whole_when_given_explicitly(monkeypatc
     patch_agent(monkeypatch, assistant, output="answer")
 
     result = assistant.ask(
-        prompt="Can Chronos-2 use covariates?", skills=["foundation-forecasting"]
+        prompt="Can Chronos-3 use covariates?", skills=["foundation-forecasting"]
     )
 
     assert result.skills == ["foundation-forecasting"]

@@ -95,16 +95,16 @@ def test_load_skill_output_skill_md_with_named_references():
     """
     references = _SKILLS_DIR / "foundation-forecasting" / "references"
     common = (references / "adapters-common.md").read_text(encoding="utf-8")
-    chronos = (references / "adapter-chronos.md").read_text(encoding="utf-8")
+    chronos = (references / "adapter-chronos3.md").read_text(encoding="utf-8")
 
     result = load_skill(
-        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md"
+        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos3.md"
     )
 
     assert result == (
         load_skill("foundation-forecasting/SKILL.md")
         + f"\n\n---\n\n## Reference: adapters-common.md\n\n{common}"
-        + f"\n\n---\n\n## Reference: adapter-chronos.md\n\n{chronos}"
+        + f"\n\n---\n\n## Reference: adapter-chronos3.md\n\n{chronos}"
     )
     assert "## Reference: adapter-moirai.md" not in result
 
@@ -346,17 +346,17 @@ def test_agent_loads_the_named_references_of_a_skill():
         captured["instructions"] = info.instructions
         return ModelResponse(parts=[TextPart(content="ok")])
 
-    skill = "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md"
+    skill = "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos3.md"
     agent = create_forecasting_agent(FunctionModel(respond))
     deps = AskDeps(profile=None, plan=None, skills=[skill])
-    agent.run_sync("Can Chronos-2 use covariates?", deps=deps)
+    agent.run_sync("Can Chronos-3 use covariates?", deps=deps)
 
     instructions = captured["instructions"]
     assert f'<skill name="{skill}">' in instructions
     assert load_skill(skill) in instructions
     assert re.findall(r"^## Reference: (.+)$", instructions, flags=re.M) == [
         "adapters-common.md",
-        "adapter-chronos.md",
+        "adapter-chronos3.md",
     ]
 
 

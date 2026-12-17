@@ -15,8 +15,8 @@ def test_missing_foundation_backend_output_when_backend_not_installed(monkeypatc
         foundation_module, "foundation_backend_installed", lambda info: False
     )
 
-    assert missing_foundation_backend("autogluon/chronos-2-small") == (
-        "chronos-forecasting"
+    assert missing_foundation_backend("amazon/chronos-3-small") == (
+        "chronos-forecasting>=3.0"
     )
 
 
@@ -28,7 +28,7 @@ def test_missing_foundation_backend_output_when_backend_installed(monkeypatch):
         foundation_module, "foundation_backend_installed", lambda info: True
     )
 
-    assert missing_foundation_backend("autogluon/chronos-2-small") is None
+    assert missing_foundation_backend("amazon/chronos-3-small") is None
 
 
 @pytest.mark.parametrize("model_id", [None, "unknown/model", "Chronos-2"])

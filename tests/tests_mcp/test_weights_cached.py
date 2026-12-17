@@ -22,5 +22,5 @@ def test_weights_cached_needs_a_snapshot(tmp_path, monkeypatch):
     assert weights_cached("soda-inria/tabicl")
     assert not weights_cached("Synthefy/Nori")
     assert not weights_cached("google/timesfm-2.5-200m-pytorch")
-    assert not weights_cached("autogluon/chronos-2-small")
+    assert not weights_cached("amazon/chronos-3-small")
     assert not weights_cached("soda-inria/tab\x00icl")

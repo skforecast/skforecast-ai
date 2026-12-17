@@ -511,20 +511,20 @@ plan_foundation = ForecastPlan(
     task_type="foundation",
     forecaster="ForecasterFoundation",
     forecaster_kwargs={},
-    estimator="autogluon/chronos-2-small",
+    estimator="amazon/chronos-3-small",
     estimator_kwargs={"context_length": 512},
     steps=10,
     frequency="D",
     use_exog=False,
     end_train="2023-03-12",
-    explanation="Foundation model forecasting with Chronos-2.",
+    explanation="Foundation model forecasting with Chronos-3.",
 )
 
 plan_foundation_with_intervals = ForecastPlan(
     task_type="foundation",
     forecaster="ForecasterFoundation",
     forecaster_kwargs={},
-    estimator="autogluon/chronos-2-small",
+    estimator="amazon/chronos-3-small",
     estimator_kwargs={"context_length": 512},
     steps=10,
     frequency="D",
