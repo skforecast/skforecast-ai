@@ -23,8 +23,8 @@ No LLM is involved, so the result is the same on every run. The request of
 the user and the answer of the agent are written in the animation, as in the
 other animations of the guide; the answer only states figures of this file.
 
-`compare` runs `ForecasterFoundation` with Chronos-2, so the script needs the
-`foundation` extra (`chronos-forecasting`) and network access the first time,
+`compare` runs `ForecasterFoundation` with Chronos-3, so the script needs the
+`foundation` extra (`chronos-forecasting>=3.0`) and network access the first time,
 to download the dataset and the weights of the model.
 
 Run from the repository root:

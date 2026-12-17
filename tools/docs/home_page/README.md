@@ -405,7 +405,7 @@ in `home.js`.
 ### Regenerate the data
 
 Needed when the profile, the plan, the rendered script or the dataset change.
-It needs `lightgbm`, `chronos-forecasting` (for the comparison animation) and
+It needs `lightgbm`, `chronos-forecasting>=3.0` (for the comparison animation) and
 network access for the dataset and the Chronos-3 checkpoint.
 
 ```bash
@@ -419,7 +419,7 @@ the new results, and update `QUOTED` or `QUOTED_LAGS`. No LLM is needed.
 ### Regenerate the MCP overview
 
 Needed when the tools, their summaries or the rules change what the workflow
-on `h2o` returns. It needs the `foundation` extra (Chronos-2 runs in
+on `h2o` returns. It needs the `foundation` extra (Chronos-3 runs in
 `compare`) and network access the first time, for the dataset and the
 weights; no LLM.
 
