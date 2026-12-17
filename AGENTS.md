@@ -162,9 +162,8 @@ Follow `.github/instructions/testing.instructions.md`. In short:
   `tools/ai/ask_context_reports/README.md`.
 - `skforecast_ai/skills/` and `skforecast_ai/resources/llms-base.txt` are
   synced from the skforecast repository with
-  `tools/ai/sync_skforecast_assets.py`; `.github/copilot-instructions.md` is
-  generated upstream. Do not edit any of them here. Every sync also
-  rewrites the token estimates in `llm/skills.py`. When a sync adds,
+  `tools/ai/sync_skforecast_assets.py`. Do not edit any of them here. Every
+  sync also rewrites the token estimates in `llm/skills.py`. When a sync adds,
   removes or renames a skill, the script lists the change and the files
   maintained by hand: `llm/skills.py` (`ALL_SKILLS` and the routing
   tables), the table in
