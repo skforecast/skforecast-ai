@@ -201,7 +201,7 @@ deterministic strategy the animation compares with.
 forecaster configurations" section of the Agentic forecasting user guide; the
 `compare()` section of the home page and the step-by-step guide link to it. It runs `compare()`
 without candidates, so the profile proposes them (ForecasterRecursive,
-ForecasterDirect and ForecasterFoundation with Chronos-2), with the strategy of
+ForecasterDirect and ForecasterFoundation with Chronos-3), with the strategy of
 the backtesting animation, and shows the seasonal naive baseline that
 `compare()` adds as a gray lane (it has no card: the profile does not propose
 it), one window moving over all the lanes at once while each one draws its
@@ -225,8 +225,8 @@ each hour with its latest forecast, so those are the predictions written and
 the hours each fold's error uses; the script checks that those errors average
 to the MAE of the leaderboard, and that every candidate is scored on the same
 hours. Its numbers differ from the comparison of the home
-page, which uses other candidates and another strategy. It needs Chronos-2
-(`chronos-forecasting`, with `torch`), downloads its checkpoint the first time
+page, which uses other candidates and another strategy. It needs Chronos-3
+(`chronos-forecasting>=3.0`, with `torch`), downloads its checkpoint the first time
 and adds about a minute to the script; its results are deterministic.
 
 ### The animation "Your agent asks, skforecast-ai decides"
@@ -406,7 +406,7 @@ in `home.js`.
 
 Needed when the profile, the plan, the rendered script or the dataset change.
 It needs `lightgbm`, `chronos-forecasting` (for the comparison animation) and
-network access for the dataset and the Chronos-2 checkpoint.
+network access for the dataset and the Chronos-3 checkpoint.
 
 ```bash
 python tools/docs/home_page/generate_home_data.py

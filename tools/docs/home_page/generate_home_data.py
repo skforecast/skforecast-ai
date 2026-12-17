@@ -77,7 +77,7 @@ QUOTED = {
     "forecast MAE": 45.8,
     "forecast MASE": 0.62,
     "backtest MAE": 49.5,
-    "backtest MASE": 0.65,
+    "backtest MASE": 0.62,
     "backtest folds": 17,
     "runner-up MAE": 53.1,
     "gap to the runner-up (%)": 6.7,
