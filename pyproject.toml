@@ -202,4 +202,9 @@ filterwarnings = [
     # way (`tests/tests_profiling/test_create_data_profile.py` checks that
     # profiling emits no warning); the tests and pandas itself still do.
     "ignore:The 'generic' unit for NumPy timedelta is deprecated:DeprecationWarning",
+    # statsmodels 0.14.6 decorates its functions with two helpers of pandas
+    # that pandas 3.1.2 deprecates, so importing it warns. By message: the
+    # category, Pandas4Warning, does not exist in pandas 2.3.
+    "ignore:Substitution is deprecated:DeprecationWarning",
+    "ignore:Appender is deprecated:DeprecationWarning",
 ]
