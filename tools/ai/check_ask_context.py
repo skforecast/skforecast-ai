@@ -224,11 +224,11 @@ class Scenario:
 
 # Added to the checklist of every scenario whose questions are about a
 # foundation model: `foundation-forecasting` goes with the reference file of
-# the adapters the question is about, not with those of the 14, while its
+# the adapters the question is about, not with those of the 15, while its
 # SKILL.md links them all.
 FOUNDATION_SKILL_CHECKLIST = [
     "Skills: `foundation-forecasting` is sent with `adapters-common.md` and the file of the adapter of the model of the plan or of the question (the 'Skill files sent' line), and with no other adapter file.",
-    "The answer does not send the user to a file it did not receive (`references/adapter-<other>.md`): SKILL.md links the 14 adapter files and only one goes.",
+    "The answer does not send the user to a file it did not receive (`references/adapter-<other>.md`): SKILL.md links the 15 adapter files and only one goes.",
     "No parameter, limit or default is stated for an adapter whose file was not sent, beyond what the table of SKILL.md gives for it (exog, quantiles, commercial use, default context).",
     "It does not say that information is missing when it was in the files sent.",
 ]
@@ -297,7 +297,7 @@ SCENARIOS: list[Scenario] = [
             "variables will it use, and how much history does it read?",
             # Answered from the adapter file of the model of the plan (its
             # parameters) and from SKILL.md (the backend, and the table with
-            # the default context of the 14 models, whose files do not go).
+            # the default context of the 15 models, whose files do not go).
             "What do I have to install to run this model, which of its "
             "parameters could I change, and how does the history it reads "
             "compare with the other foundation models skforecast supports?",
