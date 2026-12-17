@@ -190,7 +190,7 @@ def test_skill_md_and_guide_name_the_foundation_models_that_need_allow_model():
         "that of a `backtest` the first 5 series: name the worst series",
         "Never change their file",
         "Only if they agree, write a corrected copy inside the allowed directory",
-        f"Its default model is Chronos-2 (`{DEFAULT_FOUNDATION_MODEL_ID}`)",
+        f"Its default model is Chronos-3 (`{DEFAULT_FOUNDATION_MODEL_ID}`)",
         "tell the user which model, its license",
         "A fraction only works when it gives exactly `steps` observations",
         "Without `candidates` it runs the forecasters the profile recommends",

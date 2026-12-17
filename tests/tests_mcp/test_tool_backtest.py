@@ -275,19 +275,19 @@ def test_tool_backtest_missing_dependency_of_a_foundation_model(
     assert error == {
         "code": "missing_dependency",
         "message": (
-            "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
+            "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
             "which is not installed where the server runs. Nothing was run."
         ),
         "field": "cv_id",
         "hint": (
             'Ask the user to install it where the server runs and to restart the '
-            'server: `pip install "chronos-forecasting"` in its Python '
-            'environment, or `--with "chronos-forecasting"` added to the uvx '
+            'server: `pip install "chronos-forecasting>=3.0"` in its Python '
+            'environment, or `--with "chronos-forecasting>=3.0"` added to the uvx '
             'command that starts it.'
         ),
         "details": {
-            "model_id": "autogluon/chronos-2-small",
-            "package": "chronos-forecasting",
+            "model_id": "amazon/chronos-3-small",
+            "package": "chronos-forecasting>=3.0",
         },
     }
     assert (forecast["code"], forecast["field"]) == ("missing_dependency", "plan_id")
@@ -676,7 +676,7 @@ def test_tool_backtest_confirm_cost_of_an_expensive_run(tmp_path):
         "code": "cost_not_confirmed",
         "message": (
             "Expensive run not confirmed, so nothing ran. This backtest is above "
-            "the threshold of an expensive run (50 estimator fits or 2000 "
+            "the threshold of an expensive run (50 estimator fits or 500 "
             "inference windows). ForecasterDirect will be fit 84 times (14 "
             "trainings x 6 estimators)."
         ),
@@ -900,7 +900,7 @@ def test_tool_backtest_foundation_series_that_no_fold_forecasts(tmp_path, monkey
     assert error["message"].startswith(
         "Some series cannot be forecast in any fold of the backtest ('item_2'). "
         "ForecasterFoundation forecasts a series in a fold only when it has a "
-        "value to evaluate in the fold and one in the 8192 observations before "
+        "value to evaluate in the fold and one in the 32768 observations before "
         "it, the context of the model"
     )
     assert error["hint"] == (

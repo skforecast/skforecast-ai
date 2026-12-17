@@ -160,8 +160,8 @@ def main() -> None:
         "--ceilings",
         type=int,
         nargs="+",
-        default=[20_000, 25_000],
-        help="Values of MAX_SKILL_TOKENS to measure (default: 20000 25000).",
+        default=[25_000, 28_000],
+        help="Values of MAX_SKILL_TOKENS to measure (default: 25000 28000).",
     )
     parser.add_argument(
         "--context-tokens",

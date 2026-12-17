@@ -67,6 +67,8 @@ dependencies = [
     "numpy>=2.0",
     "scikit-learn>=1.6",
     "scipy>=1.13",
+    # Versions of the backends of the foundation models.
+    "packaging>=22.0",
 ]
 
 [project.optional-dependencies]
@@ -97,10 +99,11 @@ mcp = [
     "mcp>=2.2,<3",
 ]
 
-# Backend of the default foundation model (Chronos-2). Other foundation
-# models need their own backend, named by skforecast when it is missing.
+# Backend of the default foundation model (Chronos-3), which also runs
+# Chronos-2. Other foundation models need their own backend, named by
+# skforecast when it is missing.
 foundation = [
-    "chronos-forecasting>=2.0",
+    "chronos-forecasting>=3.0",
 ]
 
 full = ["skforecast-ai[all]"]

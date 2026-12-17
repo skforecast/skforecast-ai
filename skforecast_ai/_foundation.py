@@ -10,6 +10,8 @@ from __future__ import annotations
 import numbers
 import re
 from importlib.metadata import PackageNotFoundError, distribution
+from packaging.requirements import InvalidRequirement, Requirement
+from packaging.version import InvalidVersion, Version
 from skforecast.foundation import FoundationModelInfo, get_model_info, list_adapters
 
 from ._constants import DEFAULT_FOUNDATION_MODEL_ID
@@ -39,7 +41,7 @@ def resolve_foundation_model(model_id: str) -> FoundationModelInfo:
     Parameters
     ----------
     model_id : str
-        Hugging Face model ID, e.g. `'autogluon/chronos-2-small'`.
+        Hugging Face model ID, e.g. `'amazon/chronos-3-small'`.
 
     Returns
     -------
@@ -151,13 +153,14 @@ def backend_distribution(requirement: str) -> str:
 
 def foundation_backend_installed(info: FoundationModelInfo) -> bool:
     """
-    Check whether the backend package of a foundation model is installed.
+    Check whether the backend package of a foundation model is installed,
+    in a version that its adapter accepts.
 
     The check reads the installed distributions and imports nothing, so it
-    is cheap and never loads a deep learning framework. Only the
-    distribution is checked: extras such as `timesfm[torch]`, a version
-    specifier or the source of a direct reference (`timestral @ git+...`)
-    are not.
+    is cheap and never loads a deep learning framework. The distribution
+    and its version specifier (`chronos-forecasting>=3.0`) are checked;
+    extras such as `timesfm[torch]` and the source of a direct reference
+    (`timestral @ git+...`) are not.
 
     Parameters
     ----------
@@ -168,14 +171,25 @@ def foundation_backend_installed(info: FoundationModelInfo) -> bool:
     Returns
     -------
     installed : bool
-        Whether the distribution of `info.backend_package` is installed.
+        Whether the distribution of `info.backend_package` is installed in
+        a version that satisfies its specifier.
+
+    Notes
+    -----
+    The version is compared as skforecast does before it loads a model: a
+    pre-release counts as its release, and a requirement or a version that
+    cannot be read passes, since skforecast checks it again.
     """
     package = backend_distribution(info.backend_package)
     try:
-        distribution(package)
+        installed = distribution(package).version
     except PackageNotFoundError:
         return False
-    return True
+    try:
+        specifier = Requirement(info.backend_package).specifier
+        return specifier.contains(Version(installed or "").base_version)
+    except (InvalidRequirement, InvalidVersion):
+        return True
 
 
 def missing_foundation_backend(model_id: str | None) -> str | None:

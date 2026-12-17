@@ -293,10 +293,10 @@ def test_ask_sends_the_adapter_reference_of_a_foundation_candidate_that_lost(
     )
 
     assert comparison.best_candidate.plan.task_type == "single_series"
-    assert foundation_plan.estimator == "autogluon/chronos-2-small"
+    assert foundation_plan.estimator == "amazon/chronos-3-small"
     assert result.skills == [
         "choosing-a-forecaster",
-        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md",
+        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos3.md",
     ]
 
 

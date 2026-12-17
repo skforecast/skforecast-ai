@@ -784,7 +784,7 @@ def test_validate_series_lengths_InvalidInputError_when_foundation_series_is_nev
     err_msg = re.escape(
         "Some series cannot be forecast in any fold of the backtest "
         "('item_2'). ForecasterFoundation forecasts a series in a fold only "
-        "when it has a value to evaluate in the fold and one in the 8192 "
+        "when it has a value to evaluate in the fold and one in the 32768 "
         "observations before it, the context of the model; skforecast leaves "
         "the other series out without a warning, so they would get no "
         "predictions and no metrics, and the average across series would "

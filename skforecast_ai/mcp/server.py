@@ -273,7 +273,7 @@ exogenous variables come from the user, or the plan leaves them out \
 (`use_exog: false`) and you say so. If the CSV has a problem, tell the user; \
 only with their permission write a corrected copy inside the allowed \
 directory under a new name and profile it.
-6. Foundation models other than the default (Chronos-2) have their own \
+6. Foundation models other than the default (Chronos-3) have their own \
 license and size: tell the user before choosing one. State the license of a \
 model only as a notice or an error gives it.
 7. Report what was measured, never why: give no cause, even hedged, for a \
@@ -2990,7 +2990,7 @@ def _build_tools(state: _ServerState) -> list[Tool]:
             "the cross-validation strategy was built for."
         ))] = None,
         confirm_cost: Annotated[NonNegative | None, Field(description=(
-            "Confirms an expensive run (above 50 estimator fits, or 2000 "
+            "Confirms an expensive run (above 50 estimator fits, or 500 "
             "inference windows of a foundation model), only once the user "
             "chose it: the number of its cost that `create_cv` or the error "
             "of a call without it gives (its estimator fits; its inference "
@@ -3147,7 +3147,7 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         ))] = True,
         confirm_cost: Annotated[NonNegative | None, Field(description=(
             "Confirms an expensive run (all the candidates together above 50 "
-            "estimator fits, or 2000 inference windows of foundation models), "
+            "estimator fits, or 500 inference windows of foundation models), "
             "only once the user chose it: the number of its cost that "
             "`create_cv` (without `candidates`) or the error of a call without "
             "it gives (the estimator fits; the inference windows when only "

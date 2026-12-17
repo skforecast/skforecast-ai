@@ -19,6 +19,8 @@ The main changes in this release are:
 
 + <span class="badge text-bg-feature">Feature</span> The foundation models new in skforecast 0.28.0, **Chronos-3** of Amazon, TimeH2O of H2O.ai, ChakraTS of YHat Labs and ci-proto of Continuous Intelligence, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs Chronos-3 and ci-proto by default and the other two with `--allow-model` ([#158](https://github.com/skforecast/skforecast-ai/pull/158), [#173](https://github.com/skforecast/skforecast-ai/pull/173)).
 
++ <span class="badge text-bg-api-change">API Change</span> The default model of `ForecasterFoundation` is Chronos-3 small (`amazon/chronos-3-small`) instead of Chronos-2 small: more accurate in the benchmark of skforecast, and slower. Update its backend with `pip install -U "skforecast-ai[foundation]"` ([#174](https://github.com/skforecast/skforecast-ai/pull/174)).
+
 + <span class="badge text-bg-enhancement">Enhancement</span> skforecast-ai works with pandas 3, the version a new environment gets with skforecast 0.28, with the same plans and predictions as with pandas 2.3, which is still supported ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
 + <span class="badge text-bg-danger">Fix</span> [<code>ForecastingAssistant.forecast()</code>][assistant] with `test_size` measures the test dates that have a value of the target and leaves out those without one, as `backtest()` does, instead of raising `DataContentError` ([#162](https://github.com/skforecast/skforecast-ai/pull/162)).
@@ -26,6 +28,8 @@ The main changes in this release are:
 !!! warning "Before upgrading"
 
     Some results change with this version, without any change in your code:
+
+    + `ForecasterFoundation` without an `estimator`, also in `compare()` without `candidates`: the model is Chronos-3 small, so the predictions change. It rounds the forecasts of integer series and clips at 0 those of series without negative values. It needs `chronos-forecasting>=3.0`: with an older version, `compare()` leaves it out with a `MissingBackendWarning`. To keep the previous model, pass `estimator="autogluon/chronos-2-small"`.
 
     + The generated scripts change, with the same predictions: dates written as whole numbers (`20200131`) are converted to text before they are read.
 
@@ -50,12 +54,16 @@ The main changes in this release are:
 
 + The TimeH2O models of H2O.ai (`h2oai/timeh2o-v1`, `h2oai/timeh2o-v1-tiny`), ChakraTS of YHat Labs (`yhatlabs/ChakraTS-OS-10M`) and ci-proto of Continuous Intelligence (`ContinuousIntelligence/ci-proto`), new in skforecast 0.28.0, can be the `estimator` of a `ForecasterFoundation` plan. The MCP server runs ci-proto by default; TimeH2O (non-commercial license, gated weights) and ChakraTS (non-commercial license, account of its provider) need `--allow-model`. See the [MCP server guide][mcp-guide] ([skforecast#1563](https://github.com/skforecast/skforecast/pull/1563), [skforecast#1581](https://github.com/skforecast/skforecast/pull/1581), [skforecast#1582](https://github.com/skforecast/skforecast/pull/1582), [#158](https://github.com/skforecast/skforecast-ai/pull/158)).
 
-+ The Chronos-3 models of Amazon (`amazon/chronos-3-small` and four more sizes), new in skforecast 0.28.0, can be the `estimator` of a `ForecasterFoundation` plan, and the MCP server runs them by default. They need `pip install -U "chronos-forecasting>=3.0"`, which also runs Chronos-2, still the default model ([skforecast#1613](https://github.com/skforecast/skforecast/pull/1613), [#173](https://github.com/skforecast/skforecast-ai/pull/173)).
++ The Chronos-3 models of Amazon (`amazon/chronos-3-small` and four more sizes), new in skforecast 0.28.0, can be the `estimator` of a `ForecasterFoundation` plan, and the MCP server runs them by default. They need `pip install -U "chronos-forecasting>=3.0"`, which also runs Chronos-2 ([skforecast#1613](https://github.com/skforecast/skforecast/pull/1613), [#173](https://github.com/skforecast/skforecast-ai/pull/173)).
 
 + New `PredictionDatesWarning` of [<code>ForecastingAssistant.backtest()</code>][assistant] and `compare()` when skforecast 0.28 dates predictions at times that are not in the data (daily data in a time zone, in a fold that crosses a daylight saving time change), which leaves them out of the metrics. The warning and the summary count them and say how to evaluate them. See [Exceptions][exceptions] ([skforecast#1556](https://github.com/skforecast/skforecast/pull/1556), [#158](https://github.com/skforecast/skforecast-ai/pull/158)).
 
 
 **Changed**
+
++ The default foundation model is `amazon/chronos-3-small` instead of `autogluon/chronos-2-small`, as skforecast recommends. In its benchmark the error is 9% lower on average over 32 cases, and each forecast takes about 5 times longer on a CPU. The `foundation` extra requires `chronos-forecasting>=3.0` ([#174](https://github.com/skforecast/skforecast-ai/pull/174)).
+
++ [<code>ForecastingAssistant.backtest()</code>][assistant] and `compare()` ask for `confirm_cost` above 500 inference windows of a foundation model (one per series and fold) instead of 2000, which is still about a minute on a CPU with the new default model ([#174](https://github.com/skforecast/skforecast-ai/pull/174)).
 
 + With pandas 3, four outputs follow pandas: quarterly data that start in January have frequency `'QS-JAN'` instead of `'QS-OCT'` (from pandas 3.1; same plan), the predictions of a CSV file are dated in `datetime64[us]` instead of `datetime64[ns]`, a missing `estimator` or `error` in the table of [<code>ForecastingAssistant.compare()</code>][assistant] is `NaN` instead of `None`, and dates with a time zone name pandas 3 does not read (`'CET'`) raise `InvalidInputError`, where pandas 2.3 drops the zone ([#152](https://github.com/skforecast/skforecast-ai/pull/152)).
 
@@ -67,7 +75,7 @@ The main changes in this release are:
 
 + MCP server: the description of `describe_object` says when to use it instead of `get_code` or `get_failure` and that an id the server no longer keeps is `unknown_id`, and that of `plan` says that each call creates a new plan ([#164](https://github.com/skforecast/skforecast-ai/pull/164)).
 
-+ [<code>ForecastingAssistant.ask()</code>][assistant] answers from the skills of skforecast 0.28.0, which cover its four new foundation models. The skill of the foundation models goes with the reference of the models the question is about (that of the plan, those it names) instead of all 15, and `answer.skills` lists the files sent. A question on several topics gets up to 25,000 tokens of skills instead of 20,000. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158), [#159](https://github.com/skforecast/skforecast-ai/pull/159)).
++ [<code>ForecastingAssistant.ask()</code>][assistant] answers from the skills of skforecast 0.28.0, which cover its four new foundation models. The skill of the foundation models goes with the reference of the models the question is about (that of the plan, those it names) instead of all 15, and `answer.skills` lists the files sent. A question on several topics gets up to 28,000 tokens of skills instead of 20,000. See [Skills][skills] ([#158](https://github.com/skforecast/skforecast-ai/pull/158), [#159](https://github.com/skforecast/skforecast-ai/pull/159), [#174](https://github.com/skforecast/skforecast-ai/pull/174)).
 
 + [<code>ForecastingAssistant.ask()</code>][assistant] can quote a fact about the library from its skills (a default, a limit), saying that it comes from the documentation, where it used to say the value was not available. The values of your data and results still come only from the context. ([#160](https://github.com/skforecast/skforecast-ai/pull/160))
 

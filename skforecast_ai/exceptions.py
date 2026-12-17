@@ -129,7 +129,7 @@ class CostNotConfirmedError(InvalidInputError):
     """
     Raised by `backtest()` and `compare()` before anything runs when the
     run is above the thresholds of an expensive run (50 estimator fits or
-    2000 inference windows of a foundation model; for a comparison, all
+    500 inference windows of a foundation model; for a comparison, all
     its candidates together) and `confirm_cost` does not confirm it.
 
     The message states the cost, what makes it and the changes that lower
@@ -460,7 +460,7 @@ class MissingBackendWarning(UserWarning):
     estimator of the plan is one of them.
 
     `compare()` without `candidates` includes `ForecasterFoundation`, whose
-    default model needs a backend package (for Chronos-2,
+    default model needs a backend package (for Chronos-3,
     `chronos-forecasting`) that skforecast-ai does not install by default,
     and, with several series, `XGBRegressor`, whose package no extra of
     skforecast-ai installs. When that package is missing, the candidate is

@@ -396,7 +396,7 @@ def test_plan_output_when_foundation_forecaster():
     )
 
     assert plan.task_type == "foundation"
-    assert plan.estimator == "autogluon/chronos-2-small"
+    assert plan.estimator == "amazon/chronos-3-small"
     assert plan.estimator_kwargs == {}
     assert plan.forecaster_kwargs == {}
     assert plan.use_exog is True
@@ -433,7 +433,7 @@ def test_plan_output_when_foundation_forecaster_with_multi_series(
         plan = assistant.plan(profile, steps=5, forecaster="ForecasterFoundation")
 
     assert plan.task_type == "foundation"
-    assert plan.estimator == "autogluon/chronos-2-small"
+    assert plan.estimator == "amazon/chronos-3-small"
     assert plan.forecaster_kwargs == {}
     assert plan.use_exog is False
 
@@ -560,7 +560,7 @@ def test_plan_ValueError_when_foundation_model_not_supported():
     err_msg = re.escape(
         "'Chronos-2' is not a foundation model supported by skforecast. "
         "Pass its Hugging Face model ID as `estimator`, for example "
-        "'autogluon/chronos-2-small'."
+        "'amazon/chronos-3-small'."
     )
     with pytest.raises(ValueError, match=err_msg):
         assistant.plan(

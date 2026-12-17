@@ -2358,8 +2358,8 @@ def test_forecast_InvalidInputError_when_foundation_backend_not_installed(
     plan = assistant.plan(profile, steps=5, forecaster="ForecasterFoundation")
 
     err_msg = re.escape(
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
-        "which is not installed (pip install \"chronos-forecasting\")."
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed (pip install \"chronos-forecasting>=3.0\")."
     )
     with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
         assistant.forecast(
@@ -2372,7 +2372,7 @@ def test_forecast_InvalidInputError_when_foundation_backend_not_installed(
     assert exc_info.value.code == "missing_dependency"
     assert exc_info.value.field == "estimator"
     assert exc_info.value.hint == (
-        'Install it where skforecast-ai runs: pip install "chronos-forecasting".'
+        'Install it where skforecast-ai runs: pip install "chronos-forecasting>=3.0".'
     )
 
 

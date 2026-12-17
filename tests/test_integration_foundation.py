@@ -1,7 +1,7 @@
 # Integration tests: ForecasterFoundation executed with a real backend
-# The generated scripts load Chronos-2 and run it, so these tests need the
-# `chronos-forecasting` backend and its weights. They are skipped when the
-# backend is not installed (CI does not install it).
+# The generated scripts load Chronos-3 and run it, so these tests need the
+# `chronos-forecasting` backend, 3.0 or later, and its weights. They are
+# skipped when the backend is not installed (CI does not install it).
 
 import numpy as np
 import pytest
@@ -13,7 +13,7 @@ from skforecast_ai import BacktestResult, ComparisonResult, ForecastingAssistant
 
 from tests.fixtures_assistant import df_multi_long, df_multi_wide
 
-pytest.importorskip("chronos")
+pytest.importorskip("chronos", minversion="3.0")
 
 assistant = ForecastingAssistant()
 
