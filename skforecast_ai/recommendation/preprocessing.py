@@ -24,7 +24,7 @@ from .._constants import (
 )
 from ..schemas import DataProfile, PreprocessingStep
 from .forecaster_selection import select_task_type_from_forecaster
-from .missing_values import missing_values_advice
+from .missing_values import missing_values_advice, target_missing_phrase
 
 if TYPE_CHECKING:
     from skforecast.foundation import FoundationModelInfo
@@ -423,21 +423,29 @@ def derive_preprocessing_steps(
                 blocking=False,
             ))
     elif foundation_model is not None and (
-        profile.missing_target or profile.missing_exog
+        profile.missing_target or profile.has_gaps or profile.missing_exog
     ):
         # A foundation model is not trained: `dropna_from_series` and
         # NaN-tolerant estimators do not apply, only what the backend accepts.
         parts: list[str] = []
-        if profile.missing_target and foundation_model.supports_nan_in_series:
-            parts.append(
-                f"'{foundation_model.model_id}' accepts missing values in the "
-                f"series used as context, so they are passed as they are."
-            )
-        elif profile.missing_target:
-            parts.append(
-                f"'{foundation_model.model_id}' does not accept missing values "
-                f"in the series used as context: impute them before fitting."
-            )
+        if profile.missing_target or profile.has_gaps:
+            if profile.has_gaps:
+                # The rows are not in the data, so the reader is told why the
+                # sentence on missing values that follows is about them.
+                what = target_missing_phrase(
+                    bool(profile.missing_target), profile.has_gaps
+                )
+                parts.append(f"The target has {what}.")
+            if foundation_model.supports_nan_in_series:
+                parts.append(
+                    f"'{foundation_model.model_id}' accepts missing values in the "
+                    f"series used as context, so they are passed as they are."
+                )
+            else:
+                parts.append(
+                    f"'{foundation_model.model_id}' does not accept missing values "
+                    f"in the series used as context: impute them before fitting."
+                )
         if profile.missing_exog:
             parts.append(
                 "Missing values in the exogenous variables are passed to the "

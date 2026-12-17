@@ -1,6 +1,7 @@
 # Unit test derive_preprocessing_steps recommendation/preprocessing
 
 import re
+from dataclasses import replace
 
 import pytest
 from skforecast.foundation import get_model_info
@@ -343,30 +344,52 @@ def test_derive_steps_ValueError_when_foundation_without_foundation_model():
 
 
 @pytest.mark.parametrize(
-    "missing_target, missing_exog, expected",
+    "missing_target, missing_exog, has_gaps, expected",
     [
         (
             {"y": 3},
             {},
+            False,
             "'amazon/chronos-3-small' accepts missing values in the series "
             "used as context, so they are passed as they are.",
         ),
         (
             {},
             {"promo": 2},
+            False,
             "Missing values in the exogenous variables are passed to the model "
             "unchanged; impute them to control how they are filled.",
         ),
+        (
+            {},
+            {},
+            True,
+            "The target has missing timestamps (asfreq() restores them as "
+            "missing values). 'amazon/chronos-3-small' accepts missing values "
+            "in the series used as context, so they are passed as they are.",
+        ),
+        (
+            {"y": 3},
+            {"promo": 2},
+            True,
+            "The target has missing values and missing timestamps (asfreq() "
+            "restores them as missing values). 'amazon/chronos-3-small' accepts "
+            "missing values in the series used as context, so they are passed "
+            "as they are. Missing values in the exogenous variables are passed "
+            "to the model unchanged; impute them to control how they are "
+            "filled.",
+        ),
     ],
-    ids=lambda dt: f"missing_target, missing_exog, expected: {dt}",
+    ids=["target", "exog", "gaps", "target, exog and gaps"],
 )
 def test_derive_steps_handle_missing_values_when_foundation(
-    missing_target, missing_exog, expected
+    missing_target, missing_exog, has_gaps, expected
 ):
     """
     Test that a foundation model gets a non-blocking missing-values step
     based on what the backend accepts, not the ML advice about
     `dropna_from_series` or NaN-tolerant estimators, which do not apply.
+    Missing timestamps count as missing values.
     """
     profile = DataProfile(
         series_lengths={"y": 100},
@@ -377,6 +400,7 @@ def test_derive_steps_handle_missing_values_when_foundation(
         exog_columns=["promo"],
         missing_target=missing_target,
         missing_exog=missing_exog,
+        has_gaps=has_gaps,
         frequency_is_set=True,
     )
     steps = derive_preprocessing_steps(
@@ -389,6 +413,37 @@ def test_derive_steps_handle_missing_values_when_foundation(
     assert step.reason == expected
     assert step.blocking is False
     assert "dropna_from_series" not in step.reason
+
+
+def test_derive_steps_handle_missing_values_when_foundation_does_not_accept_them():
+    """
+    Test that missing timestamps with a foundation model whose backend does
+    not accept missing values get the advice to impute them. No model of
+    skforecast 0.28 is in that case, so its capabilities are changed here.
+    """
+    profile = DataProfile(
+        series_lengths={"y": 100},
+        n_series=1,
+        index_type="datetime",
+        frequency="D",
+        target="y",
+        has_gaps=True,
+        frequency_is_set=True,
+    )
+    steps = derive_preprocessing_steps(
+        profile          = profile,
+        forecaster       = "ForecasterFoundation",
+        foundation_model = replace(
+            get_model_info("amazon/chronos-3-small"), supports_nan_in_series=False
+        ),
+    )
+    step = next(s for s in steps if s.action == "handle_missing_values")
+
+    assert step.reason == (
+        "The target has missing timestamps (asfreq() restores them as missing "
+        "values). 'amazon/chronos-3-small' does not accept missing values in "
+        "the series used as context: impute them before fitting."
+    )
 
 
 def test_derive_steps_no_handle_categorical_exog_when_baseline():

@@ -159,11 +159,24 @@ def closed_days_remedy(days: str) -> str:
     )
 
 
-def _target_missing_phrase(values: bool, gaps: bool) -> str:
+def target_missing_phrase(values: bool, gaps: bool) -> str:
     """
-    Name what is missing in the target: `"missing values"`, `"missing
-    timestamps (asfreq() restores them as missing values)"`, or both.
+    Name what is missing in the target.
+
+    Parameters
+    ----------
+    values : bool
+        Whether the target has missing values.
+    gaps : bool
+        Whether the index has missing timestamps.
+
+    Returns
+    -------
+    phrase : str
+        `"missing values"`, `"missing timestamps (asfreq() restores them as
+        missing values)"`, or both.
     """
+
     if not gaps:
         return "missing values"
     restored = "(asfreq() restores them as missing values)"
@@ -455,7 +468,7 @@ def backtest_missing_values_messages(
             when[0] if len(when) == 1
             else "; when ".join(when[:-1]) + "; and when " + when[-1]
         )
-        what = _target_missing_phrase(missing_values.values, missing_values.gaps)
+        what = target_missing_phrase(missing_values.values, missing_values.gaps)
         sentences.append(
             f"The target has {what}, and `backtest()` checks every test fold "
             f"before running: it raises, naming the dates, when {listed}. A "
@@ -616,7 +629,7 @@ def missing_values_advice(
     )
     sentences = []
     if target:
-        what = _target_missing_phrase(bool(profile.missing_target), profile.has_gaps)
+        what = target_missing_phrase(bool(profile.missing_target), profile.has_gaps)
         # A backtest and the evaluation of `test_size` leave them out of
         # their metrics (per series with several). Worded as a condition:
         # where the values are is not known here, and a reader took the
