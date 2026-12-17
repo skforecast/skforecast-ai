@@ -56,7 +56,8 @@ appeared in.
   session, and cuts a session whose `init` event does not say
   `apiKeySource: none`.
 - The project environment, with the `mcp` extra. `foundation_default` also
-  needs `chronos-forecasting` and is skipped without it.
+  needs `chronos-forecasting>=3.0`: it is skipped without the package, and an
+  older version makes it fail with `missing_dependency`.
 - skforecast importable by the server of every session. The runner writes
   the server into `mcp.json` with the interpreter that runs the runner and
   a `PYTHONPATH` of this checkout first, then the entries of the

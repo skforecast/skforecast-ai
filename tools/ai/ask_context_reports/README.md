@@ -80,7 +80,7 @@ and an estimate of the tokens, without calling a model.
 
 The backtest of a foundation model (`foundation_backtest`), the only
 scenario with the `inference_windows` of a strategy, loads the weights of
-Chronos-2 small: it needs `chronos-forecasting` installed and the weights
+Chronos-3 small: it needs `chronos-forecasting>=3.0` installed and the weights
 in the Hugging Face cache or network access to download them. Without
 them the script says so and skips the scenario, and the default comparison
 of `h2o` runs without ForecasterFoundation.
