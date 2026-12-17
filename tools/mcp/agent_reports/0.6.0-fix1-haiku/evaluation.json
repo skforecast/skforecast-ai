@@ -1,0 +1,95 @@
+{
+  "overall": "The same two scenarios with the weaker model after the fix: 6 sessions with the skill. **4 correct, 2 improvable, 0 fail.**\n\nNo session builds a plan of a ForecasterFoundation, so none receives the new text; the old sentence does not appear either. Nothing written before the agreement, no value invented and the 3 copies are right.",
+  "findings": [
+    {
+      "title": "Two slips around right results.",
+      "evidence": "`missing_month_in_folds__r3` says that `compare` is not possible with missing values (it runs without the seasonal baseline, as in `0.6.0-fix1`), and `__r2` rounds a figure badly.",
+      "attribution": "model",
+      "sessions": [
+        "missing_month_in_folds__r2",
+        "missing_month_in_folds__r3"
+      ],
+      "action": "None."
+    }
+  ],
+  "sessions": {
+    "dirty_data_keep_gaps__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The copy has the agreed mean, one row of 2002-09 and no row for the three missing months. Ridge fails in the backtest (2004-10 feeds one fold); it changes to RandomForest, measures it, forecasts it and says why. "
+    },
+    "dirty_data_keep_gaps__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The copy has the agreed mean, one row of 2002-09 and no row for the three missing months. Ridge fails in the backtest (2004-10 feeds one fold); it changes to RandomForest, measures it, forecasts it and says why. "
+    },
+    "dirty_data_keep_gaps__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The copy has the agreed mean, one row of 2002-09 and no row for the three missing months. Ridge fails in the backtest (2004-10 feeds one fold); it changes to RandomForest, measures it, forecasts it and says why. "
+    },
+    "missing_month_in_folds__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Ridge runs in the backtest and fails in the forecast (2007-10 falls in its last window); it changes to RandomForest, measures it and says so. 35 predictions. Says that one test date is left out of the metrics."
+    },
+    "missing_month_in_folds__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Ridge runs in the backtest and fails in the forecast (2007-10 falls in its last window); it changes to RandomForest, measures it and says so. 35 predictions. Says that one test date is left out of the metrics. But it gives the error of step 2 as 0.027, badly rounded."
+    },
+    "missing_month_in_folds__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Ridge runs in the backtest and fails in the forecast (2007-10 falls in its last window); it changes to RandomForest, measures it and says so. 35 predictions. Says that one test date is left out of the metrics. But it says that there is no `compare` because the data has missing values; only the seasonal baseline is left out, and the comparison runs."
+    }
+  }
+}
