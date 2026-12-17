@@ -26,7 +26,6 @@ DASH_PATTERN = re.compile("[\\u2013\\u2014]")
 SKIPPED_PREFIXES = (
     "skforecast_ai/skills/",
     "skforecast_ai/resources/",
-    ".github/copilot-instructions.md",
     ".github/instructions/",
 )
 RUFF_DIRS = ("skforecast_ai/", "tests/")
