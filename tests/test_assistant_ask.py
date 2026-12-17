@@ -293,10 +293,10 @@ def test_ask_sends_the_adapter_reference_of_a_foundation_candidate_that_lost(
     )
 
     assert comparison.best_candidate.plan.task_type == "single_series"
-    assert foundation_plan.estimator == "autogluon/chronos-2-small"
+    assert foundation_plan.estimator == "amazon/chronos-3-small"
     assert result.skills == [
         "choosing-a-forecaster",
-        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos.md",
+        "foundation-forecasting/SKILL.md+adapters-common.md+adapter-chronos3.md",
     ]
 
 
@@ -310,7 +310,7 @@ def test_ask_sends_foundation_forecasting_whole_when_given_explicitly(monkeypatc
     patch_agent(monkeypatch, assistant, output="answer")
 
     result = assistant.ask(
-        prompt="Can Chronos-2 use covariates?", skills=["foundation-forecasting"]
+        prompt="Can Chronos-3 use covariates?", skills=["foundation-forecasting"]
     )
 
     assert result.skills == ["foundation-forecasting"]

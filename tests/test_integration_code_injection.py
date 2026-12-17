@@ -76,7 +76,7 @@ plan_foundation = _hostile(
     task_type         = "foundation",
     forecaster        = "ForecasterFoundation",
     forecaster_kwargs = {},
-    estimator         = "autogluon/chronos-2-small",
+    estimator         = "amazon/chronos-3-small",
 )
 plan_multivariate = _hostile(
     plan_multi,
@@ -696,7 +696,7 @@ def test_forecast_ValueError_when_foundation_model_id_carries_a_payload(
     """
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("skforecast.foundation.FoundationModel", _FoundationModelStub)
-    estimator = f"autogluon/chronos-2-small\n{PAYLOAD}\n#"
+    estimator = f"amazon/chronos-3-small\n{PAYLOAD}\n#"
 
     err_msg = re.escape(f"{estimator!r} is not a valid Hugging Face model ID.")
     with pytest.raises(ValueError, match=err_msg):
@@ -721,7 +721,7 @@ def test_run_forecast_ValueError_when_foundation_model_id_skipped_validation(
     when the script is rendered, which checks the ID again.
     """
     monkeypatch.chdir(tmp_path)
-    estimator = f"autogluon/chronos-2-small\n{PAYLOAD}\n#"
+    estimator = f"amazon/chronos-3-small\n{PAYLOAD}\n#"
     plan = _hostile(plan_foundation, estimator=estimator)
 
     err_msg = re.escape(f"{estimator!r} is not a valid Hugging Face model ID.")

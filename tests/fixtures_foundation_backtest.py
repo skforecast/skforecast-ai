@@ -1,5 +1,5 @@
 # Fixtures for the backtest of a foundation model without its weights
-# The Chronos-2 adapter of skforecast is replaced by deterministic forecasts,
+# The Chronos-3 adapter of skforecast is replaced by deterministic forecasts,
 # so the generated script runs `backtesting_foundation` without the backend
 # package, the weights or the network.
 
@@ -66,11 +66,11 @@ def _fake_predict(self, steps, context, context_exog, exog, quantiles):
 
 def patch_fake_chronos(monkeypatch, point_forecast_source: str) -> None:
     """
-    Run the default foundation model, Chronos-2, with deterministic
+    Run the default foundation model, Chronos-3, with deterministic
     forecasts instead of its weights.
 
     It depends on a private contract of skforecast 0.28
-    (`skforecast.foundation._adapters._chronos.ChronosAdapter`, a subclass
+    (`skforecast.foundation._adapters._chronos3.Chronos3Adapter`, a subclass
     of `_AdapterBase`), and patches only two of its attributes:
 
     - `predict(self, steps, context, context_exog, exog, quantiles)`, which
@@ -102,17 +102,19 @@ def patch_fake_chronos(monkeypatch, point_forecast_source: str) -> None:
     -------
     None
     """
-    from skforecast.foundation._adapters._chronos import ChronosAdapter
+    from skforecast.foundation._adapters._chronos3 import Chronos3Adapter
 
-    arguments = list(inspect.signature(ChronosAdapter.predict).parameters)
+    arguments = list(inspect.signature(Chronos3Adapter.predict).parameters)
     if arguments != _ADAPTER_PREDICT_ARGUMENTS:
         pytest.fail(
             f"The adapter contract of skforecast changed upstream: "
-            f"`ChronosAdapter.predict` takes {arguments}, the fake expects "
+            f"`Chronos3Adapter.predict` takes {arguments}, the fake expects "
             f"{_ADAPTER_PREDICT_ARGUMENTS}."
         )
-    monkeypatch.setattr(ChronosAdapter, "predict", _fake_predict)
-    monkeypatch.setattr(ChronosAdapter, "point_forecast_source", point_forecast_source)
+    monkeypatch.setattr(Chronos3Adapter, "predict", _fake_predict)
+    monkeypatch.setattr(
+        Chronos3Adapter, "point_forecast_source", point_forecast_source
+    )
     monkeypatch.setattr(
         "skforecast_ai._foundation.foundation_backend_installed", lambda info: True
     )

@@ -281,8 +281,8 @@ The server reads the license of each foundation model from skforecast. By defaul
 
 | Model | Model ID prefix | Runs by default | License |
 |:--|:--|:--|:--|
-| Chronos-2 (the default model) | `autogluon/chronos-2`, `amazon/chronos-2` | Yes | |
-| Chronos-3 | `amazon/chronos-3` | Yes | |
+| Chronos-3 (the default model) | `amazon/chronos-3` | Yes | |
+| Chronos-2 | `autogluon/chronos-2`, `amazon/chronos-2` | Yes | |
 | TimesFM 2.5 | `google/timesfm-2.5` | Yes | |
 | TiRex-2 | `NX-AI/TiRex-2` | Yes | |
 | TabICL | `soda-inria/tabicl` | Yes | |
@@ -345,7 +345,7 @@ A failed call returns an error whose text is `Error executing tool <name>: ` fol
 - The server reads files of at most `--max-file-mb` (256 MB by default), counted also on the content of a `.gz` file, and a horizon (`steps`) longer than the longest series is rejected when the plan is built.
 - Ids live while the server runs. An id of a previous run, or of an object removed to stay within `--max-objects` and `--max-memory-mb`, gives `unknown_id` saying which.
 - A summary, a script or a failure longer than 20,000 characters is cut in the response; the full text is written to the output directory.
-- Foundation models (`ForecasterFoundation`) need their backend package where the server runs: Chronos-2, the default, needs `chronos-forecasting` (the `foundation` extra). Without it, `backtest` and `forecast` answer `missing_dependency`, whose hint gives the `pip install` command and the `--with` option of `uvx`.
+- Foundation models (`ForecasterFoundation`) need their backend package where the server runs: Chronos-3, the default, needs `chronos-forecasting` 3.0 or later (the `foundation` extra). Without it, `backtest` and `forecast` answer `missing_dependency`, whose hint gives the `pip install` command and the `--with` option of `uvx`.
 - The script of a forecast with future exogenous values reads them from the file of `exog_path`, by its path, as it reads the data: with its separator, decimal mark, thousands separator, encoding and date format, as `forecast` read it. For data without dates, the rows of the file are the steps of the horizon, in order; a first column without a name (the index that `to_csv()` writes) holds their positions, which must follow the last row of the data.
 
 ---

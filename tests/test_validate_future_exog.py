@@ -847,7 +847,7 @@ def test_validate_future_exog_UserWarning_when_missing_values_and_foundation():
 
     warn_msg = re.escape(
         "`exog` has missing values in the rows to forecast ('promo': 1 value(s), "
-        "such as '2023-04-11'). autogluon/chronos-2-small receives them as they "
+        "such as '2023-04-11'). amazon/chronos-3-small receives them as they "
         "are; check that they are meant to be missing."
     )
     with pytest.warns(UserWarning, match=warn_msg):

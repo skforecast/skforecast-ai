@@ -239,8 +239,8 @@ def test_derive_steps_includes_handle_categorical_exog_when_categorical():
         ),
         (
             "ForecasterFoundation",
-            "autogluon/chronos-2-small",
-            "'autogluon/chronos-2-small' consumes categorical covariates natively",
+            "amazon/chronos-3-small",
+            "'amazon/chronos-3-small' consumes categorical covariates natively",
             "categorical_features='auto'",
         ),
         (
@@ -348,7 +348,7 @@ def test_derive_steps_ValueError_when_foundation_without_foundation_model():
         (
             {"y": 3},
             {},
-            "'autogluon/chronos-2-small' accepts missing values in the series "
+            "'amazon/chronos-3-small' accepts missing values in the series "
             "used as context, so they are passed as they are.",
         ),
         (
@@ -382,7 +382,7 @@ def test_derive_steps_handle_missing_values_when_foundation(
     steps = derive_preprocessing_steps(
         profile          = profile,
         forecaster       = "ForecasterFoundation",
-        foundation_model = get_model_info("autogluon/chronos-2-small"),
+        foundation_model = get_model_info("amazon/chronos-3-small"),
     )
     step = next(s for s in steps if s.action == "handle_missing_values")
 

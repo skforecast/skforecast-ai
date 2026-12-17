@@ -14,20 +14,20 @@ from skforecast_ai.recommendation import build_foundation_explanation
         (
             100,
             1,
-            "The model reads up to 8192 observations of the series as context, "
+            "The model reads up to 32768 observations of the series as context, "
             "so the whole history is used (the series has 100).",
         ),
         (
-            10000,
+            50000,
             1,
-            "The model reads the last 8192 observations of the series as "
-            "context; the series has 10000, so older observations are not used.",
+            "The model reads the last 32768 observations of the series as "
+            "context; the series has 50000, so older observations are not used.",
         ),
         (
-            10000,
+            50000,
             3,
-            "The model reads the last 8192 observations of each series as "
-            "context; the longest series has 10000, so older observations are "
+            "The model reads the last 32768 observations of each series as "
+            "context; the longest series has 50000, so older observations are "
             "not used.",
         ),
     ],
@@ -42,9 +42,9 @@ def test_build_foundation_explanation_output_when_only_context_to_explain(
     history the model reads as context.
     """
     explanation = build_foundation_explanation(
-        foundation_model = get_model_info("autogluon/chronos-2-small"),
+        foundation_model = get_model_info("amazon/chronos-3-small"),
         exog_columns     = ["promo"],
-        context_length   = 8192,
+        context_length   = 32768,
         n_observations   = n_observations,
         n_series         = n_series,
     )

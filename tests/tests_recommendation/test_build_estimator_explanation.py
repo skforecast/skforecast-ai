@@ -60,7 +60,7 @@ def test_build_estimator_explanation_output_when_estimator_equals_profile():
     "task_type, forecaster, estimator",
     [
         ("statistical", "ForecasterStats", "Arima"),
-        ("foundation", "ForecasterFoundation", "autogluon/chronos-2-small"),
+        ("foundation", "ForecasterFoundation", "amazon/chronos-3-small"),
         ("baseline", "ForecasterEquivalentDate", None),
     ],
     ids=lambda dt: f"{dt}",

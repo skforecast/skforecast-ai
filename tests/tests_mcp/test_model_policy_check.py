@@ -60,7 +60,7 @@ def test_model_policy_check_ServerError_when_restricted_model_not_allowed():
         "Stop here and answer the user: tell them about the license and, if "
         "they accept it, ask them to restart the server with `--allow-model "
         "google/timesfm-3.0`. The only alternative to offer is the default "
-        "model, 'autogluon/chronos-2-small' (license Apache-2.0, as skforecast "
+        "model, 'amazon/chronos-3-small' (license Apache-2.0, as skforecast "
         "registers it): leave `estimator` out for it. Run nothing, that model "
         "included, until the user chooses. Name no other model and no other "
         "license: nothing here tells you which ones the server runs."

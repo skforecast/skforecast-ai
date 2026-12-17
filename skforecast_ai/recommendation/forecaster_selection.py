@@ -197,7 +197,7 @@ def select_estimator_and_candidates(
     Source: `skforecast_ai/skills/forecasting-single-series/SKILL.md`.
 
     For foundation tasks the estimator is the Hugging Face model ID of the
-    foundation model, and the default is `'autogluon/chronos-2-small'`. No
+    foundation model, and the default is `'amazon/chronos-3-small'`. No
     rule ranks the foundation models against each other; any other model
     supported by skforecast is chosen by passing its ID as `estimator`.
     """

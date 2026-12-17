@@ -11,11 +11,12 @@ from skforecast_ai.exceptions import InvalidInputError
 def test_foundation_context_length_output_when_default_of_the_adapter():
     """
     Test that, without `context_length` in `estimator_kwargs`, it is the
-    default of the skforecast adapter of the model (8192 for Chronos-2
-    small), which the generated script writes.
+    default of the skforecast adapter of the model (32768 for Chronos-3
+    small, 8192 for Chronos-2 small), which the generated script writes.
     """
+    assert foundation_context_length("amazon/chronos-3-small", None) == 32768
+    assert foundation_context_length("amazon/chronos-3-small", {}) == 32768
     assert foundation_context_length("autogluon/chronos-2-small", None) == 8192
-    assert foundation_context_length("autogluon/chronos-2-small", {}) == 8192
 
 
 def test_foundation_context_length_output_when_given_in_estimator_kwargs():
@@ -23,7 +24,7 @@ def test_foundation_context_length_output_when_given_in_estimator_kwargs():
     Test that `context_length` of `estimator_kwargs` takes precedence.
     """
     assert foundation_context_length(
-        "autogluon/chronos-2-small", {"context_length": 512}
+        "amazon/chronos-3-small", {"context_length": 512}
     ) == 512
 
 

@@ -12,5 +12,5 @@ def test_model_policy_model_of_foundation_plans_only():
 
     assert policy.model_of("ForecasterRecursive", "Ridge") is None
     assert policy.model_of(None, None) is None
-    assert policy.model_of("ForecasterFoundation", None) == "autogluon/chronos-2-small"
+    assert policy.model_of("ForecasterFoundation", None) == "amazon/chronos-3-small"
     assert policy.model_of("ForecasterFoundation", "Synthefy/Nori") == "Synthefy/Nori"

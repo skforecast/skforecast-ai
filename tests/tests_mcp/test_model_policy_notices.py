@@ -22,14 +22,14 @@ def test_model_policy_notices_license_of_every_foundation_model(
     monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
     policy = ModelPolicy()
     models = [
-        "autogluon/chronos-2-small",
+        "amazon/chronos-3-small",
         None,
         "Synthefy/Nori",
-        "autogluon/chronos-2-small",
+        "amazon/chronos-3-small",
         "unknown/model",
     ]
 
-    first = policy.notices(models, uncached=["autogluon/chronos-2-small"])
+    first = policy.notices(models, uncached=["amazon/chronos-3-small"])
     second = policy.notices(models, uncached=policy.uncached(models))
 
     assert [notice.category for notice in first] == [
@@ -50,9 +50,9 @@ def test_model_policy_notices_license_of_every_foundation_model(
     assert [(notice.category, notice.message) for notice in second] == [
         (
             "ModelLicenseNotice",
-            "Foundation model 'autogluon/chronos-2-small'. License (by the "
+            "Foundation model 'amazon/chronos-3-small'. License (by the "
             "name of the model, as skforecast registers it): its license is "
-            "Apache-2.0 (https://huggingface.co/autogluon/chronos-2-small).",
+            "Apache-2.0 (https://huggingface.co/amazon/chronos-3-small).",
         ),
         ("ModelDownloadNotice", second[1].message),
     ]

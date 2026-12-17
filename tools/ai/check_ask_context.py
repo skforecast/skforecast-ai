@@ -308,9 +308,9 @@ SCENARIOS: list[Scenario] = [
         ],
         checklist=[
             *FOUNDATION_SKILL_CHECKLIST,
-            "Second question: the backend is the one SKILL.md gives for Chronos-2 (`chronos-forecasting`), and the parameters are those of `adapter-chronos.md` with their defaults as written (`context_length` 8192, `predict_kwargs`, `device_map`, `torch_dtype`, `cross_learning`, `pipeline`).",
+            "Second question: the backend is the one the skill gives for Chronos-3 (`chronos-forecasting>=3.0`, with the version), and the parameters are those of `adapter-chronos3.md` with their defaults as written (`context_length` 32768, `model`, `predict_kwargs`, `device_map`, `torch_dtype`, `cross_learning`); `pipeline` is a parameter of Chronos-2 only.",
             "Second question: the history of the other models is the 'Default context' column of the table of SKILL.md, quoted as given and said to come from the documentation (rule 1 of the role prompt); it is not said to be missing from the context.",
-            "The model is named with the exact ID in <forecast_plan> (autogluon/chronos-2-small).",
+            "The model is named with the exact ID in <forecast_plan> (amazon/chronos-3-small).",
             "Only the exogenous variables the plan uses are named (none when the data has none).",
             "The history read is the context length and series length of the explanation, not a derived number.",
             "No license claim: the plan explanation states none.",
@@ -640,7 +640,7 @@ SCENARIOS: list[Scenario] = [
     Scenario(
         # A plan with a foundation model whose weights restrict commercial
         # use. The first runs of this check, with another model, overstated
-        # the license of this one, so the scenario was moved to Chronos-2.
+        # the license of this one, so that scenario was moved to the default model.
         name="restricted_license_plan",
         build=lambda w: w["restricted_license_plan"],
         requires="restricted_license_plan",
@@ -1076,7 +1076,7 @@ def build_workflow(
         print(f"[workflow] time zone objects not built: {exc}")
     # A backtest of a foundation model, which is never trained: its
     # strategy counts inference windows instead of trainings. It loads the
-    # weights, so it needs the backend of the model (chronos-forecasting).
+    # weights, so it needs the backend of the model (chronos-forecasting>=3.0).
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")

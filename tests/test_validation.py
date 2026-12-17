@@ -85,7 +85,7 @@ def test_validate_estimator_ValueError_when_estimator_not_supported(task_type):
     [
         ("Ridge", "single_series"),
         ("Arima", "statistical"),
-        ("autogluon/chronos-2-small", "foundation"),
+        ("amazon/chronos-3-small", "foundation"),
     ],
     ids=["ml", "statistical", "foundation"],
 )
@@ -486,11 +486,11 @@ def test_check_estimator_installed_InvalidInputError_when_foundation_backend_mis
     )
 
     err_msg = re.escape(
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
-        "which is not installed (pip install \"chronos-forecasting\")."
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed (pip install \"chronos-forecasting>=3.0\")."
     )
     with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
-        check_estimator_installed("autogluon/chronos-2-small", "foundation")
+        check_estimator_installed("amazon/chronos-3-small", "foundation")
 
     assert exc_info.value.code == "missing_dependency"
     assert exc_info.value.field == "estimator"
@@ -507,7 +507,7 @@ def test_check_estimator_installed_output_when_foundation_backend_installed(
         "skforecast_ai._foundation.foundation_backend_installed", lambda info: True
     )
 
-    assert check_estimator_installed("autogluon/chronos-2-small", "foundation") is None
+    assert check_estimator_installed("amazon/chronos-3-small", "foundation") is None
 
 
 # =============================================================================

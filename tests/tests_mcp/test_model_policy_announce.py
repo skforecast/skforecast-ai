@@ -29,21 +29,21 @@ def test_model_policy_announce_once_the_models_not_cached(tmp_path, monkeypatch)
     """
     _cache(tmp_path, monkeypatch, "Synthefy/Nori")
     policy = ModelPolicy(("google/timesfm-3.0",))
-    models = ["autogluon/chronos-2-small", None, "Synthefy/Nori",
-              "autogluon/chronos-2-small", "google/timesfm-3.0-pytorch"]
+    models = ["amazon/chronos-3-small", None, "Synthefy/Nori",
+              "amazon/chronos-3-small", "google/timesfm-3.0-pytorch"]
 
     uncached = policy.uncached(models)
     notices = policy.announce(uncached)
     again = policy.announce(policy.uncached(models))
 
-    assert uncached == ["autogluon/chronos-2-small", "google/timesfm-3.0-pytorch"]
+    assert uncached == ["amazon/chronos-3-small", "google/timesfm-3.0-pytorch"]
     assert [notice.source for notice in notices] == ["plan", "plan"]
     assert [notice.category for notice in notices] == [MODEL_DOWNLOAD_NOTICE] * 2
     assert notices[0].message == (
-        "The weights of 'autogluon/chronos-2-small' were not found in the "
+        "The weights of 'amazon/chronos-3-small' were not found in the "
         "local Hugging Face cache: the first run may download them from the "
         "Hugging Face Hub. License (by the name of the model, as skforecast registers it): its license is Apache-2.0 "
-        "(https://huggingface.co/autogluon/chronos-2-small)."
+        "(https://huggingface.co/amazon/chronos-3-small)."
     )
     assert notices[1].message.endswith(
         "License (by the name of the model, as skforecast registers it): its license is timesfm-non-commercial-license-v1.0 "
@@ -115,13 +115,13 @@ def test_model_policy_announce_after_the_models_ran(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     policy = ModelPolicy()
 
-    notices = policy.announce(["autogluon/chronos-2-small"], ran=True)
+    notices = policy.announce(["amazon/chronos-3-small"], ran=True)
 
     assert notices[0].message == (
-        "The weights of 'autogluon/chronos-2-small' were not found in the "
+        "The weights of 'amazon/chronos-3-small' were not found in the "
         "local Hugging Face cache: this call may have downloaded them from "
         "the Hugging Face Hub. License (by the name of the model, as skforecast registers it): its license is Apache-2.0 "
-        "(https://huggingface.co/autogluon/chronos-2-small)."
+        "(https://huggingface.co/amazon/chronos-3-small)."
     )
 
 
@@ -149,7 +149,7 @@ def test_model_policy_announce_says_when_hf_hub_offline(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     policy = ModelPolicy()
 
-    (notice,) = policy.announce(policy.uncached(["autogluon/chronos-2-small"]))
+    (notice,) = policy.announce(policy.uncached(["amazon/chronos-3-small"]))
 
     assert notice.message.endswith(
         "HF_HUB_OFFLINE is set, so they cannot be downloaded and the run fails "
@@ -165,19 +165,19 @@ def test_model_policy_announce_when_skforecast_does_not_say_where(
     announced without claiming where its weights are kept.
     """
     info = dataclasses.replace(
-        get_model_info("autogluon/chronos-2-small"), weights_in_hf_cache=None
+        get_model_info("amazon/chronos-3-small"), weights_in_hf_cache=None
     )
     # The server imports it from the core when it runs.
     monkeypatch.setattr(
         "skforecast_ai._foundation.resolve_foundation_model", lambda _: info
     )
-    _cache(tmp_path, monkeypatch, "autogluon/chronos-2-small")
+    _cache(tmp_path, monkeypatch, "amazon/chronos-3-small")
     policy = ModelPolicy()
 
-    (notice,) = policy.announce(policy.uncached(["autogluon/chronos-2-small"]))
+    (notice,) = policy.announce(policy.uncached(["amazon/chronos-3-small"]))
 
     assert notice.message.startswith(
         "The server cannot tell whether the weights of "
-        "'autogluon/chronos-2-small' are already downloaded: skforecast does "
+        "'amazon/chronos-3-small' are already downloaded: skforecast does "
         "not say where they are cached, so the first run may download them."
     )

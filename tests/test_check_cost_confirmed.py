@@ -10,14 +10,14 @@ from skforecast_ai.exceptions import CostNotConfirmedError, InvalidInputError
 from skforecast_ai.schemas import CandidateCost, ComparisonCost
 
 _PREFIX = (
-    "is above the threshold of an expensive run (50 estimator fits or 2000 "
+    "is above the threshold of an expensive run (50 estimator fits or 500 "
     "inference windows), so it needs a confirmation and nothing ran. "
 )
 _FITS = {"n_folds": 6, "n_fits": 6, "estimator_fits": 60, "inference_windows": 0}
 _WINDOWS = {"n_folds": 6, "n_fits": 0, "estimator_fits": 0, "inference_windows": 3000}
 _BOTH = {"n_folds": 6, "n_fits": 6, "estimator_fits": 60, "inference_windows": 2400}
 _AT_THRESHOLD = {
-    "n_folds": 6, "n_fits": 6, "estimator_fits": 50, "inference_windows": 2000
+    "n_folds": 6, "n_fits": 6, "estimator_fits": 50, "inference_windows": 500
 }
 _DESCRIPTION = "ForecasterRecursive will be fit 60 times."
 _REMEDIES = "use `refit=False` (train once)"
@@ -27,7 +27,7 @@ _REMEDIES = "use `refit=False` (train once)"
 @pytest.mark.parametrize("confirm_cost", [False, 7], ids=["false", "wrong_int"])
 def test_check_cost_confirmed_no_error_when_cost_within_threshold(run, confirm_cost):
     """
-    Test that a run at the thresholds (50 estimator fits and 2000 inference
+    Test that a run at the thresholds (50 estimator fits and 500 inference
     windows) needs no confirmation: `confirm_cost` is not read, so False and
     a number that is not the figure of the cost return None.
     """
@@ -65,7 +65,7 @@ def test_check_cost_confirmed_no_error_when_confirm_cost_confirms_the_cost(
     """
     Test that a run above a threshold needs True or the figure of its cost
     and that either returns None: the estimator fits when above 50, the
-    inference windows when only those are above 2000.
+    inference windows when only those are above 500.
     """
     result = check_cost_confirmed(
         confirm_cost = confirm_cost,

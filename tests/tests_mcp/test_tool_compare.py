@@ -154,7 +154,7 @@ def test_tool_compare_cost_of_candidates_above_the_threshold_only_in_total(
         "code": "cost_not_confirmed",
         "message": (
             "Expensive run not confirmed, so nothing ran. This comparison is "
-            "above the threshold of an expensive run (50 estimator fits or 2000 "
+            "above the threshold of an expensive run (50 estimator fits or 500 "
             f"inference windows). {description}"
         ),
         "field": "confirm_cost",
@@ -469,7 +469,7 @@ def test_tool_compare_default_candidates_of_the_profile(tmp_path, monkeypatch):
     assert expected.failures == {}
     assert notices["MissingBackendWarning"] == (
         "ForecasterFoundation left out: its default model "
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
         "which is not installed (pip install skforecast-ai[foundation]). "
         "ForecasterRecursiveMultiSeries+XGBRegressor left out: XGBRegressor "
         "needs the 'xgboost' package, which is not installed (pip install "

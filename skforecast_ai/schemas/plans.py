@@ -392,7 +392,7 @@ class CandidateConfig(TypedDict, total=False):
         Forecaster class name, e.g. `'ForecasterRecursive'`.
     estimator : str
         Estimator class name, e.g. `'LGBMRegressor'`, or the Hugging Face
-        model ID of a foundation model, e.g. `'autogluon/chronos-2-small'`.
+        model ID of a foundation model, e.g. `'amazon/chronos-3-small'`.
     estimator_kwargs : dict, None
         Keyword arguments for the estimator constructor.
     lags : int, list of int, None
@@ -467,7 +467,7 @@ class ForecastPlan(PickleDefaultsMixin, DisplayMixin, BaseModel):
     estimator : str, default None
         Name of the scikit-learn compatible estimator. For `'foundation'`
         plans it is the Hugging Face model ID of the foundation model
-        (e.g. `'autogluon/chronos-2-small'`), and it must be a model
+        (e.g. `'amazon/chronos-3-small'`), and it must be a model
         supported by skforecast.
     estimator_kwargs : dict, default {}
         Keyword arguments for the estimator constructor (e.g.

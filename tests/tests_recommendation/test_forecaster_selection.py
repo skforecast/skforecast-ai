@@ -239,12 +239,12 @@ def test_select_estimator_and_candidates_output_when_statistical():
 def test_select_estimator_and_candidates_output_when_foundation():
     """
     Test that the foundation task type always returns the model ID of
-    Chronos-2 small, ignoring the number of observations.
+    Chronos-3 small, ignoring the number of observations.
     """
     preferred, candidates = select_estimator_and_candidates("foundation", n_observations=10000)
 
-    assert preferred == "autogluon/chronos-2-small"
-    assert candidates == ["autogluon/chronos-2-small"]
+    assert preferred == "amazon/chronos-3-small"
+    assert candidates == ["amazon/chronos-3-small"]
 
 
 def test_select_estimator_and_candidates_output_when_baseline():

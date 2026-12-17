@@ -1268,7 +1268,7 @@ def test_add_baseline_candidate_skips_baseline_when_foundation_on_multi_series()
 # =============================================================================
 _MISSING_BACKEND_NOTE = (
     "ForecasterFoundation left out: its default model "
-    "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
+    "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
     "which is not installed (pip install skforecast-ai[foundation])."
 )
 
@@ -1547,7 +1547,7 @@ def test_compare_CostNotConfirmedError_when_candidates_add_up_above_threshold():
 
     err_msg = re.escape(
         "This comparison is above the threshold of an expensive run (50 "
-        "estimator fits or 2000 inference windows), so it needs a confirmation "
+        "estimator fits or 500 inference windows), so it needs a confirmation "
         "and nothing ran. The comparison will fit 78 estimators in all "
         "('direct_a': 36 (6 trainings x 6 estimators), 'direct_b': 36 (6 "
         "trainings x 6 estimators), 'recursive': 6). It can take substantial "
@@ -3324,8 +3324,8 @@ def test_compare_CandidateFailedWarning_when_foundation_backend_not_installed(
 
     warn_msg = re.escape(
         "Candidate 'foundation' failed and is ranked last: InvalidInputError: "
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
-        "which is not installed (pip install \"chronos-forecasting\")."
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed (pip install \"chronos-forecasting>=3.0\")."
     )
     with pytest.warns(CandidateFailedWarning, match=warn_msg):
         result = assistant.compare(

@@ -23,7 +23,7 @@ def test_check_backtest_cost_CostNotConfirmedError_when_direct_fits_exceed_thres
     trained more than once, `skip_folds` included.
     """
     err_msg = re.escape(
-        _PREFIX.format(windows=2000)
+        _PREFIX.format(windows=500)
         + "ForecasterDirect will be fit 60 times (6 trainings x 10 "
         "estimators)."
         + _WAIT
@@ -58,7 +58,7 @@ def test_check_backtest_cost_CostNotConfirmedError_when_stats_fits_exceed_thresh
     remedy, without `skip_folds`, which skforecast rejects for it.
     """
     err_msg = re.escape(
-        _PREFIX.format(windows=2000)
+        _PREFIX.format(windows=500)
         + "ForecasterStats will be fit 60 times."
         + _WAIT
         + "use fewer folds (a later `initial_train_size` or a larger "
@@ -125,20 +125,20 @@ def test_check_backtest_cost_CostNotConfirmedError_when_foundation_windows_excee
         (False, {"n_folds": 5, "n_fits": 5}, "ForecasterDirect", 1),
         (False, {"n_folds": 50, "n_fits": 50}, "ForecasterStats", 1),
         (False, {"n_folds": 50, "n_fits": 50}, "ForecasterRecursive", 1),
-        (False, {"n_folds": 8, "n_fits": 0}, "ForecasterFoundation", 250),
-        (7, {"n_folds": 8, "n_fits": 0}, "ForecasterFoundation", 250),
+        (False, {"n_folds": 4, "n_fits": 0}, "ForecasterFoundation", 125),
+        (7, {"n_folds": 4, "n_fits": 0}, "ForecasterFoundation", 125),
         (False, {"n_folds": 80, "n_fits": 0}, "ForecasterEquivalentDate", 250),
     ],
     ids=[
         "direct_50_fits", "stats_50_fits", "recursive_50_fits",
-        "foundation_2000_windows", "foundation_wrong_int", "baseline_no_cost",
+        "foundation_500_windows", "foundation_wrong_int", "baseline_no_cost",
     ],
 )
 def test_check_backtest_cost_no_error_when_cost_at_threshold(
     confirm_cost, cv_config, forecaster, n_series
 ):
     """
-    Test that a backtest at the thresholds (50 estimator fits, 2000
+    Test that a backtest at the thresholds (50 estimator fits, 500
     inference windows) or of a forecaster that costs nothing needs no
     confirmation: `confirm_cost` is not read and None is returned.
     """

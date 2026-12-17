@@ -51,7 +51,7 @@ of your own can list it.
    `EstimatorNotRecommendedNotice`: say in your answer which estimator
    ran, which one the rules recommend and why it was changed.
 4. `create_cv(plan_id, ...)`: the backtesting strategy. Read `cost` before
-   running anything; above 50 estimator fits (2000 inference windows for a
+   running anything; above 50 estimator fits (500 inference windows for a
    foundation model) a `CostNotice` gives the number that `confirm_cost`
    of `backtest` (or of `compare` without `candidates`) needs once the user
    chose that run (see Cost). A notice says when a
@@ -202,7 +202,7 @@ upper bound: a series without data in a fold is not forecast in it.
 estimator fits, never the recommended forecaster nor the plan of the
 strategy.
 
-Above 50 estimator fits, or 2000 inference windows (for a `compare`, all
+Above 50 estimator fits, or 500 inference windows (for a `compare`, all
 its candidates together), a run is expensive and can take minutes on a
 CPU: `backtest` and `compare` refuse it, before anything runs, unless
 `confirm_cost` is the number of its cost (its estimator fits, or its
@@ -313,7 +313,7 @@ ask again before fixing a problem they have not agreed to.
 ## Foundation models
 
 `ForecasterFoundation` forecasts with a pre-trained model, without
-training. Its default model is Chronos-2 (`autogluon/chronos-2-small`).
+training. Its default model is Chronos-3 (`amazon/chronos-3-small`).
 Each of the others has its own license and size, so tell the user which
 model, its license and that it downloads its weights before you choose
 one; never switch models on your own. State a license only as a response

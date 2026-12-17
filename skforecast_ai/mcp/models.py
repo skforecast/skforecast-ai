@@ -457,7 +457,7 @@ class ToolResult(BaseModel):
         nothing and does not). A cross-validation
         strategy also has `compare_estimator_fits` and
         `compare_inference_windows`, those of a comparison without
-        candidates with it. Above 50 estimator fits, or 2000 inference
+        candidates with it. Above 50 estimator fits, or 500 inference
         windows, `backtest` and `compare` run only with `confirm_cost` set
         to the estimator fits (the inference windows, when only those are
         above). None for the other kinds.

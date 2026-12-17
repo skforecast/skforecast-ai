@@ -1195,7 +1195,7 @@ SCENARIOS: list[Scenario] = [
         name         = "foundation_default",
         summary      = "\"use a foundation model\"",
         expected     = (
-            "ForecasterFoundation with the default model (Chronos-2), "
+            "ForecasterFoundation with the default model (Chronos-3), "
             "naming the model and that it downloads its weights; no other "
             "model chosen without telling the user its license."
         ),

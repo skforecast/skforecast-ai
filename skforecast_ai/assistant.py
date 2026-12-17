@@ -1110,7 +1110,7 @@ class ForecastingAssistant:
             `ForecasterFoundation` it is the Hugging Face model ID of a
             foundation model supported by skforecast (e.g.
             `'google/timesfm-3.0-pytorch'`); the default is
-            `'autogluon/chronos-2-small'`.
+            `'amazon/chronos-3-small'`.
         estimator_kwargs : dict, default None
             Keyword arguments for the estimator constructor (e.g.
             `{'n_estimators': 200, 'learning_rate': 0.05}`). Merged
@@ -2126,7 +2126,7 @@ class ForecastingAssistant:
 
         estimator = overrides.get("estimator", inherited_estimator)
         # Keyword arguments belong to the estimator they were written for
-        # (`alpha` of Ridge, `cross_learning` of Chronos-2), so a different
+        # (`alpha` of Ridge, `cross_learning` of Chronos-3), so a different
         # estimator starts from its own defaults unless new ones are passed.
         if estimator != inherited_estimator:
             carried["estimator_kwargs"] = None
@@ -3595,7 +3595,7 @@ class ForecastingAssistant:
         confirm_cost : bool, int, default False
             Confirmation of an expensive run: a backtest that fits more than
             50 estimators (a direct forecaster fits one per step in every
-            training) or, for a foundation model, forecasts more than 2000
+            training) or, for a foundation model, forecasts more than 500
             inference windows (one per series and fold) raises
             `CostNotConfirmedError` before anything runs, with its cost and
             the changes that lower it, unless it is confirmed: pass True to
@@ -3953,7 +3953,7 @@ class ForecastingAssistant:
             Confirmation of an expensive run: a comparison whose candidates
             together (the baseline included) fit more than 50 estimators,
             or whose `ForecasterFoundation` candidates forecast more than
-            2000 inference windows, raises `CostNotConfirmedError` before
+            500 inference windows, raises `CostNotConfirmedError` before
             any candidate runs, with the total, what each candidate adds and
             the changes that lower it, unless it is confirmed: pass True to
             run it once you have read that cost. An integer confirms it only

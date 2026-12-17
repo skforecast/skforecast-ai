@@ -46,7 +46,7 @@ QUESTIONS = [
     "Which lags should I use?",
     "Should I use a foundation model for this data?",
     "Chronos or TimesFM: which one fits my data better?",
-    "Can Chronos-2 use my exogenous variables?",
+    "Can Chronos-3 use my exogenous variables?",
     "What is the license of TimesFM 3.0?",
     "How does TabPFN-TS handle missing values?",
     "Is Timestral better than ci-proto for long series?",
@@ -160,8 +160,8 @@ def main() -> None:
         "--ceilings",
         type=int,
         nargs="+",
-        default=[20_000, 25_000],
-        help="Values of MAX_SKILL_TOKENS to measure (default: 20000 25000).",
+        default=[25_000, 28_000],
+        help="Values of MAX_SKILL_TOKENS to measure (default: 25000 28000).",
     )
     parser.add_argument(
         "--context-tokens",
@@ -171,8 +171,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--plan-model",
-        default="autogluon/chronos-2-small",
-        help="Model ID of the foundation plans (default: Chronos-2 small).",
+        default="amazon/chronos-3-small",
+        help="Model ID of the foundation plans (default: Chronos-3 small).",
     )
     parser.add_argument(
         "--details",

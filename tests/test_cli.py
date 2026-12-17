@@ -1468,7 +1468,7 @@ class TestBacktest:
         assert result.stdout == ""
         assert (
             "Error: This backtest is above the threshold of an expensive run (50 "
-            "estimator fits or 2000 inference windows), so it needs a "
+            "estimator fits or 500 inference windows), so it needs a "
             "confirmation and nothing ran. ForecasterDirect will be fit 60 times "
             "(6 trainings x 10 estimators)."
         ) in stderr

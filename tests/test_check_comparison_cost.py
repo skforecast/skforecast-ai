@@ -10,7 +10,7 @@ from skforecast_ai.schemas import CandidateCost, ComparisonCost
 
 _THRESHOLD = (
     "This comparison is above the threshold of an expensive run (50 estimator "
-    "fits or 2000 inference windows), so it needs a confirmation and nothing "
+    "fits or 500 inference windows), so it needs a confirmation and nothing "
     "ran. "
 )
 _WAIT = " It can take substantial amounts of time. If not feasible, "

@@ -27,6 +27,8 @@ from skforecast_ai._foundation import (
     [
         ("autogluon/chronos-2-small", "ChronosAdapter"),
         ("amazon/chronos-2", "ChronosAdapter"),
+        ("amazon/chronos-3-small", "Chronos3Adapter"),
+        ("amazon/chronos-3", "Chronos3Adapter"),
         ("google/timesfm-3.0-pytorch", "TimesFM3Adapter"),
         ("Salesforce/moirai-2.0-R-small", "MoiraiAdapter"),
     ],
@@ -57,7 +59,7 @@ def test_resolve_foundation_model_ValueError_when_model_not_supported(model_id):
     err_msg = re.escape(
         f"'{model_id}' is not a foundation model supported by skforecast. "
         f"Pass its Hugging Face model ID as `estimator`, for example "
-        f"'autogluon/chronos-2-small'. Supported model ID prefixes: "
+        f"'amazon/chronos-3-small'. Supported model ID prefixes: "
         f"['amazon/chronos-2', 'autogluon/chronos-2',"
     )
     with pytest.raises(ValueError, match=err_msg):
@@ -85,7 +87,7 @@ def test_resolve_foundation_model_ValueError_when_model_id_not_owner_name(model_
     err_msg = re.escape(
         f"{model_id!r} is not a valid Hugging Face model ID. It must have the "
         f"form 'owner/name', with letters, digits, '-', '_' and '.' only, for "
-        f"example 'autogluon/chronos-2-small'."
+        f"example 'amazon/chronos-3-small'."
     )
     with pytest.raises(ValueError, match=err_msg):
         resolve_foundation_model(model_id)
@@ -114,6 +116,8 @@ def test_resolve_foundation_model_TypeError_when_model_id_not_str():
         ("package-that-is-not-installed-abc", False),
         ("package-that-is-not-installed-abc[torch]", False),
         ("pandas>=1.0", True),
+        ("pandas>=1000.0", False),
+        ("pandas[performance]>=1000.0", False),
         ("pandas @ git+https://github.com/pandas-dev/pandas.git", True),
         (
             "package-that-is-not-installed-abc @ git+https://example.com/abc.git",
@@ -125,7 +129,8 @@ def test_resolve_foundation_model_TypeError_when_model_id_not_str():
 def test_foundation_backend_installed_output(backend_package, expected):
     """
     Test that the backend check reads the installed distribution named by
-    `backend_package`, ignoring the extras, a version specifier and the
+    `backend_package` and its version, which must satisfy the specifier
+    (Chronos-3 needs `chronos-forecasting>=3.0`), ignoring the extras and the
     source of a direct reference (the backend of Timestral is
     `timestral @ git+https://github.com/mistralai/timestral.git`).
     """
@@ -133,6 +138,32 @@ def test_foundation_backend_installed_output(backend_package, expected):
         get_model_info("autogluon/chronos-2-small"),
         backend_package=backend_package,
     )
+
+    assert foundation_backend_installed(info) is expected
+
+
+@pytest.mark.parametrize(
+    "version, expected",
+    [("2.3.2", False), ("3.0.0", True), ("3.0.0rc1", True), ("unknown", True)],
+    ids=lambda dt: f"version, expected: {dt}",
+)
+def test_foundation_backend_installed_output_when_version(
+    monkeypatch, version, expected
+):
+    """
+    Test that the backend of Chronos-3 counts as installed from version 3.0,
+    pre-releases included as skforecast does, and that a version that cannot
+    be read passes, since skforecast checks it before loading the model.
+    """
+    class _Distribution:
+        pass
+
+    _Distribution.version = version
+    monkeypatch.setattr(
+        "skforecast_ai._foundation.distribution", lambda name: _Distribution
+    )
+
+    info = get_model_info("amazon/chronos-3-small")
 
     assert foundation_backend_installed(info) is expected
 
@@ -253,7 +284,8 @@ def test_validate_foundation_estimator_kwargs_ValueError_when_model_id():
 @pytest.mark.parametrize(
     "model_id, interval",
     [
-        ("autogluon/chronos-2-small", None),
+        ("amazon/chronos-3-small", None),
+        ("amazon/chronos-3-small", [0.025, 0.975]),
         ("autogluon/chronos-2-small", [0.025, 0.975]),
         ("google/timesfm-3.0-pytorch", [0.1, 0.9]),
         ("google/timesfm-3.0-pytorch", [0.2, 0.7]),
@@ -307,7 +339,7 @@ def test_validate_foundation_interval_ValueError_when_interval_malformed(interva
     )
     with pytest.raises(ValueError, match=err_msg):
         validate_foundation_interval(
-            get_model_info("autogluon/chronos-2-small"), interval
+            get_model_info("amazon/chronos-3-small"), interval
         )
 
 
@@ -317,6 +349,7 @@ def test_validate_foundation_interval_ValueError_when_interval_malformed(interva
 @pytest.mark.parametrize(
     "model_id, expected",
     [
+        ("amazon/chronos-3-small", ["promo", "weekday"]),
         ("autogluon/chronos-2-small", ["promo", "weekday"]),
         ("google/timesfm-3.0-pytorch", ["promo"]),
         ("Salesforce/moirai-2.0-R-small", []),
@@ -362,7 +395,7 @@ def test_validate_foundation_plan_ValueError_when_estimator_is_None():
     """
     err_msg = re.escape(
         "A 'ForecasterFoundation' plan needs the Hugging Face model ID of "
-        "the foundation model as `estimator`, e.g. 'autogluon/chronos-2-small'."
+        "the foundation model as `estimator`, e.g. 'amazon/chronos-3-small'."
     )
     with pytest.raises(ValueError, match=err_msg):
         validate_foundation_plan(

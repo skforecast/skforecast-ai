@@ -94,7 +94,7 @@ def test_backtest_CostNotConfirmedError_when_estimator_fits_exceed_threshold():
 
     err_msg = re.escape(
         "This backtest is above the threshold of an expensive run (50 estimator "
-        "fits or 2000 inference windows), so it needs a confirmation and nothing "
+        "fits or 500 inference windows), so it needs a confirmation and nothing "
         "ran. ForecasterDirect will be fit 60 times (6 trainings x 10 "
         "estimators). It can take substantial amounts of time. If not feasible, "
         "use an integer `refit` (retrain every n folds), fewer folds (a later "
@@ -571,8 +571,8 @@ def test_backtest_InvalidInputError_when_foundation_backend_not_installed(
     cv = TimeSeriesFold(steps=5, initial_train_size=70, verbose=False)
 
     err_msg = re.escape(
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
-        "which is not installed (pip install \"chronos-forecasting\")."
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed (pip install \"chronos-forecasting>=3.0\")."
     )
     with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
         assistant.backtest(
@@ -586,7 +586,7 @@ def test_backtest_InvalidInputError_when_foundation_backend_not_installed(
     assert exc_info.value.code == "missing_dependency"
     assert exc_info.value.field == "estimator"
     assert exc_info.value.hint == (
-        'Install it where skforecast-ai runs: pip install "chronos-forecasting".'
+        'Install it where skforecast-ai runs: pip install "chronos-forecasting>=3.0".'
     )
 
 
@@ -597,7 +597,7 @@ def test_backtest_CostNotConfirmedError_when_foundation_inference_windows_exceed
     Test that backtest() of a ForecasterFoundation plan, which fits no
     estimator, raises CostNotConfirmedError before running when its
     inference windows (series times folds) exceed the threshold (lowered to
-    3 here, 2000 by default): the figure that confirms it is the number of
+    3 here, 500 by default): the figure that confirms it is the number of
     windows. The backend is reported installed, so nothing is downloaded.
     """
     monkeypatch.setattr("skforecast_ai._utils.LONG_INFERENCE_WINDOWS", 3)

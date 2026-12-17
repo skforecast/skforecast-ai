@@ -356,10 +356,10 @@ def test_tool_plan_announces_model_download_once(tmp_path, monkeypatch):
             source   = "plan",
             category = "ModelDownloadNotice",
             message  = (
-                "The weights of 'autogluon/chronos-2-small' were not found in "
+                "The weights of 'amazon/chronos-3-small' were not found in "
                 "the local Hugging Face cache: the first run may download "
                 "them from the Hugging Face Hub. License (by the name of the model, as skforecast registers it): its license is "
-                "Apache-2.0 (https://huggingface.co/autogluon/chronos-2-small)."
+                "Apache-2.0 (https://huggingface.co/amazon/chronos-3-small)."
             ),
             count    = 1,
         ).model_dump()
@@ -369,10 +369,10 @@ def test_tool_plan_announces_model_download_once(tmp_path, monkeypatch):
             source   = "plan",
             category = "ModelLicenseNotice",
             message  = (
-                "Foundation model 'autogluon/chronos-2-small'. License (by "
+                "Foundation model 'amazon/chronos-3-small'. License (by "
                 "the name of the model, as skforecast registers it): its "
                 "license is Apache-2.0 "
-                "(https://huggingface.co/autogluon/chronos-2-small)."
+                "(https://huggingface.co/amazon/chronos-3-small)."
             ),
             count    = 1,
         ).model_dump()
