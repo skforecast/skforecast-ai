@@ -124,12 +124,74 @@ def test_forecast_plan_ValidationError_when_interval_without_interval_method(
 
 
 @pytest.mark.parametrize(
+    "estimator_kwargs, match",
+    [
+        (
+            {"seasonal_order": [1, 0, 0]},
+            "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without "
+            "`order`",
+        ),
+        (
+            {"order": [1, 0, 0], "seasonal_order": None},
+            "`estimator_kwargs` gives `order`=(1, 0, 0) with "
+            "`seasonal_order=None`",
+        ),
+    ],
+    ids=["seasonal_order_without_order", "order_with_seasonal_order_none"],
+)
+def test_forecast_plan_ValidationError_when_statistical_orders_cannot_be_fitted(
+    estimator_kwargs, match
+):
+    """
+    Test that a ForecastPlan built by hand or loaded from JSON with ARIMA
+    orders that skforecast rejects fails with the same `ValidationError`
+    as the other checks of the estimator, instead of a script that fails
+    when it runs.
+    """
+    with pytest.raises(ValidationError, match=re.escape(match)):
+        ForecastPlan(
+            task_type        = "statistical",
+            forecaster       = "ForecasterStats",
+            estimator        = "Arima",
+            estimator_kwargs = estimator_kwargs,
+            steps            = 10,
+            explanation      = "Test.",
+        )
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs",
+    [{"order": [1, 0, 0]}, {"seasonal_order": [0, 0, 0]}, {"order": None, "m": 12}],
+    ids=lambda dt: f"{dt}",
+)
+def test_forecast_plan_accepts_statistical_orders_that_can_be_fitted(
+    estimator_kwargs,
+):
+    """
+    Test that a ForecastPlan keeps the ARIMA keyword arguments as given
+    when they can be fitted (`seasonal_order=(0, 0, 0)` alone depends on
+    the seasonal period, which the plan does not hold, and is checked where
+    the script is made).
+    """
+    plan = ForecastPlan(
+        task_type        = "statistical",
+        forecaster       = "ForecasterStats",
+        estimator        = "Arima",
+        estimator_kwargs = estimator_kwargs,
+        steps            = 10,
+        explanation      = "Test.",
+    )
+
+    assert plan.estimator_kwargs == estimator_kwargs
+
+
+@pytest.mark.parametrize(
     "estimator, estimator_kwargs, interval, match",
     [
         (None, {}, None, "needs the Hugging Face model ID"),
         ("Chronos-2", {}, None, "'Chronos-2' is not a foundation model"),
         (
-            "autogluon/chronos-2-small",
+            "amazon/chronos-3-small",
             {"model_id": "google/timesfm-3.0-pytorch"},
             None,
             "cannot contain 'model_id'",
@@ -509,6 +571,79 @@ def test_data_profile_span_start_date(
     )
 
     assert profile.span_start_date == expected
+
+
+def test_data_profile_span_start_date_output_when_dates_have_time():
+    """
+    Test that in long format the earliest first date of hourly series, at
+    midnight, is written with its time, as `start_date` is when the dates
+    have a time of day.
+    """
+    profile = DataProfile(
+        data_format    = "long",
+        n_series       = 2,
+        series_lengths = {
+            "a": {
+                "length": 48,
+                "start": "2023-01-01 00:00:00",
+                "end": "2023-01-02 23:00:00",
+            },
+            "b": {
+                "length": 24,
+                "start": "2023-01-02 00:00:00",
+                "end": "2023-01-02 23:00:00",
+            },
+        },
+        target         = "y",
+        index_type     = "datetime",
+        frequency      = "h",
+        start_date     = "2023-01-02 00:00:00",
+    )
+
+    assert profile.span_start_date == "2023-01-01 00:00:00"
+
+
+@pytest.mark.parametrize(
+    "start_date, frequency, series_lengths, expected",
+    [
+        ("2023-01-01 00:00:00", "h", {"y": 48}, True),
+        (
+            "2023-01-01", None,
+            {"y": {"length": 2, "start": "2023-01-01", "end": "2023-01-01 06:00:00"}},
+            True,
+        ),
+        ("2023-01-01", "h", {"y": 48}, True),
+        ("2023-01-01", "12h", {"y": 48}, True),
+        ("2023-01-01", "D", {"y": 48}, False),
+        ("2023-01-01", "MS", {"y": 48}, False),
+        ("2023-01-02", "W-MON", {"y": 48}, False),
+        ("2023-01-01", None, {"y": 48}, False),
+        (None, None, {"y": 48}, False),
+    ],
+    ids=["start_with_time", "series_end_with_time", "hourly_from_start",
+         "half_daily_from_start", "daily", "monthly", "weekly",
+         "no_frequency", "no_dates"],
+)
+def test_data_profile_dates_have_time(
+    start_date, frequency, series_lengths, expected
+):
+    """
+    Test that the dates have a time of day when a date the profile writes
+    carries one, or when two dates rebuilt at `frequency` from `start_date`
+    do (a profile whose dates were written without it); dates of a day or
+    coarser, or without a frequency and written without time, have none.
+    """
+    profile = DataProfile(
+        data_format    = "single",
+        n_series       = 1,
+        series_lengths = series_lengths,
+        target         = "y",
+        index_type     = "datetime" if start_date is not None else "range",
+        frequency      = frequency,
+        start_date     = start_date,
+    )
+
+    assert profile.dates_have_time is expected
 
 
 def test_data_profile_span_start_date_falls_back_to_start_date_when_span_does_not_fit():

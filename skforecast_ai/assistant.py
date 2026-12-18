@@ -41,6 +41,7 @@ from ._validation import (
     warn_estimator_not_installed,
     validate_calendar_override,
     validate_estimator,
+    resolve_arima_kwargs,
     validate_estimator_kwargs,
     validate_confirm_cost,
     validate_interval,
@@ -59,6 +60,7 @@ from .exceptions import (
     LLMRequiredError,
     MissingBackendWarning,
     PlanEditsDiscardedWarning,
+    PredictionDatesWarning,
     SkforecastAIError,
     UnrecommendedForecasterWarning,
 )
@@ -82,6 +84,7 @@ from .execution.interval_coverage import (
     describe_low_coverage_candidates,
     warn_low_coverage,
 )
+from .execution.prediction_dates import describe_candidates_not_in_data
 from .rendering.backtesting import _emit_cv_configuration
 from .llm import (
     build_ollama_settings,
@@ -145,6 +148,7 @@ from .recommendation import (
     warn_first_window,
     warn_interval_residuals,
 )
+from .recommendation.autoregressive import arima_seasonal_period
 from .recommendation.missing_values import tolerant_estimator_phrase
 from .schemas import (
     CV_OVERRIDE_NAMES,
@@ -191,6 +195,7 @@ from ._utils import (
     _check_stats_skip_folds,
     _check_cv_matches_profile,
     _check_evaluated_target,
+    _check_holdout_target,
     _check_plan_matches_profile,
     _check_feature_name_collisions,
     _cv_in_time_zone,
@@ -463,7 +468,8 @@ def _check_backtest_run(
     )
     if plan.forecaster == "ForecasterStats":
         # The metrics leave out the test dates without a value, but
-        # ForecasterStats cannot train or update its model on them.
+        # ForecasterStats cannot train on one, and each fold trains on the
+        # dates before its gap and its test dates.
         _check_evaluated_target(
             data         = data,
             data_profile = data_profile,
@@ -1104,7 +1110,7 @@ class ForecastingAssistant:
             `ForecasterFoundation` it is the Hugging Face model ID of a
             foundation model supported by skforecast (e.g.
             `'google/timesfm-3.0-pytorch'`); the default is
-            `'autogluon/chronos-2-small'`.
+            `'amazon/chronos-3-small'`.
         estimator_kwargs : dict, default None
             Keyword arguments for the estimator constructor (e.g.
             `{'n_estimators': 200, 'learning_rate': 0.05}`). Merged
@@ -1397,7 +1403,11 @@ class ForecastingAssistant:
             estimator_kwargs = estimator_kwargs,
             task_type        = task_type,
         )
-        plan_warnings += validate_estimator_kwargs(est, estimator_kwargs)
+        plan_warnings += validate_estimator_kwargs(
+            est,
+            estimator_kwargs,
+            seasonal_period = arima_seasonal_period(data_profile.frequency),
+        )
 
         # The foundation model is validated before anything else is derived,
         # so an unsupported model ID or interval fails with its own message.
@@ -1670,6 +1680,18 @@ class ForecastingAssistant:
             or bool(planned_profile.missing_exog)
             or data_profile.has_gaps
         )
+        given_arima_orders = None
+        if task_type == "statistical":
+            arima_kwargs, seasonal_order_defaulted = resolve_arima_kwargs(
+                estimator_kwargs,
+                arima_seasonal_period(data_profile.frequency),
+            )
+            if arima_kwargs["order"] is not None:
+                given_arima_orders = (
+                    arima_kwargs["order"],
+                    arima_kwargs["seasonal_order"],
+                    seasonal_order_defaulted,
+                )
         explanation = build_plan_explanation(
             forecaster                = fc,
             estimator                 = est,
@@ -1682,6 +1704,7 @@ class ForecastingAssistant:
             calendar_features         = calendar_features,
             task_type                 = task_type,
             skipped_calendar_features = skipped_calendar_features,
+            given_arima_orders        = given_arima_orders,
         )
         if estimator_explanation is not None:
             explanation = f"{explanation} {estimator_explanation}"
@@ -2103,7 +2126,7 @@ class ForecastingAssistant:
 
         estimator = overrides.get("estimator", inherited_estimator)
         # Keyword arguments belong to the estimator they were written for
-        # (`alpha` of Ridge, `cross_learning` of Chronos-2), so a different
+        # (`alpha` of Ridge, `cross_learning` of Chronos-3), so a different
         # estimator starts from its own defaults unless new ones are passed.
         if estimator != inherited_estimator:
             carried["estimator_kwargs"] = None
@@ -2789,20 +2812,10 @@ class ForecastingAssistant:
 
         exog_file = None
         if plan.end_train is not None:
-            _check_evaluated_target(
+            _check_holdout_target(
                 data         = data_df,
                 data_profile = profile.data_profile,
-                end_train    = plan.end_train,
-                steps        = plan.steps,
-                # ForecasterDirectMultiVariate is scored on its level, the
-                # first target column, as the script writes it.
-                level        = (
-                    profile.data_profile.target[0]
-                    if plan.forecaster == "ForecasterDirectMultiVariate"
-                    and isinstance(profile.data_profile.target, list)
-                    else None
-                ),
-                forecaster   = plan.forecaster,
+                plan         = plan,
             )
         elif exog is not None:
             # The future values are read from their own file, with its
@@ -3582,7 +3595,7 @@ class ForecastingAssistant:
         confirm_cost : bool, int, default False
             Confirmation of an expensive run: a backtest that fits more than
             50 estimators (a direct forecaster fits one per step in every
-            training) or, for a foundation model, forecasts more than 2000
+            training) or, for a foundation model, forecasts more than 500
             inference windows (one per series and fold) raises
             `CostNotConfirmedError` before anything runs, with its cost and
             the changes that lower it, unless it is confirmed: pass True to
@@ -3613,6 +3626,9 @@ class ForecastingAssistant:
             - predictions: full backtest predictions across all folds, with
             the `fold`, the `step` of the horizon and the observed value
             (`y_true`) of each prediction.
+            - error_by_step: mean absolute error by step of the horizon
+            (`mean_absolute_error` by `step`, and by `level` with several
+            series), computed by the script from the predictions.
             - code: generated Python script reproducing the workflow.
             - explanation: human-readable summary of the configuration
             and results, with the coverage and the width of the interval
@@ -3663,6 +3679,15 @@ class ForecastingAssistant:
         metrics, and the average across series, use fewer folds than the
         others, and a `FoldsLeftOutWarning` and the explanation name it with
         those folds. A series that no fold forecasts raises before running.
+
+        With dates in a time zone, skforecast can date the predictions that
+        follow a daylight saving time change one hour away from the dates of
+        the data (daily data at 01:00 in `Europe/Madrid`, say). Those
+        predictions have no observed value: their `step` and `y_true` are
+        missing in `predictions`, the metrics leave them out, and a
+        `PredictionDatesWarning` and the explanation say how many they are
+        and what to do (pass the dates without their time zone when they
+        follow the local calendar).
 
         References
         ----------
@@ -3758,15 +3783,20 @@ class ForecastingAssistant:
             warnings.warn(
                 result["left_out_of_folds"], FoldsLeftOutWarning, stacklevel=2
             )
+        if result["not_in_data"] is not None:
+            warnings.warn(
+                result["not_in_data"], PredictionDatesWarning, stacklevel=2
+            )
 
         return BacktestResult(
-            profile     = profile,
-            plan        = plan,
-            cv_config   = cv_config,
-            metrics     = result["metrics"],
-            predictions = result["predictions"],
-            code        = result["rendered_code"].full_script,
-            explanation = result["explanation"],
+            profile       = profile,
+            plan          = plan,
+            cv_config     = cv_config,
+            metrics       = result["metrics"],
+            predictions   = result["predictions"],
+            error_by_step = result["error_by_step"],
+            code          = result["rendered_code"].full_script,
+            explanation   = result["explanation"],
             **_cv_provenance_fields(cv_result, cv, cv_config, plan, profile),
         )
 
@@ -3923,7 +3953,7 @@ class ForecastingAssistant:
             Confirmation of an expensive run: a comparison whose candidates
             together (the baseline included) fit more than 50 estimators,
             or whose `ForecasterFoundation` candidates forecast more than
-            2000 inference windows, raises `CostNotConfirmedError` before
+            500 inference windows, raises `CostNotConfirmedError` before
             any candidate runs, with the total, what each candidate adds and
             the changes that lower it, unless it is confirmed: pass True to
             run it once you have read that cost. An integer confirms it only
@@ -4015,6 +4045,11 @@ class ForecastingAssistant:
             left series out of some test folds where they have values to
             evaluate (see `backtest()`), whose metrics use fewer folds of
             those series; the explanation says it too.
+        PredictionDatesWarning
+            Once for the comparison, naming the candidates whose backtest
+            has predictions dated at times that are not in the data (see
+            `backtest()`), which their metrics leave out; the explanation
+            says it too.
         MissingBackendWarning
             When `candidates` is None and a candidate needs a package that
             is not installed, so it is left out of the comparison: the
@@ -4099,6 +4134,8 @@ class ForecastingAssistant:
         validate_interval(interval)
 
         # Checked once here: every candidate would fail on the same dates.
+        # The dates ForecasterStats trains on are checked per candidate
+        # (`_check_backtest_run`).
         _check_evaluated_target(
             data         = data_df,
             data_profile = profile.data_profile,
@@ -4402,6 +4439,11 @@ class ForecastingAssistant:
                         warnings.simplefilter(
                             "ignore", category=FoldsLeftOutWarning
                         )
+                        # And the predictions dated at times that are not
+                        # in the data.
+                        warnings.simplefilter(
+                            "ignore", category=PredictionDatesWarning
+                        )
                         # The candidate runs on the DataFrame already read;
                         # its script loads the file the comparison read.
                         with _data_path_of_run(run_data_path):
@@ -4484,22 +4526,26 @@ class ForecastingAssistant:
         )
         if left_out_note is not None:
             warnings.warn(left_out_note, FoldsLeftOutWarning, stacklevel=2)
+        not_in_data_note = describe_candidates_not_in_data(candidate_results)
+        if not_in_data_note is not None:
+            warnings.warn(not_in_data_note, PredictionDatesWarning, stacklevel=2)
 
         explanation = build_comparison_explanation(
-            n_candidates    = len(candidate_configs),
-            ranked          = ranked_sorted,
-            ranking_metric  = ranking_metric,
-            any_error       = bool(failures),
-            cv_explanation  = cv_explanation,
-            baseline_name   = baseline_name,
-            baseline_note   = baseline_note,
-            backend_note    = backend_note,
-            budget_note     = budget_note,
-            strategy_row    = strategy_row,
-            strategy_note   = strategy_note,
-            interval        = interval,
-            skip_folds_note = skip_folds_note,
-            left_out_note   = left_out_note,
+            n_candidates     = len(candidate_configs),
+            ranked           = ranked_sorted,
+            ranking_metric   = ranking_metric,
+            any_error        = bool(failures),
+            cv_explanation   = cv_explanation,
+            baseline_name    = baseline_name,
+            baseline_note    = baseline_note,
+            backend_note     = backend_note,
+            budget_note      = budget_note,
+            strategy_row     = strategy_row,
+            strategy_note    = strategy_note,
+            interval         = interval,
+            skip_folds_note  = skip_folds_note,
+            left_out_note    = left_out_note,
+            not_in_data_note = not_in_data_note,
         )
 
         return ComparisonResult(
@@ -4575,7 +4621,9 @@ class ForecastingAssistant:
             If None, skills are selected automatically based on the
             task type and question content. See `skforecast_ai.ALL_SKILLS`
             for valid names; append `'/SKILL.md'` to a name to send it
-            without its references.
+            without its references. A name sends the whole skill: only the
+            automatic selection sends `'foundation-forecasting'` with the
+            reference files of the models of the question alone.
         include_reference : bool, default False
             Whether to include the skforecast API reference in the
             prompt.
@@ -4734,6 +4782,20 @@ class ForecastingAssistant:
                 and "baseline" not in task_types
             ):
                 task_types.append("baseline")
+            # The foundation models the context is about say which adapter
+            # references of `foundation-forecasting` are sent: the model of
+            # the plan, and those of the candidates of a comparison, where
+            # a foundation model that did not win is not in the plan.
+            plans = [plan] if plan is not None else []
+            if isinstance(context, ComparisonResult):
+                plans += [c.plan for c in context.candidates.values()]
+            foundation_models: list[str] = []
+            for candidate_plan in plans:
+                if (
+                    candidate_plan.task_type == "foundation"
+                    and candidate_plan.estimator not in foundation_models
+                ):
+                    foundation_models.append(candidate_plan.estimator)
             # Budget the skills against what the request actually sends: the
             # context block, and the API reference only when it goes. The
             # window is the smallest one `ask()` supports, the `num_ctx` of
@@ -4745,9 +4807,10 @@ class ForecastingAssistant:
                 include_reference  = include_reference,
             )
             resolved_skills = select_skills(
-                task_type    = task_types,
-                question     = prompt,
-                token_budget = token_budget,
+                task_type        = task_types,
+                question         = prompt,
+                token_budget     = token_budget,
+                foundation_model = foundation_models,
             )
 
         # --- LLM call ---

@@ -15,7 +15,12 @@ from skforecast.exceptions import (
 )
 from skforecast.model_selection import TimeSeriesFold
 
-from skforecast_ai import BacktestResult, FoldsLeftOutWarning, ForecastingAssistant
+from skforecast_ai import (
+    BacktestResult,
+    FoldsLeftOutWarning,
+    ForecastingAssistant,
+    PredictionDatesWarning,
+)
 from skforecast_ai.exceptions import (
     CostNotConfirmedError,
     DataContentError,
@@ -27,6 +32,7 @@ from skforecast_ai.exceptions import (
 from tests.fixtures_csv_dialect import df_dialect, write_dialect
 from tests.fixtures_assistant import (
     df_categorical_exog,
+    df_daily_0100_madrid,
     df_multi_wide,
     df_no_exog,
     df_single,
@@ -88,7 +94,7 @@ def test_backtest_CostNotConfirmedError_when_estimator_fits_exceed_threshold():
 
     err_msg = re.escape(
         "This backtest is above the threshold of an expensive run (50 estimator "
-        "fits or 2000 inference windows), so it needs a confirmation and nothing "
+        "fits or 500 inference windows), so it needs a confirmation and nothing "
         "ran. ForecasterDirect will be fit 60 times (6 trainings x 10 "
         "estimators). It can take substantial amounts of time. If not feasible, "
         "use an integer `refit` (retrain every n folds), fewer folds (a later "
@@ -347,6 +353,35 @@ def test_backtest_output_when_no_exog():
     assert len(result.predictions) > 0
 
 
+def test_backtest_output_when_dates_are_whole_numbers_in_memory():
+    """
+    Test that data passed in memory with their dates as whole numbers such
+    as 20230101 give the metrics and predictions of the same data with
+    dates, without the warning of pandas 3.1 about reading numbers as dates
+    with a format (warnings are errors in the suite).
+    """
+    cv = TimeSeriesFold(steps=5, initial_train_size=70, verbose=False)
+
+    result = assistant.backtest(
+        data        = df_no_exog.assign(
+            date=df_no_exog["date"].dt.strftime("%Y%m%d").astype(int)
+        ),
+        target      = "sales",
+        date_column = "date",
+        cv          = cv,
+    )
+    expected = assistant.backtest(
+        data        = df_no_exog,
+        target      = "sales",
+        date_column = "date",
+        cv          = cv,
+    )
+
+    assert result.profile.data_profile.date_format == "%Y%m%d"
+    pd.testing.assert_frame_equal(result.metrics, expected.metrics)
+    pd.testing.assert_frame_equal(result.predictions, expected.predictions)
+
+
 def test_backtest_output_when_profile_given_without_target():
     """
     Test that a supplied profile makes `target` and `date_column`
@@ -536,8 +571,8 @@ def test_backtest_InvalidInputError_when_foundation_backend_not_installed(
     cv = TimeSeriesFold(steps=5, initial_train_size=70, verbose=False)
 
     err_msg = re.escape(
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
-        "which is not installed (pip install \"chronos-forecasting\")."
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed (pip install \"chronos-forecasting>=3.0\")."
     )
     with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
         assistant.backtest(
@@ -551,7 +586,7 @@ def test_backtest_InvalidInputError_when_foundation_backend_not_installed(
     assert exc_info.value.code == "missing_dependency"
     assert exc_info.value.field == "estimator"
     assert exc_info.value.hint == (
-        'Install it where skforecast-ai runs: pip install "chronos-forecasting".'
+        'Install it where skforecast-ai runs: pip install "chronos-forecasting>=3.0".'
     )
 
 
@@ -562,7 +597,7 @@ def test_backtest_CostNotConfirmedError_when_foundation_inference_windows_exceed
     Test that backtest() of a ForecasterFoundation plan, which fits no
     estimator, raises CostNotConfirmedError before running when its
     inference windows (series times folds) exceed the threshold (lowered to
-    3 here, 2000 by default): the figure that confirms it is the number of
+    3 here, 500 by default): the figure that confirms it is the number of
     windows. The backend is reported installed, so nothing is downloaded.
     """
     monkeypatch.setattr("skforecast_ai._utils.LONG_INFERENCE_WINDOWS", 3)
@@ -1126,6 +1161,72 @@ def test_backtest_FoldsLeftOutWarning_when_long_series_is_left_out_of_some_folds
     assert result.explanation.endswith(f" {warn_msg}")
 
 
+def test_backtest_PredictionDatesWarning_when_predictions_are_dated_off_the_data():
+    """
+    Test that backtest() warns (PredictionDatesWarning), and says in its
+    explanation, when skforecast dates predictions at times that are not in
+    the data: daily data at 01:00 in Europe/Madrid, whose predictions after
+    the daylight saving time change of 2025-03-30 are dated at 02:00. Their
+    `step` and `y_true` are missing, the metrics leave them out (39 of 45
+    predictions evaluated), and the explanation does not count them as test
+    dates without an observed value of the target, which the data have.
+    """
+    profile = assistant.profile(df_daily_0100_madrid, target="y", date_column="date")
+    plan = assistant.plan(profile, steps=7, forecaster="ForecasterEquivalentDate")
+    cv = assistant.create_cv(profile, plan)
+
+    warn_msg = (
+        "6 predictions are dated at a time that is not in the data, the first "
+        "at 2025-03-31 02:00:00+02:00: they have no observed value, so the "
+        "metrics leave them out. "
+        "With dates in a time zone (Europe/Madrid), this usually happens when a "
+        "test fold crosses a daylight saving time change. If the dates follow "
+        "the local calendar (the same local time at every date), pass them "
+        "without the time zone (`.dt.tz_localize(None)` in pandas) to evaluate "
+        "those predictions."
+    )
+    with pytest.warns(PredictionDatesWarning, match=f"^{re.escape(warn_msg)}$"):
+        result = assistant.backtest(
+            data=df_daily_0100_madrid, target="y", date_column="date",
+            profile=profile, plan=plan, cv=cv, show_progress=False,
+        )
+
+    predictions = result.predictions
+    assert len(predictions) == 45
+    assert int(predictions["step"].isna().sum()) == 6
+    assert int(predictions["y_true"].isna().sum()) == 6
+    assert result.metrics["n_evaluated"].tolist() == [39]
+    assert (
+        "They are measured on 39 predictions with an observed value "
+        f"(n_evaluated). {warn_msg} Mean absolute error by step"
+    ) in result.explanation
+    assert "without an observed value of the target" not in result.explanation
+
+
+def test_backtest_no_PredictionDatesWarning_without_the_time_zone():
+    """
+    Test that the same daily data without their time zone, the remedy the
+    PredictionDatesWarning gives, are evaluated in full and without
+    warning: the 45 predictions have a step and an observed value.
+    """
+    data = df_daily_0100_madrid.assign(
+        date=df_daily_0100_madrid["date"].dt.tz_localize(None)
+    )
+    profile = assistant.profile(data, target="y", date_column="date")
+    plan = assistant.plan(profile, steps=7, forecaster="ForecasterEquivalentDate")
+    cv = assistant.create_cv(profile, plan)
+
+    result = assistant.backtest(
+        data=data, target="y", date_column="date", profile=profile, plan=plan,
+        cv=cv, show_progress=False,
+    )
+
+    assert result.predictions["step"].tolist() == [1, 2, 3, 4, 5, 6, 7] * 6 + [1, 2, 3]
+    assert int(result.predictions["y_true"].isna().sum()) == 0
+    assert result.metrics["n_evaluated"].tolist() == [45]
+    assert "not in the data" not in result.explanation
+
+
 @pytest.mark.parametrize("n_values", [1, 21, 60], ids=lambda n: f"values: {n}")
 def test_backtest_InvalidInputError_when_long_series_is_never_forecast(n_values):
     """
@@ -1247,7 +1348,8 @@ def test_backtest_output_when_target_missing_in_test_folds():
     Test that backtest() of a single series runs when a test fold holds a
     missing timestamp that no lag reads: skforecast (0.27) leaves that date
     out of the metrics, the predictions keep it with `y_true` missing, and
-    the explanation counts it after the points evaluated.
+    the explanation counts it after the points evaluated, before the error
+    by step of the horizon.
     """
     dates = pd.date_range("2023-01-01", periods=100, freq="D")
     data = pd.DataFrame(
@@ -1267,19 +1369,24 @@ def test_backtest_output_when_target_missing_in_test_folds():
     assert result.explanation.endswith(
         "They are measured on 29 predictions with an observed value "
         "(n_evaluated). The metrics leave out 1 test date without an observed "
-        "value of the target."
+        "value of the target. Mean absolute error by step of the horizon "
+        "(error_by_step): step 1: 0.4444, step 2: 0.4703, step 3: 0.4750, "
+        "step 4: 0.4844, step 5: 0.4874."
     )
 
 
-@pytest.mark.parametrize("refit", [False, True], ids=["no refit", "refit"])
-def test_backtest_DataContentError_when_forecaster_stats_and_target_missing_in_test_folds(
+@pytest.mark.parametrize(
+    "refit", [False, True, 2], ids=lambda refit: f"refit: {refit}"
+)
+def test_backtest_DataContentError_when_forecaster_stats_and_target_missing_in_a_trained_fold(
     refit
 ):
     """
-    Test that backtest() of ForecasterStats rejects a missing value inside a
-    test fold before running, naming the fold: skforecast leaves the date
-    out of the metrics, but the model cannot train on it nor update itself
-    with it, so the script failed with "`y` has missing values".
+    Test that backtest() of ForecasterStats rejects before running a missing
+    value inside a test fold that a later fold trains on, naming the date
+    and the last training date, whatever `refit`: skforecast refits the
+    model in every fold and it cannot train on a missing value, so the
+    script failed with "`y` has missing values".
     """
     y = 10 + np.sin(np.arange(200) * 2 * np.pi / 7) * 3
     y[170] = np.nan
@@ -1291,17 +1398,66 @@ def test_backtest_DataContentError_when_forecaster_stats_and_target_missing_in_t
     )
 
     err_msg = re.escape(
-        "The target has 1 missing value(s) in test fold 3 of 5 (2020-06-19 "
-        "00:00:00), counting the missing timestamps that asfreq() restores. "
-        "ForecasterStats cannot train on them nor update its model with them."
+        "The target has 1 missing value(s) on dates that ForecasterStats trains "
+        "on in this backtest (2020-06-19 00:00:00), counting the missing "
+        "timestamps that asfreq() restores. skforecast refits it in every fold, "
+        "each fold on the dates before its gap and its test dates, the last one "
+        "up to 2020-07-08 00:00:00, and it cannot train on a missing value. "
+        "Impute the target, or use a strategy whose last fold trains only on "
+        "dates before 2020-06-19 00:00:00."
     )
     # The profile warns about the missing value in the autocorrelation.
     with pytest.warns(MissingValuesWarning):
-        with pytest.raises(DataContentError, match=err_msg):
+        with pytest.raises(DataContentError, match=f"^{err_msg}$"):
             ForecastingAssistant().backtest(
                 data=data, cv=cv, target="y", date_column="date",
                 forecaster="ForecasterStats", show_progress=False,
             )
+
+
+@pytest.mark.parametrize(
+    "refit", [False, True, 2], ids=lambda refit: f"refit: {refit}"
+)
+def test_backtest_output_when_forecaster_stats_and_target_missing_in_the_last_fold(
+    refit
+):
+    """
+    Test that backtest() of ForecasterStats runs with a missing timestamp in
+    the test dates of the last fold, which no fold trains on, whatever
+    `refit`: skforecast leaves the date out of the metrics, which are
+    measured on 53 of the 54 test dates (`n_evaluated`), and the explanation
+    says so as for any other forecaster.
+    """
+    data = df_h2o.drop(index=df_h2o.index[200])
+    cv = TimeSeriesFold(steps=12, initial_train_size=150, refit=refit)
+
+    result = ForecastingAssistant().backtest(
+        data          = data,
+        target        = "x",
+        cv            = cv,
+        forecaster    = "ForecasterStats",
+        show_progress = False,
+    )
+
+    assert result.metrics.loc[0, "n_evaluated"] == 53
+    # The metrics come from the ARIMA fit, which differs between platforms.
+    np.testing.assert_allclose(
+        result.metrics.drop(columns="n_evaluated").to_numpy(),
+        [[
+            0.06178336511099773, 0.08018344656488637, 0.6751985100258423,
+            0.0736980026520105,
+        ]],
+        rtol=5e-4,
+    )
+    assert (
+        "They are measured on 53 predictions with an observed value "
+        "(n_evaluated). The metrics leave out 1 test date without an observed "
+        "value of the target." in result.explanation
+    )
+    # The date is predicted, in the last fold, without a true value.
+    missing = result.predictions.loc[pd.Timestamp("2008-03-01")]
+    assert (missing["fold"], missing["step"]) == (4, 3)
+    assert np.isnan(missing["y_true"]) and not np.isnan(missing["pred"])
 
 
 @pytest.mark.parametrize("tz", ["UTC", "Europe/Madrid"])
@@ -2179,4 +2335,30 @@ def test_backtest_output_when_stats_interval_80_is_narrower_than_95():
         result_80.metrics[["coverage", "interval_width"]].to_numpy(),
         [[0.6296296296296297, 0.14169101871061165]],
         rtol=5e-4,
+    )
+
+
+def test_backtest_output_when_arima_order_given():
+    """
+    Test that backtest() with only `order` fits the model asked for in every
+    fold: the first fold equals `Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0))`
+    fitted by hand on its training data (198 observations), and the script
+    it ran writes that model.
+    """
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+
+    result = assistant.backtest(
+        data=df_h2o, target="x", cv=cv, forecaster="ForecasterStats",
+        estimator_kwargs={"order": [1, 0, 0]}, show_progress=False,
+    )
+
+    assert (
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+        in result.code
+    )
+    np.testing.assert_allclose(
+        result.predictions.loc[result.predictions["fold"] == 0, "pred"].to_numpy(),
+        np.array([1.083051, 1.010886, 0.95521]),
+        rtol=1e-5,
     )

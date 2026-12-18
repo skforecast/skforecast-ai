@@ -11,7 +11,6 @@ import copy
 import errno
 import functools
 import hashlib
-import inspect
 import json
 import logging
 import os
@@ -252,7 +251,8 @@ Rules (the skforecast-ai-forecasting skill has the rest):
 `forecast` with `test_size` (one window) > a `forecast` of the future (no \
 error measure). Without a baseline (several series, or a target with gaps), \
 judge each series by `mean_absolute_scaled_error` in the CSV of metrics and \
-name the worst one: the summary only has the average. Below 1 it beats the \
+name the worst one: the summary of a `compare` only has the average, and that \
+of a `backtest` the first 5 series. Below 1 it beats the \
 one-step naive forecast (repeat the previous value) over the observations \
 known when each prediction is made, which is not a seasonal naive forecast nor the baseline of `compare`. Never \
 invent a number, nor derive one: no percentage, ratio or difference that a \
@@ -273,7 +273,7 @@ exogenous variables come from the user, or the plan leaves them out \
 (`use_exog: false`) and you say so. If the CSV has a problem, tell the user; \
 only with their permission write a corrected copy inside the allowed \
 directory under a new name and profile it.
-6. Foundation models other than the default (Chronos-2) have their own \
+6. Foundation models other than the default (Chronos-3) have their own \
 license and size: tell the user before choosing one. State the license of a \
 model only as a notice or an error gives it.
 7. Report what was measured, never why: give no cause, even hedged, for a \
@@ -1879,42 +1879,7 @@ def _distributions() -> dict[str, list[str]]:
     from `scikit-learn`), read once: it scans every installed package.
     """
 
-    distributions = dict(metadata.packages_distributions())
-    if sys.version_info < (3, 11):
-        # Python 3.10 reads the modules only from `top_level.txt`, which
-        # packages such as scikit-learn no longer ship, so `sklearn` was
-        # returned as the package to install.
-        for module, names in _undeclared_distributions().items():
-            distributions.setdefault(module, names)
-
-    return distributions
-
-
-def _undeclared_distributions() -> dict[str, list[str]]:
-    """
-    Installed distributions that do not declare their modules in
-    `top_level.txt`, by the module they provide, read from their files as
-    Python 3.11 and later do in `importlib.metadata.packages_distributions`.
-    """
-
-    distributions: dict[str, list[str]] = {}
-    for distribution in metadata.distributions():
-        if distribution.read_text("top_level.txt") is not None:
-            continue
-        name = distribution.metadata["Name"]
-        modules = {
-            file.parts[0] if len(file.parts) > 1 else inspect.getmodulename(file.name)
-            for file in distribution.files or []
-        }
-        for module in modules:
-            # A dot is a metadata directory (`*.dist-info`) or a path
-            # outside the package (`../../bin`).
-            if module and "." not in module and name is not None:
-                names = distributions.setdefault(module, [])
-                if name not in names:
-                    names.append(name)
-
-    return distributions
+    return dict(metadata.packages_distributions())
 
 
 # Distribution name and extras at the start of a requirement, before a
@@ -3025,7 +2990,7 @@ def _build_tools(state: _ServerState) -> list[Tool]:
             "the cross-validation strategy was built for."
         ))] = None,
         confirm_cost: Annotated[NonNegative | None, Field(description=(
-            "Confirms an expensive run (above 50 estimator fits, or 2000 "
+            "Confirms an expensive run (above 50 estimator fits, or 500 "
             "inference windows of a foundation model), only once the user "
             "chose it: the number of its cost that `create_cv` or the error "
             "of a call without it gives (its estimator fits; its inference "
@@ -3095,7 +3060,11 @@ def _build_tools(state: _ServerState) -> list[Tool]:
                 _keep_failure(exc)
                 raise
             _inputs.check_unchanged(path, cv_entry.data_sha256, "data_path")
-            frames = {"predictions": result.predictions, "metrics": result.metrics}
+            frames = {
+                "predictions": result.predictions,
+                "metrics": result.metrics,
+                "error_by_step": result.error_by_step,
+            }
             return result, *_finish_run(control, "backtest", result, frames)
 
         outcome = await run_call(
@@ -3178,7 +3147,7 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         ))] = True,
         confirm_cost: Annotated[NonNegative | None, Field(description=(
             "Confirms an expensive run (all the candidates together above 50 "
-            "estimator fits, or 2000 inference windows of foundation models), "
+            "estimator fits, or 500 inference windows of foundation models), "
             "only once the user chose it: the number of its cost that "
             "`create_cv` (without `candidates`) or the error of a call without "
             "it gives (the estimator fits; the inference windows when only "
@@ -3744,7 +3713,8 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         _StrictTool.build(plan, "plan", (
             "Build a forecasting plan (lags, window features, metric, "
             "preprocessing, interval) from a profile id and a horizon. Returns "
-            "a plan id, which `create_cv` and `forecast` take. To change a "
+            "a plan id, which `create_cv` and `forecast` take. Every call creates "
+            "a new plan, even with the same arguments. To change a "
             "decision of an existing plan, use `refine_plan`."
         )),
         _StrictTool.build(refine_plan, "refine_plan", (
@@ -3797,7 +3767,10 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         ), read_only=True),
         _StrictTool.build(describe_object, "describe_object", (
             "Return again the response that created an object (summary, links, "
-            "notices, files), from an id of any response or of `list_objects`."
+            "notices, files), from an id of any response or of `list_objects`: "
+            "use it when that response is no longer at hand. For the script "
+            "use `get_code`; for a failure, `get_failure`. An id the server "
+            "no longer keeps is `unknown_id`: create the object again."
         ), read_only=True),
     ]
 
@@ -3837,10 +3810,8 @@ def _client_disconnected(exc: BaseException) -> bool:
     client closed its end of the connection.
     """
 
-    # An exception group (anyio's backport before Python 3.11).
-    inner = getattr(exc, "exceptions", None)
-    if isinstance(inner, tuple) and inner:
-        return all(_client_disconnected(item) for item in inner)
+    if isinstance(exc, BaseExceptionGroup):
+        return all(_client_disconnected(item) for item in exc.exceptions)
 
     if isinstance(exc, _DISCONNECTED):
         return True

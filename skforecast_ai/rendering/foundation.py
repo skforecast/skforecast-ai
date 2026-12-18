@@ -8,6 +8,7 @@
 from .._foundation import foundation_exog_columns, resolve_foundation_model
 from ..schemas import DataProfile, ForecastPlan, FutureExogFile, RenderedScript
 from .._validation import validate_kwarg_names
+from ..recommendation.missing_values import holdout_masks_missing
 from ._helpers import (
     _comment_text,
     _emit_aligned_kwargs,
@@ -253,7 +254,9 @@ def render_forecast_foundation(
 
     # --- Predict ---
     # `predict_interval` returns `pred`, `lower_bound` and `upper_bound`,
-    # the columns every other forecaster returns, with the median as `pred`.
+    # the columns every other forecaster returns. Since skforecast 0.28 its
+    # `pred` is the point forecast of `predict` (the median, unless the
+    # `point_estimate` of the adapter selects another).
     if plan.interval_method is not None:
         interval = list(plan.interval) if plan.interval is not None else [0.1, 0.9]
         core_lines.append("# Predict intervals (native quantiles)")
@@ -282,6 +285,7 @@ def render_forecast_foundation(
             test_var=f"{series_var}_test",
             train_var=f"{series_var}_train",
             metrics_to_compute=plan.metrics_to_compute,
+            masked=holdout_masks_missing(profile, plan),
         )
         core_lines.append("")
         _emit_production_note(core_lines, use_exog=use_exog, is_foundation=True)

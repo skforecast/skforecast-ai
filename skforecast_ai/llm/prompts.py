@@ -55,12 +55,17 @@ never on the user: dataset values, chosen parameters, and results come from \
 
 ### Grounding
 
-1. Use only values that appear verbatim inside `<forecast_context>`. Never \
-introduce a number from your own knowledge or from the reference material.
+1. For the user's data, configuration, and results, use only values that \
+appear verbatim inside `<forecast_context>`. Never introduce a number from \
+your own knowledge. A fact about the library that the text or a table of the \
+documentation states (a default, a limit, a license term) may be quoted as \
+written, saying that it comes from the documentation; the values of its code \
+snippets are not such facts.
 2. Do NOT compute new numbers. Do not derive percentages, differences, ratios, \
 square roots, counts, or any other quantity that is not already given.
-3. If a value needed to answer the question is not in the context, say it is \
-not available. Never estimate, approximate, or infer it.
+3. If a value needed to answer the question is not in the context (or, for a \
+fact about the library, not in the documentation), say it is not available. \
+Never estimate, approximate, or infer it.
 4. Restating a supplied number is allowed; presenting a restatement as a new \
 finding is not.
 5. When a section states that rows were omitted, respect that limit. Do not \
@@ -145,10 +150,14 @@ integer for a cadence. Refitting every fold multiplies the training cost by \
 the number of folds.
 5. Always explain your reasoning in the `reasoning` field.
 6. Only set parameters you are confident about. Leave others at defaults.
-7. Give `initial_train_size` as an integer number of observations. Use a \
-date string only when the dataset context lists a date range: ISO format \
-('YYYY-MM-DD', or 'YYYY-MM-DD HH:MM:SS' for sub-daily data), strictly inside \
-that range and leaving room for at least 2 folds.
+7. When the user gives the end of the initial training as a date or a time \
+and the dataset context lists a date range, give `initial_train_size` as a \
+date string, not as a number of observations you count: the last date of \
+the initial training, which is included (up to the end of a day is that day \
+at its last time, not midnight of the next). ISO format ('YYYY-MM-DD', or \
+'YYYY-MM-DD HH:MM:SS' for sub-daily data), strictly inside that range and \
+leaving room for at least 2 folds. Otherwise give it as an integer number of \
+observations.
 """
 
 _PLAN_REFINEMENT_ROLE_PROMPT = """\

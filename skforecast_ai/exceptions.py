@@ -129,7 +129,7 @@ class CostNotConfirmedError(InvalidInputError):
     """
     Raised by `backtest()` and `compare()` before anything runs when the
     run is above the thresholds of an expensive run (50 estimator fits or
-    2000 inference windows of a foundation model; for a comparison, all
+    500 inference windows of a foundation model; for a comparison, all
     its candidates together) and `confirm_cost` does not confirm it.
 
     The message states the cost, what makes it and the changes that lower
@@ -460,7 +460,7 @@ class MissingBackendWarning(UserWarning):
     estimator of the plan is one of them.
 
     `compare()` without `candidates` includes `ForecasterFoundation`, whose
-    default model needs a backend package (for Chronos-2,
+    default model needs a backend package (for Chronos-3,
     `chronos-forecasting`) that skforecast-ai does not install by default,
     and, with several series, `XGBRegressor`, whose package no extra of
     skforecast-ai installs. When that package is missing, the candidate is
@@ -497,6 +497,24 @@ class PlanEditsDiscardedWarning(UserWarning):
     `compare()` without `candidates` warns it too when the plan of its
     `CVResult` runs as the row `'Strategy plan'`, which `plan()` rebuilds
     in the same way: the edits it would not build do not run.
+    """
+
+
+class PredictionDatesWarning(UserWarning):
+    """
+    Warned by `backtest()` and `compare()` when the backtest has predictions
+    dated at times that are not in the data.
+
+    skforecast generates the dates of the predictions from the index of the
+    series. With dates in a time zone, those after a daylight saving time
+    change can fall one hour away from the dates of the data (daily data
+    at 01:00 in `Europe/Madrid`, say). skforecast (0.28 or later) leaves
+    the `step` and the `y_true` of those predictions missing and their
+    error out of the metrics, with a warning that the generated scripts
+    silence. The predictions are read after the run: the warning says how
+    many they are (in `compare()`, by candidate), the first of their dates
+    and what to do, as the explanation does. Dates that follow the local
+    calendar are evaluated in full without their time zone.
     """
 
 

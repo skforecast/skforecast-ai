@@ -9,6 +9,7 @@
 from __future__ import annotations
 import re
 from typing import Any, Callable
+import numpy as np
 import pandas as pd
 from skforecast.model_selection import TimeSeriesFold
 
@@ -21,11 +22,25 @@ from ..rendering.backtesting import (
     render_backtesting_statistical,
 )
 from .._constants import N_EVALUATED_COLUMN, OBSERVED_COLUMN
+from ..profiling.data_profile import compact_dates_as_text
 from ..schemas import DataProfile, ForecastPlan, RenderedScript
 from ..exceptions import InvalidInputError
 from .comparison import aggregate_metrics
 from .interval_coverage import INTERVAL_METRICS, describe_interval_coverage
+from .prediction_dates import (
+    describe_predictions_not_in_data,
+    predictions_not_in_data,
+)
 from ._exec import exec_rendered
+
+# Column of the mean absolute error in `error_by_step`, the table of the
+# error by step of the horizon that the script computes.
+ERROR_BY_STEP_COLUMN = "mean_absolute_error"
+
+# Steps of the horizon, and series, that the summary names from
+# `error_by_step`; the rest are in the table.
+MAX_SUMMARY_STEPS = 12
+MAX_SUMMARY_SERIES = 5
 
 _RENDER_DISPATCH: dict[
     str, Callable[[ForecastPlan, DataProfile, Any], RenderedScript]
@@ -72,22 +87,32 @@ def run_backtest(
     Returns
     -------
     result : dict
-        Dictionary with keys `'metrics'`, `'predictions'`, `'rendered_code'`,
-        `'explanation'` and `'left_out_of_folds'`: the text about the series
+        Dictionary with keys `'metrics'`, `'predictions'`, `'error_by_step'`
+        (the mean absolute error by step of the horizon, and by series with
+        several, that the script computes), `'rendered_code'`,
+        `'explanation'`, `'left_out_of_folds'` (the text about the series
         that the backtest did not forecast in some test fold where they have
-        a value (see `series_left_out_of_folds`), also at the end of the
-        explanation, or None.
+        a value, see `series_left_out_of_folds`; also at the end of the
+        explanation, or None) and `'not_in_data'` (the text about the
+        predictions dated at times that are not in the data, see
+        `describe_predictions_not_in_data`; also in the explanation, or
+        None).
     """
 
     # Render backtesting code
     rendered = render_backtesting_script(profile, plan, cv)
 
-    # Execute the rendered code with `data` pre-loaded in the namespace
-    namespace = _exec_rendered_code(rendered, data, show_progress)
+    # Execute the rendered code with `data` pre-loaded in the namespace:
+    # dates of whole numbers (20200131) as text, as the script turns them
+    # after reading the CSV file.
+    namespace = _exec_rendered_code(
+        rendered, compact_dates_as_text(data, profile.date_column), show_progress
+    )
 
     # Extract results from namespace
     metrics = namespace.get("metrics")
     predictions = namespace.get("predictions")
+    error_by_step = namespace.get("error_by_step")
 
     # Imported here: `_last_window` imports the execution package.
     from .._last_window import describe_left_out_of_folds, series_left_out_of_folds
@@ -106,12 +131,23 @@ def run_backtest(
         plan     = plan,
     )
 
+    # skforecast warns about the predictions whose date is not in the data,
+    # which the script silences too (`suppress_warnings=True`): they are
+    # read from the predictions, where their `step` is missing.
+    not_in_data = describe_predictions_not_in_data(predictions)
+
     # Build explanation
     explanation = _build_backtest_explanation(
         cv_explanation = cv_explanation,
         metrics        = metrics,
         predictions    = predictions,
         interval       = plan.interval,
+        error_by_step  = error_by_step,
+        target_missing = (
+            profile.n_series == 1
+            and (bool(profile.missing_target) or profile.has_gaps)
+        ),
+        not_in_data    = not_in_data,
     )
     if left_out is not None:
         explanation = f"{explanation} {left_out}"
@@ -119,9 +155,11 @@ def run_backtest(
     return {
         "metrics": metrics,
         "predictions": predictions,
+        "error_by_step": error_by_step,
         "rendered_code": rendered,
         "explanation": explanation,
         "left_out_of_folds": left_out,
+        "not_in_data": not_in_data,
     }
 
 
@@ -201,22 +239,170 @@ def _exec_rendered_code(
     return exec_rendered(code_to_exec, {"data": data.copy()}, "<backtesting>")
 
 
-def _dates_without_value(predictions: pd.DataFrame | None) -> int:
+def _dates_without_value(predictions: pd.DataFrame | None) -> int | None:
     """
     Count the test dates of a backtest of a single series whose target has
     no observed value (`y_true` missing), which skforecast leaves out of the
     metrics. A date that overlapping folds predict twice counts once, as in
-    `n_evaluated`. Zero for several series (a `level` column), whose
-    backtest drops them per series, and for predictions without `y_true`.
+    `n_evaluated`. The predictions dated at times that are not in the data
+    do not count (see `predictions_not_in_data`): the data have no such
+    date, and the summary counts them apart. None when they cannot be
+    counted: for several series (a `level` column), whose backtest drops
+    them per series, and for predictions without `y_true`.
     """
     if (
         predictions is None
         or OBSERVED_COLUMN not in predictions.columns
         or "level" in predictions.columns
     ):
-        return 0
+        return None
+    without_value = predictions[OBSERVED_COLUMN].isna()
+    not_in_data = predictions_not_in_data(predictions)
+    if not_in_data is not None:
+        without_value &= ~not_in_data
 
-    return int(predictions.index[predictions[OBSERVED_COLUMN].isna()].nunique())
+    return int(predictions.index[without_value].nunique())
+
+
+def _fewest_predictions_per_step(predictions: pd.DataFrame | None) -> int | None:
+    """
+    Fewest predictions with an observed value (`y_true`) behind one row of
+    `error_by_step`: per step of the horizon, and per series and step with
+    several. Steps without any are left out, since their error is missing.
+    None when the predictions have no `step` or no `y_true`.
+    """
+    if (
+        predictions is None
+        or OBSERVED_COLUMN not in predictions.columns
+        or "step" not in predictions.columns
+    ):
+        return None
+    by = ["level", "step"] if "level" in predictions.columns else ["step"]
+    counts = (
+        predictions[OBSERVED_COLUMN].notna()
+        .groupby([predictions[column] for column in by])
+        .sum()
+    )
+    counts = counts[counts > 0]
+
+    return int(counts.min()) if not counts.empty else None
+
+
+def _shown_steps(steps: list[int]) -> list[int]:
+    """
+    Steps of the horizon named in the summary: all of them up to
+    `MAX_SUMMARY_STEPS`, otherwise that many spread evenly from the first
+    to the last.
+    """
+    if len(steps) <= MAX_SUMMARY_STEPS:
+        return steps
+
+    positions = np.linspace(0, len(steps) - 1, MAX_SUMMARY_STEPS).round()
+    return [steps[int(position)] for position in positions]
+
+
+def _where_the_rest_is(steps: bool = False, series: bool = False) -> str:
+    """
+    Sentence that follows the error by step when the summary leaves out
+    steps, series or both: the table of the result has them. Without it a
+    reader asked about the other steps runs the backtest again. Empty when
+    nothing is left out.
+    """
+    if not steps and not series:
+        return ""
+    left_out = (
+        "steps and series" if steps and series
+        else "steps" if steps
+        else "series"
+    )
+    return f" The other {left_out} are in `error_by_step` of this result."
+
+
+def _describe_error_by_step(error_by_step: pd.DataFrame | None) -> str | None:
+    """
+    Describe the mean absolute error by step of the horizon that the script
+    computes (`error_by_step`), so a reader sees how the error changes with
+    the horizon. With one series, the error of each step (of up to
+    `MAX_SUMMARY_STEPS` steps); with several, that of the first and the
+    last step of the first `MAX_SUMMARY_SERIES` series, since the errors
+    of different series are in different units. When steps or series are
+    left out, a last sentence says that `error_by_step` of the result has
+    them, so a reader looks there instead of running the backtest again.
+    None when the table is missing or every error in it is missing.
+    """
+    if error_by_step is None or ERROR_BY_STEP_COLUMN not in error_by_step.columns:
+        return None
+    frame = error_by_step.dropna(subset=[ERROR_BY_STEP_COLUMN])
+    if frame.empty:
+        return None
+
+    if "level" not in frame.columns or frame["level"].nunique() == 1:
+        frame = frame.sort_values("step")
+        steps = [int(step) for step in frame["step"]]
+        errors = dict(zip(steps, frame[ERROR_BY_STEP_COLUMN]))
+        shown = _shown_steps(steps)
+        listed = ", ".join(f"step {step}: {errors[step]:.4f}" for step in shown)
+        count = "" if len(shown) == len(steps) else (
+            f" ({len(shown)} of {len(steps)} steps shown)"
+        )
+        return (
+            f"Mean absolute error by step of the horizon (error_by_step)"
+            f"{count}: {listed}."
+            f"{_where_the_rest_is(steps=len(shown) < len(steps))}"
+        )
+
+    series = list(dict.fromkeys(frame["level"]))
+    ends = {}
+    steps_left_out = False
+    for level in series[:MAX_SUMMARY_SERIES]:
+        rows = frame[frame["level"] == level].sort_values("step")
+        ends[level] = (rows.iloc[0], rows.iloc[-1])
+        steps_left_out = steps_left_out or len(rows) > 2
+    rest = _where_the_rest_is(
+        steps  = steps_left_out,
+        series = len(series) > MAX_SUMMARY_SERIES,
+    )
+    which = (
+        "each series" if len(series) <= MAX_SUMMARY_SERIES
+        else f"the first {MAX_SUMMARY_SERIES} of {len(series)} series"
+    )
+    steps = {
+        (int(first["step"]), int(last["step"])) for first, last in ends.values()
+    }
+    if len(steps) == 1:
+        # The steps are named once when every series has the same ones,
+        # which keeps the sentence short with many series.
+        first_step, last_step = steps.pop()
+        listed = "; ".join(
+            f"{level}: {first[ERROR_BY_STEP_COLUMN]:.4f}"
+            + (
+                "" if first_step == last_step
+                else f" and {last[ERROR_BY_STEP_COLUMN]:.4f}"
+            )
+            for level, (first, last) in ends.items()
+        )
+        at = (
+            f"at step {first_step}" if first_step == last_step
+            else f"at steps {first_step} and {last_step}"
+        )
+        return (
+            f"Mean absolute error by step of the horizon (error_by_step) of "
+            f"{which}, {at}: {listed}.{rest}"
+        )
+
+    listed = "; ".join(
+        f"{level}: {first[ERROR_BY_STEP_COLUMN]:.4f} at step {int(first['step'])}"
+        + (
+            "" if first["step"] == last["step"]
+            else f" and {last[ERROR_BY_STEP_COLUMN]:.4f} at step "
+                 f"{int(last['step'])}"
+        )
+        for level, (first, last) in ends.items()
+    )
+    return (
+        f"Mean absolute error by step of the horizon (error_by_step), at the "
+        f"first and the last step of {which}: {listed}.{rest}"
+    )
 
 
 def _build_backtest_explanation(
@@ -224,6 +410,9 @@ def _build_backtest_explanation(
     metrics: pd.DataFrame,
     predictions: pd.DataFrame | None = None,
     interval: list[float] | None = None,
+    error_by_step: pd.DataFrame | None = None,
+    target_missing: bool = False,
+    not_in_data: str | None = None,
 ) -> str:
     """
     Build the full backtesting explanation.
@@ -236,7 +425,13 @@ def _build_backtest_explanation(
     number of points evaluated (`n_evaluated`), which is not a metric: a
     sentence after the results states it, and with a single series another
     one counts the test dates without an observed value, which skforecast
-    leaves out of the metrics.
+    leaves out of the metrics (or says that there is none, when the target
+    has missing values elsewhere). The predictions dated at times that are
+    not in the data, which the metrics leave out too, have their own
+    sentences (`not_in_data`). Then the mean absolute error by step of
+    the horizon that the script computes (see `_describe_error_by_step`),
+    unless a step is measured on a single prediction: its error would give
+    the observed value, so the summary only says where the table is.
 
     Parameters
     ----------
@@ -249,6 +444,15 @@ def _build_backtest_explanation(
         coverage of each series is measured on.
     interval : list of float, default None
         Prediction interval of the plan.
+    error_by_step : pandas DataFrame, default None
+        Mean absolute error by step of the horizon computed by the script.
+    target_missing : bool, default False
+        Whether the target of a single series has missing values or
+        missing timestamps, so the summary also says when no test date is
+        left out of the metrics.
+    not_in_data : str, default None
+        Text about the predictions dated at times that are not in the data
+        (see `describe_predictions_not_in_data`).
 
     Returns
     -------
@@ -291,6 +495,29 @@ def _build_backtest_explanation(
                 f"{explanation} The metrics leave out {without_value} {dates} "
                 f"without an observed value of the target."
             )
+        elif target_missing and without_value == 0 and not_in_data is None:
+            # The plan and `create_cv()` say what happens to a test date
+            # without a value; this says that no test date had one.
+            explanation = (
+                f"{explanation} Every test date has an observed value of the "
+                f"target: the metrics leave none out."
+            )
+        if not_in_data is not None:
+            explanation = f"{explanation} {not_in_data}"
+        if error_by_step is not None and _fewest_predictions_per_step(predictions) == 1:
+            # The error of a single prediction, next to the prediction,
+            # gives its observed value, which the summary never states.
+            explanation = (
+                f"{explanation} The mean absolute error by step of the horizon "
+                f"(error_by_step) is not stated here: a step measured on a "
+                f"single prediction would give its observed value."
+            )
+        else:
+            by_step = _describe_error_by_step(error_by_step)
+            if by_step is not None:
+                explanation = f"{explanation} {by_step}"
+    elif not_in_data is not None:
+        explanation = f"{explanation} {not_in_data}"
     coverage = describe_interval_coverage(metrics, predictions, interval)
     if coverage is not None:
         explanation = f"{explanation} {coverage}"

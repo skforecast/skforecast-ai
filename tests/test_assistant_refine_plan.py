@@ -521,7 +521,7 @@ def test_refine_plan_estimator_carried_into_multivariate_when_chosen_by_the_user
         ),
         (
             "ForecasterFoundation",
-            "autogluon/chronos-2-small",
+            "amazon/chronos-3-small",
             {"cross_learning": True},
             "google/timesfm-3.0-pytorch",
             {"context_length": 1024},
@@ -536,7 +536,7 @@ def test_refine_plan_output_drops_estimator_kwargs_when_estimator_changes(
 ):
     """
     Test that changing the estimator drops the kwargs written for the
-    previous one (a Chronos-2 `cross_learning` would make TimesFM fail)
+    previous one (a Chronos-3 `cross_learning` would make TimesFM fail)
     with a `PlanEditsDiscardedWarning` that names them, also kept in the
     `warnings` of the refined plan, while refining another field keeps
     them and new kwargs passed with the new estimator are applied without

@@ -25,6 +25,7 @@ from skforecast_ai.execution.comparison import (
 
 from .fixtures_assistant import (
     df_categorical_exog,
+    df_hourly_madrid,
     df_multi_long,
     df_no_exog,
     df_single,
@@ -109,6 +110,46 @@ plan_foundation_without_covariates = assistant.plan(
 # 2023-04-10): `forecast()` stamps `end_train` onto the plan it was given.
 plan_holdout = plan_single.model_copy(update={"end_train": "2023-04-05"})
 
+# Hold-outs whose test dates lack values, so the metrics count the dates
+# measured (`n_evaluated`): `df_no_exog` without the target on 2023-04-07
+# and 2023-04-09 (3 of its 5 test dates measured), and `df_multi_long`
+# without 'store_a' on 2023-04-09 and with 'store_b' ending on 2023-04-07,
+# the last training date (2 and 0 of their 3 test dates measured).
+_dates_without_value = pd.to_datetime(["2023-04-07", "2023-04-09"])
+_df_no_exog_holdout_missing = df_no_exog.copy()
+_df_no_exog_holdout_missing.loc[
+    _df_no_exog_holdout_missing["date"].isin(_dates_without_value), "sales"
+] = np.nan
+_df_multi_long_holdout_missing = df_multi_long.copy()
+_df_multi_long_holdout_missing.loc[
+    (_df_multi_long_holdout_missing["series_id"] == "store_a")
+    & (_df_multi_long_holdout_missing["date"] == "2023-04-09"),
+    "value",
+] = np.nan
+_df_multi_long_holdout_missing = _df_multi_long_holdout_missing[
+    ~(
+        (_df_multi_long_holdout_missing["series_id"] == "store_b")
+        & (_df_multi_long_holdout_missing["date"] > "2023-04-07")
+    )
+]
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    profile_single_holdout_missing = assistant.profile(
+        data=_df_no_exog_holdout_missing, target="sales", date_column="date"
+    )
+    profile_multi_holdout_missing = assistant.profile(
+        data             = _df_multi_long_holdout_missing,
+        target           = "value",
+        date_column      = "date",
+        series_id_column = "series_id",
+    )
+    plan_single_holdout_missing = assistant.plan(
+        profile_single_holdout_missing, steps=5
+    ).model_copy(update={"end_train": "2023-04-05"})
+    plan_multi_holdout_missing = assistant.plan(
+        profile_multi_holdout_missing, steps=3
+    ).model_copy(update={"end_train": "2023-04-07"})
+
 
 # ---------------------------------------------------------------------------
 # Prediction frames
@@ -132,6 +173,20 @@ predictions_holdout = pd.DataFrame(
     index=pd.date_range("2023-04-06", periods=5, freq="D"),
 )
 
+# Predictions of the hold-out of `plan_multi_holdout_missing`: the 3 test
+# dates of both series, as the script predicts them.
+predictions_holdout_multi = pd.DataFrame(
+    {
+        "level": ["store_a", "store_a", "store_a",
+                  "store_b", "store_b", "store_b"],
+        "pred":  [1000.0, 1111.1111, 1250.0, 1500.0, 1750.0, 2000.0],
+    },
+    index=pd.DatetimeIndex(
+        ["2023-04-08", "2023-04-09", "2023-04-10",
+         "2023-04-08", "2023-04-09", "2023-04-10"]
+    ),
+)
+
 predictions_interval = pd.DataFrame(
     {
         "pred":        [1000.0, 1111.1111, 1250.0, 1375.0, 2000.0],
@@ -153,22 +208,34 @@ predictions_multi = pd.DataFrame(
     ),
 )
 
-# Backtest predictions of a foundation model with an interval:
-# `backtesting_foundation` returns quantiles only, so there is no `pred`
-# column and the median `q_0.5` is the point forecast. 40 rows, so the golden
-# captures the per-level summary of the median.
+# Backtest predictions of a foundation model with an interval: since
+# skforecast 0.28, `backtesting_foundation` returns the point forecast `pred`
+# followed by the quantiles of the bounds of the interval, without the
+# median. 40 rows, so the golden captures the per-level summary of `pred`.
 predictions_quantiles_multi = pd.DataFrame(
     {
         "level":  ["store_a", "store_b"] * 20,
         "fold":   np.repeat(np.arange(4), 10),
         "step":   np.tile(np.repeat(np.arange(1, 6), 2), 4),
         "y_true": np.arange(40, dtype=float) * 2.5 + 1003.125,
+        "pred":   np.arange(40, dtype=float) * 2.5 + 1000.0,
         "q_0.1":  np.arange(40, dtype=float) * 2.5 + 900.0,
-        "q_0.5": np.arange(40, dtype=float) * 2.5 + 1000.0,
-        "q_0.9": np.arange(40, dtype=float) * 2.5 + 1100.0,
+        "q_0.9":  np.arange(40, dtype=float) * 2.5 + 1100.0,
     },
     index=pd.date_range("2023-04-11", periods=20, freq="D").repeat(2),
 )
+
+# The same backtest as a result saved by a version before 0.6.0 (skforecast
+# 0.27 or earlier) gives it: the median `q_0.5` between the bounds and no
+# `pred`. The median of the fourth row (store_b, with an observed value) is
+# missing.
+predictions_quantiles_multi_before_pred = (
+    predictions_quantiles_multi
+    .rename(columns={"pred": "q_0.5"})
+    [["level", "fold", "step", "y_true", "q_0.1", "q_0.5", "q_0.9"]]
+    .copy()
+)
+predictions_quantiles_multi_before_pred.iloc[3, 5] = np.nan
 
 # 40 rows, above `MAX_CONTEXT_DATAFRAME_ROWS`, so the golden captures the
 # truncation notice as well as the head, tail, and per-column summary.
@@ -226,6 +293,20 @@ metrics_multi = pd.DataFrame(
 # The metrics of a forecast with `test_size` do not have it.
 metrics_backtest_single = metrics_single.assign(n_evaluated=[40])
 metrics_backtest_multi = metrics_multi.assign(n_evaluated=[20, 20])
+
+# The metrics of a forecast with `test_size` whose test dates lack values
+# end with `n_evaluated` too; a series without any test value has missing
+# metrics and 0.
+metrics_holdout_missing_single = metrics_single.assign(n_evaluated=[3])
+metrics_holdout_missing_multi = pd.DataFrame(
+    {
+        "levels":                     ["store_a", "store_b"],
+        "mean_absolute_error":        [2.5, np.nan],
+        "root_mean_squared_error":    [3.0414, np.nan],
+        "mean_absolute_scaled_error": [0.8, np.nan],
+        "n_evaluated":                [2, 0],
+    }
+)
 
 # 500 series in wide format with 20 exogenous columns, missing values in
 # 30 series and a plan with 30 lags: every list `describe()` cuts
@@ -285,6 +366,30 @@ code_backtest = "# backtest script\nbacktesting_forecaster(forecaster, y, cv)\n"
 # ForecasterStats on the monthly h2o data, with the strategy `create_cv()`
 # gives it (a refit in every fold on a fixed window) and hand-written
 # predictions and metrics, so no ARIMA model is fitted.
+# Hourly data in Europe/Madrid across the change to summer time, from
+# midnight to midnight: the dates of the profile and the default
+# `initial_train_size` (2024-04-03 00:00) are written with their time, the
+# context without UTC offset. Three lags, so that `describe()` cuts no list
+# and stays the context of `ask()`.
+profile_hourly_madrid = assistant.profile(
+    data=df_hourly_madrid, target="load", date_column="date"
+)
+plan_hourly_madrid = assistant.plan(
+    profile_hourly_madrid, steps=24, lags=[1, 2, 24]
+)
+cv_hourly_madrid = assistant.create_cv(profile_hourly_madrid, plan_hourly_madrid)
+
+# Profiles of data with missing timestamps, on their own: the context says
+# what the plan of the recommended estimator would do with them. Ridge
+# (h2o without 3 months, 201 observations) does not accept missing values;
+# LGBMRegressor (the hourly data without 2 hours, 478) does.
+profile_h2o_missing_timestamps = assistant.profile(
+    data=df_h2o.drop(index=df_h2o.index[[30, 31, 75]]), target="x"
+)
+profile_hourly_missing_timestamps = assistant.profile(
+    data=df_hourly_madrid.drop(index=[100, 101]), target="load", date_column="date"
+)
+
 profile_h2o = assistant.profile(data=df_h2o, target="x")
 plan_stats = assistant.plan(profile_h2o, steps=12, forecaster="ForecasterStats")
 plan_stats_single = assistant.plan(
@@ -334,11 +439,23 @@ metrics_interval_single = pd.DataFrame({
     "interval_width":             [40.0],
     "n_evaluated":                [40],
 })
+# The mean absolute error by step of the horizon that the script computes
+# from the predictions: every one misses by 3.125.
+error_by_step_single = pd.DataFrame({
+    "step":                [1, 2, 3, 4, 5],
+    "mean_absolute_error": [3.125] * 5,
+})
+error_by_step_multi = pd.DataFrame({
+    "level":               ["store_a"] * 5 + ["store_b"] * 5,
+    "step":                [1, 2, 3, 4, 5] * 2,
+    "mean_absolute_error": [3.125] * 10,
+})
 explanation_interval_single = _build_backtest_explanation(
     cv_explanation = explanation_backtest,
     metrics        = metrics_interval_single,
     predictions    = predictions_backtest_interval,
     interval       = plan_interval_single.interval,
+    error_by_step  = error_by_step_single,
 )
 _half_widths = np.repeat([20.0, 30.0], 20)
 predictions_backtest_multi_interval = predictions_backtest_multi.assign(
@@ -359,6 +476,7 @@ explanation_interval_multi = _build_backtest_explanation(
     metrics        = metrics_interval_multi,
     predictions    = predictions_backtest_multi_interval,
     interval       = plan_interval_multi.interval,
+    error_by_step  = error_by_step_multi,
 )
 
 # Long-format data of 3 series with a numeric and a categorical exogenous
@@ -566,12 +684,13 @@ def make_forecast_result(
 
 def make_backtest_result(
     *,
-    profile      = profile_single,
-    plan         = plan_single,
-    predictions  = predictions_backtest,
-    metrics      = metrics_backtest_single,
-    cv_config    = cv_config,
-    explanation  = explanation_backtest,
+    profile       = profile_single,
+    plan          = plan_single,
+    predictions   = predictions_backtest,
+    metrics       = metrics_backtest_single,
+    cv_config     = cv_config,
+    explanation   = explanation_backtest,
+    error_by_step = None,
 ) -> BacktestResult:
     """
     Build a `BacktestResult` without running a backtest.
@@ -590,6 +709,8 @@ def make_backtest_result(
         Resolved strategy carried by the result.
     explanation : str, default `explanation_backtest`
         Deterministic summary carried by the result.
+    error_by_step : pandas DataFrame, default None
+        Mean absolute error by step of the horizon carried by the result.
 
     Returns
     -------
@@ -598,13 +719,14 @@ def make_backtest_result(
     """
 
     return BacktestResult(
-        profile     = profile,
-        plan        = plan,
-        code        = code_backtest,
-        predictions = predictions,
-        metrics     = metrics,
-        cv_config   = cv_config,
-        explanation = explanation,
+        profile       = profile,
+        plan          = plan,
+        code          = code_backtest,
+        predictions   = predictions,
+        metrics       = metrics,
+        cv_config     = cv_config,
+        explanation   = explanation,
+        error_by_step = error_by_step,
     )
 
 
@@ -704,7 +826,9 @@ def make_comparison_result(
             "rank":        n_candidates + 1,
             "name":        baseline_name,
             "forecaster":  "ForecasterEquivalentDate",
-            "estimator":   None,
+            # NaN, as in the `str` column of pandas 3, so that the table
+            # reads the same with every version of pandas.
+            "estimator":   np.nan,
             "MAE":         mae,
             "n_evaluated": 30,
         })
@@ -763,7 +887,7 @@ def make_comparison_result(
             generated_code = "# broken code",
         )
         for row in rows:
-            row["error"] = None
+            row["error"] = np.nan
         rows.append({
             "rank":       n_candidates + 1,
             "name":       "broken",
@@ -855,6 +979,20 @@ GOLDEN_SCENARIOS = {
         predictions = predictions_multi,
         metrics     = metrics_multi,
     ),
+    "forecast_holdout_missing_test_dates": lambda: make_forecast_result(
+        profile     = profile_single_holdout_missing,
+        plan        = plan_single_holdout_missing,
+        predictions = predictions_holdout,
+        metrics     = metrics_holdout_missing_single,
+    ),
+    "forecast_holdout_multi_series_missing_test_dates": (
+        lambda: make_forecast_result(
+            profile     = profile_multi_holdout_missing,
+            plan        = plan_multi_holdout_missing,
+            predictions = predictions_holdout_multi,
+            metrics     = metrics_holdout_missing_multi,
+        )
+    ),
     "backtest_single_series": lambda: make_backtest_result(),
     # A foundation plan states its cost in inference windows (2 series x 6
     # folds), as `resolve_cv_config` gives it.
@@ -872,17 +1010,19 @@ GOLDEN_SCENARIOS = {
         metrics     = metrics_backtest_multi,
     ),
     "backtest_single_series_interval": lambda: make_backtest_result(
-        plan        = plan_interval_single,
-        predictions = predictions_backtest_interval,
-        metrics     = metrics_interval_single,
-        explanation = explanation_interval_single,
+        plan          = plan_interval_single,
+        predictions   = predictions_backtest_interval,
+        metrics       = metrics_interval_single,
+        explanation   = explanation_interval_single,
+        error_by_step = error_by_step_single,
     ),
     "backtest_multi_series_interval": lambda: make_backtest_result(
-        profile     = profile_multi,
-        plan        = plan_interval_multi,
-        predictions = predictions_backtest_multi_interval,
-        metrics     = metrics_interval_multi,
-        explanation = explanation_interval_multi,
+        profile       = profile_multi,
+        plan          = plan_interval_multi,
+        predictions   = predictions_backtest_multi_interval,
+        metrics       = metrics_interval_multi,
+        explanation   = explanation_interval_multi,
+        error_by_step = error_by_step_multi,
     ),
     "comparison_all_succeeded": lambda: make_comparison_result(),
     "comparison_with_failures": lambda: make_comparison_result(
@@ -906,6 +1046,7 @@ GOLDEN_SCENARIOS = {
         code    = code_stats_backtest,
     ),
     "cv_strategy_stats": lambda: cv_stats,
+    "cv_strategy_hourly_time_zone": lambda: cv_hourly_madrid,
     "backtest_stats": lambda: make_backtest_result(
         profile     = profile_h2o,
         plan        = plan_stats,
@@ -915,6 +1056,7 @@ GOLDEN_SCENARIOS = {
         explanation = explanation_stats,
     ),
     "profile_multi_series_long_exog": lambda: profile_multi_long_exog,
+    "profile_missing_timestamps": lambda: profile_h2o_missing_timestamps,
     "code_generation_multi_series_long_exog": lambda: make_code_generation_result(
         profile = profile_multi_long_exog,
         plan    = plan_multi_long_exog,

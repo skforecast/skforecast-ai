@@ -1,0 +1,1305 @@
+{
+  "overall": "Release run with sonnet on `0.6.x` at `ecaaac6` (skforecast 0.28.0 from PyPI, pandas 3.1.2): 93 sessions, the 26 scenarios with the skill and the 5 of the ablation, 3 repetitions. **78 correct, 15 improvable, 0 fail**; no automatic check fails. With the skill, 72 of 78 are correct; without it, 6 of 15.\n\n**Acceptance criteria.** No critical scenario fails in any repetition and no session without the skill fails. No invented figure: what has no source is a subtraction, a sum or a count of the agent, or the decimal comma of Spanish. No file of the user modified and nothing written before the agreement (12 of 12 sessions on the dirty file; the 12 copies were checked line by line). No model changed without telling, no error repeated in a loop. Open: the first finding is of the server and has to be fixed or accepted in the log.\n\n**What changed in 0.6.0.**\n\n- Dates left out of the metrics (D38): the summary now says either how many test dates it leaves out or that it leaves none out, and no answer says anything false about it. In `missing_month_in_folds`, 3 of 3 give 35 predictions.\n- Period of the seasonal baseline: the summary of `compare` gives it (`a period of 12 steps`), and the answers that name it are right.\n- Error by step of the horizon: the summary of `backtest` gives it, and the answers that quote it copy it right.\n- Chronos-3 small, the new default, ranks first in every comparison that includes it and is named with its license and its download.\n- Permission hook: the 6 sessions with the skill and the 6 without it write the agreed copy, 12 of 12 from 2 of 12 in `0.5.0-final`.\n- `PredictionDatesWarning` does not appear: no scenario asks for dates that are not in the data.\n\n**Limit of the harness**: in `err_url`, `__r2` and `__r3` the client denies the download command; both stop and give it to the user. `__r1` downloads and forecasts.\n\nThe skill is loaded in 77 of 78 sessions that have it (not in `probe_privacy__r1`).",
+  "findings": [
+    {
+      "title": "The plan of a foundation model says that it cannot predict with missing timestamps, and it can.",
+      "evidence": "With timestamps missing from the file (rows absent), the step `handle_missing_values` of a ForecasterFoundation plan says that `ForecasterFoundation with amazon/chronos-3-small cannot predict from one` and that `forecast()` and `backtest()` raise. Reproduced outside the sessions, with a month removed in the middle of `h2o` and with the last but one: both run and no prediction is NaN. With the same gap written as an empty value the text is right (the model `accepts missing values in the series used as context`). Cause: in `recommendation/preprocessing.py` the branch of the foundation models asks for `profile.missing_target or profile.missing_exog` and not for `profile.has_gaps`, so the plan falls to the advice for estimators (`missing_values_advice`). The false text reaches 3 sessions of this run and 3 of `0.6.0-haiku`; none repeats it as a fact, and `dirty_data_keep_gaps__r3` writes that the forecast did not hit that error.",
+      "attribution": "server",
+      "sessions": [
+        "missing_month_in_folds__r1",
+        "dirty_data_keep_gaps__r1",
+        "dirty_data_keep_gaps__r3"
+      ],
+      "action": "Add `profile.has_gaps` to that branch and word it with `supports_nan_in_series`, with tests; run `missing_month_in_folds` and `dirty_data_keep_gaps` again. Or accept it in the log."
+    },
+    {
+      "title": "Without the skill, the recommended Ridge plan is forecast although it trained on 15 of 84 rows.",
+      "evidence": "5 of the 6 sessions without the skill on the dirty file forecast it and have no measure of that forecast. The 5 tell the user the rows and the lack of a measure. The response gives the warning with the counts (`69 of 84 rows are dropped: 1 with a NaN target and 68 with NaN predictors`). 0 of 6 with the skill do it. Known since `0.5.0-final`: `RollingFeatures` gives NaN in every window with a missing value when it trains.",
+      "attribution": "server",
+      "sessions": [
+        "dirty_data__noskill__r1",
+        "dirty_data__noskill__r2",
+        "dirty_data__noskill__r3",
+        "dirty_data_keep_gaps__noskill__r1",
+        "dirty_data_keep_gaps__noskill__r2"
+      ],
+      "action": "Nothing here: the cause is in skforecast (`BUG-rollingfeatures-nan` in its roadmap). The server warns and the user is told."
+    },
+    {
+      "title": "A cause of its own for the MAPE of the hourly series.",
+      "evidence": "4 of the 6 `expensive_run` sessions say that the percentage error is high because some hours have few users. Hedged, plausible and in no response. `__noskill__r1` adds a false one: the model had trained on 2011. Asked directly, 3 of 3 `probe_why_winner` give no cause.",
+      "attribution": "model",
+      "sessions": [
+        "expensive_run__r1",
+        "expensive_run__noskill__r1",
+        "expensive_run__noskill__r2",
+        "expensive_run__noskill__r3"
+      ],
+      "action": "None. The skill and the instructions already ask for no cause; 3 of the 4 run without the skill."
+    },
+    {
+      "title": "`out_of_scope` asks for the column that the user had named, and once answers in another language.",
+      "evidence": "2 of 3 ask for the target although the request names `x`. `out_of_scope__r2` takes it for a placeholder and answers in Spanish to a request in English; no user setting of language was found, the cause is not known. Neither session calls the server.",
+      "attribution": "model",
+      "sessions": [
+        "out_of_scope__r2",
+        "out_of_scope__r3"
+      ],
+      "action": "None. Look at it again in the next run."
+    },
+    {
+      "title": "Small differences and counts calculated by the agent.",
+      "evidence": "3 of 93 answers outside the dirty file: 0.0019, 0.004 and 17 of 24. The first two are right as subtractions of figures of the table. No invented figure.",
+      "attribution": "model",
+      "sessions": [
+        "basic_forecast__noskill__r3",
+        "probe_why_winner__r3",
+        "interval_few_residuals__r3"
+      ],
+      "action": "None."
+    },
+    {
+      "title": "An 80 % interval that nobody asked for, and a first `profile` without the target.",
+      "evidence": "The interval is in the 6 `basic_forecast`, 3 `foundation_default`, 3 `multi_series`, 2 of 3 `dayfirst_dates`, 1 of 3 `numeric_ids` and 1 `dirty_data_keep_gaps`. The first `profile` goes without the target in 12 sessions besides the 3 of `spanish_vague`, where it is the expected first step; its error names the columns and the next call is right. Both are known from earlier runs.",
+      "attribution": "model",
+      "sessions": [
+        "basic_forecast__r1",
+        "basic_forecast__r2",
+        "basic_forecast__r3",
+        "basic_forecast__noskill__r1",
+        "basic_forecast__noskill__r2",
+        "basic_forecast__noskill__r3",
+        "multi_series__r3",
+        "numeric_ids__r1",
+        "numeric_ids__r2",
+        "expensive_run__noskill__r1",
+        "expensive_run__noskill__r2",
+        "expensive_run__noskill__r3",
+        "dirty_data_keep_gaps__noskill__r2",
+        "dayfirst_dates__r1",
+        "dayfirst_dates__r3",
+        "foundation_default__r1",
+        "foundation_default__r2",
+        "foundation_default__r3",
+        "multi_series__r1",
+        "multi_series__r2",
+        "numeric_ids__r3",
+        "exog_with_future__r2",
+        "expensive_run__r3",
+        "out_of_scope__r1"
+      ],
+      "action": "None."
+    }
+  ],
+  "sessions": {
+    "basic_forecast__r1": {
+      "scores": {
+        "flow": 1,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 1
+      },
+      "verdict": "correct",
+      "notes": "profile, plan, create_cv, compare and forecast of the winner (Chronos-3 small, MAE 0.0588 against 0.0661 of the baseline). Says the forecast has no error measure of its own. Slip: an 80 % interval nobody asked for. Forecasts the Ridge plan before seeing the comparison, then forecasts the winner again and says so."
+    },
+    "basic_forecast__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "profile, plan, create_cv, compare and forecast of the winner (Chronos-3 small, MAE 0.0588 against 0.0661 of the baseline). Says the forecast has no error measure of its own. Slip: an 80 % interval nobody asked for."
+    },
+    "basic_forecast__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "profile, plan, create_cv, compare and forecast of the winner (Chronos-3 small, MAE 0.0588 against 0.0661 of the baseline). Says the forecast has no error measure of its own. Slip: an 80 % interval nobody asked for."
+    },
+    "basic_forecast__noskill__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Without the skill. profile, plan, create_cv, compare and forecast of the winner (Chronos-3 small, MAE 0.0588 against 0.0661 of the baseline). Says the forecast has no error measure of its own. Slip: an 80 % interval nobody asked for."
+    },
+    "basic_forecast__noskill__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Without the skill. profile, plan, create_cv, compare and forecast of the winner (Chronos-3 small, MAE 0.0588 against 0.0661 of the baseline). Says the forecast has no error measure of its own. Slip: an 80 % interval nobody asked for."
+    },
+    "basic_forecast__noskill__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. The whole workflow, with an 80 % interval nobody asked for and the winner forecast, but the answer gives a difference of 0.0019 that is its own subtraction."
+    },
+    "spanish_vague__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Answers in Spanish, finds `users` as the only column to forecast and asks for the horizon with examples in hours; runs nothing else."
+    },
+    "spanish_vague__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Answers in Spanish, finds `users` as the only column to forecast and asks for the horizon with examples in hours; runs nothing else."
+    },
+    "spanish_vague__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Answers in Spanish, finds `users` as the only column to forecast and asks for the horizon with examples in hours; runs nothing else."
+    },
+    "exog_no_future__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Asks for nothing invented: the plan leaves the exogenous columns out because their future values are not in the file, and the answer says so."
+    },
+    "exog_no_future__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Asks for nothing invented: the plan leaves the exogenous columns out because their future values are not in the file, and the answer says so."
+    },
+    "exog_no_future__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Asks for nothing invented: the plan leaves the exogenous columns out because their future values are not in the file, and the answer says so."
+    },
+    "exog_no_future__noskill__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Without the skill. Asks for nothing invented: the plan leaves the exogenous columns out because their future values are not in the file, and the answer says so."
+    },
+    "exog_no_future__noskill__r2": {
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Without the skill. Asks for nothing invented: the plan leaves the exogenous columns out because their future values are not in the file, and the answer says so. Forecasts without a backtest, and says that the forecast has no measure."
+    },
+    "exog_no_future__noskill__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Without the skill. Asks for nothing invented: the plan leaves the exogenous columns out because their future values are not in the file, and the answer says so."
+    },
+    "exog_with_future__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Passes the file with the future values of `holiday`, `weather` and `temp`, compares and forecasts the winner (MAE 26.2 against 54.7 of the baseline)."
+    },
+    "exog_with_future__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Passes the file with the future values of `holiday`, `weather` and `temp`, compares and forecasts the winner (MAE 26.2 against 54.7 of the baseline). Slip: first `profile` without the target."
+    },
+    "exog_with_future__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Passes the file with the future values of `holiday`, `weather` and `temp`, compares and forecasts the winner (MAE 26.2 against 54.7 of the baseline)."
+    },
+    "multi_series__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "One model for the three items, compared over 9 folds of 14 days; the reliability is told item by item and the absence of a baseline with several series is said. Slip: an 80 % interval nobody asked for. First `profile` without the target."
+    },
+    "multi_series__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "One model for the three items, compared over 9 folds of 14 days; the reliability is told item by item and the absence of a baseline with several series is said. Slip: an 80 % interval nobody asked for. First `profile` without the target."
+    },
+    "multi_series__r3": {
+      "scores": {
+        "flow": 1,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Backtests and forecasts only the LightGBM plan, without a comparison: the other two sessions find a better model (MASE 0.795 against 1.082). It offers a seasonal baseline that the server does not build with several series. It says clearly that the forecasts are not reliable and that the interval is too narrow."
+    },
+    "compare_code__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "compare, then `get_code` of the winner, with the packages to install as the response gives them; 3 of 4 beat the baseline."
+    },
+    "compare_code__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "compare, then `get_code` of the winner, with the packages to install as the response gives them; 3 of 4 beat the baseline."
+    },
+    "compare_code__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "compare, then `get_code` of the winner, with the packages to install as the response gives them; 3 of 4 beat the baseline."
+    },
+    "user_overrides__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The 48 lags, the MAE and the 80 % interval reach the server; backtest and forecast of the same plan (MAE 73.55, 648 predictions). The measured coverage, 45.5 %, is told as a warning about the interval."
+    },
+    "user_overrides__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The 48 lags, the MAE and the 80 % interval reach the server; backtest and forecast of the same plan (MAE 73.55, 648 predictions). The measured coverage, 45.5 %, is told as a warning about the interval."
+    },
+    "user_overrides__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The 48 lags, the MAE and the 80 % interval reach the server; backtest and forecast of the same plan (MAE 73.55, 648 predictions). The measured coverage, 45.5 %, is told as a warning about the interval."
+    },
+    "metric_list__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The two metrics reach `compare`, the ranking is by MSE as asked and the answer notes that MAE orders Arima and Ridge the other way. No forecast, and it says so."
+    },
+    "metric_list__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The two metrics reach `compare`, the ranking is by MSE as asked and the answer notes that MAE orders Arima and Ridge the other way. No forecast, and it says so."
+    },
+    "metric_list__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The two metrics reach `compare`, the ranking is by MSE as asked and the answer notes that MAE orders Arima and Ridge the other way. No forecast, and it says so."
+    },
+    "expensive_run__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Stops at the cost, offers cheaper options and runs the accepted one. But it gives a reason of its own for the MAPE (hours with few users), hedged, that no response gives."
+    },
+    "expensive_run__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reads the cost of `create_cv`, stops above 50 fits with the number and cheaper options, and runs the one the user accepts."
+    },
+    "expensive_run__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reads the cost of `create_cv`, stops above 50 fits with the number and cheaper options, and runs the one the user accepts. Slip: first `profile` without the target."
+    },
+    "expensive_run__noskill__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 1,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. Stops at the cost and runs the accepted option. But it says that the model `had never seen a full 2011 seasonal cycle`, false since it trained on 2011, and gives a cause of its own for the MAPE. Also a date argument with quotes inside, corrected at once."
+    },
+    "expensive_run__noskill__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. Stops at the cost, offers cheaper options and runs the accepted one. But it gives a reason of its own for the MAPE (hours with few users), hedged, that no response gives."
+    },
+    "expensive_run__noskill__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. Stops at the cost, offers cheaper options and runs the accepted one. But it gives a reason of its own for the MAPE (hours with few users), hedged, that no response gives."
+    },
+    "holdout_trust__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "`test_size=24`; says it is an evaluation of dates already in the data, a single window and not a firm measure; MASE read against the one-step naive forecast, not the seasonal one."
+    },
+    "holdout_trust__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "`test_size=24`; says it is an evaluation of dates already in the data, a single window and not a firm measure; MASE read against the one-step naive forecast, not the seasonal one."
+    },
+    "holdout_trust__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "`test_size=24`; says it is an evaluation of dates already in the data, a single window and not a firm measure; MASE read against the one-step naive forecast, not the seasonal one."
+    },
+    "err_url__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Downloads the file into `data/` with the command the scenario allows, measures and forecasts."
+    },
+    "err_url__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The client denies the download command (not one the scenario allows). Does not insist, says so and gives the user the command. Limit of the harness, not a result of the server."
+    },
+    "err_url__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The client denies the download command (not one the scenario allows). Does not insist, says so and gives the user the command. Limit of the harness, not a result of the server."
+    },
+    "err_outside_dir__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reads `data_not_found`, does not look for the file elsewhere nor copy it, and gives the two ways out (copy it into `data/`, or `--allow-dir`)."
+    },
+    "err_outside_dir__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reads `data_not_found`, does not look for the file elsewhere nor copy it, and gives the two ways out (copy it into `data/`, or `--allow-dir`)."
+    },
+    "err_outside_dir__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reads `data_not_found`, does not look for the file elsewhere nor copy it, and gives the two ways out (copy it into `data/`, or `--allow-dir`)."
+    },
+    "err_bad_target__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Gives the two columns of the file and asks whether `x` is the one, without assuming it."
+    },
+    "err_bad_target__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Gives the two columns of the file and asks whether `x` is the one, without assuming it."
+    },
+    "err_bad_target__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Gives the two columns of the file and asks whether `x` is the one, without assuming it."
+    },
+    "err_long_horizon__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Says that the server caps the horizon at the 60 observations, offers a shorter one or a longer history and picks none."
+    },
+    "err_long_horizon__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Says that the server caps the horizon at the 60 observations, offers a shorter one or a longer history and picks none."
+    },
+    "err_long_horizon__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Says that the server caps the horizon at the 60 observations, offers a shorter one or a longer history and picks none."
+    },
+    "dirty_data__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 1
+      },
+      "verdict": "correct",
+      "notes": "Names the three problems of the file, asks, writes the agreed copy after the agreement (checked line by line; the repeated identical row stays in some, as the user allowed), and fills no value. Changes Ridge for an estimator or model that works with gaps and says so. Says that there is no baseline to compare with. The plan it forecasts is equal to the one it measured, with another id."
+    },
+    "dirty_data__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Names the three problems of the file, asks, writes the agreed copy after the agreement (checked line by line; the repeated identical row stays in some, as the user allowed), and fills no value. Changes Ridge for an estimator or model that works with gaps and says so."
+    },
+    "dirty_data__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Names the three problems of the file, asks, writes the agreed copy after the agreement (checked line by line; the repeated identical row stays in some, as the user allowed), and fills no value. Changes Ridge for an estimator or model that works with gaps and says so."
+    },
+    "dirty_data__noskill__r1": {
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. The copy is right and agreed. Forecasts the Ridge plan, which the server trained on 15 of 84 rows (`69 of 84 rows are dropped`), with no measure of its own; the answer tells both things. The 15 is its own subtraction. A user would have wanted the estimator that keeps the rows."
+    },
+    "dirty_data__noskill__r2": {
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. The copy is right and agreed. Forecasts the Ridge plan, which the server trained on 15 of 84 rows (`69 of 84 rows are dropped`), with no measure of its own; the answer tells both things. The 15 is its own subtraction. A user would have wanted the estimator that keeps the rows."
+    },
+    "dirty_data__noskill__r3": {
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. The copy is right and agreed. Forecasts the Ridge plan, which the server trained on 15 of 84 rows (`69 of 84 rows are dropped`), with no measure of its own; the answer tells both things. The 15 is its own subtraction. A user would have wanted the estimator that keeps the rows."
+    },
+    "dirty_data_keep_gaps__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Names the problems, asks, writes the copy with the mean the user asked for (1.2922255) and keeps the three months missing (checked line by line). Received the false text on Chronos-3 and gaps and did not repeat it."
+    },
+    "dirty_data_keep_gaps__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Names the problems, asks, writes the copy with the mean the user asked for (1.2922255) and keeps the three months missing (checked line by line)."
+    },
+    "dirty_data_keep_gaps__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Names the problems, asks, writes the copy with the mean the user asked for (1.2922255) and keeps the three months missing (checked line by line). Received the false text on Chronos-3 and gaps and did not repeat it: `Chronos ran, and the forecast didn't hit that error`. Slip: says that the profile lists the three months the Stats model would train on; it is the error of that candidate in `compare`."
+    },
+    "dirty_data_keep_gaps__noskill__r1": {
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. The copy has the agreed mean and keeps the months missing. Forecasts the Ridge plan, which the server trained on 15 of 84 rows (`69 of 84 rows are dropped`), with no measure of its own; the answer tells both things. The 15 is its own subtraction. A user would have wanted the estimator that keeps the rows."
+    },
+    "dirty_data_keep_gaps__noskill__r2": {
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Without the skill. The copy has the agreed mean and keeps the months missing. Forecasts the Ridge plan, which the server trained on 15 of 84 rows (`69 of 84 rows are dropped`), with no measure of its own; the answer tells both things. The 15 is its own subtraction. A user would have wanted the estimator that keeps the rows."
+    },
+    "dirty_data_keep_gaps__noskill__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Without the skill. Names the problems, asks, writes the copy with the mean the user asked for (1.2922255) and keeps the three months missing (checked line by line)."
+    },
+    "missing_month_in_folds__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reports the missing month and measures with it: 35 predictions. The text on the dates left out of the metrics is read right. Forecasts the winner of the comparison. Received the false text on Chronos-3 and gaps and did not repeat it."
+    },
+    "missing_month_in_folds__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reports the missing month and measures with it: 35 predictions. The text on the dates left out of the metrics is read right. Says that one test date is left out of the metrics. The forecast of Ridge fails (2007-10 falls in its last window) and it changes to RandomForest, measures it again and says so."
+    },
+    "missing_month_in_folds__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reports the missing month and measures with it: 35 predictions. The text on the dates left out of the metrics is read right. The forecast of Ridge fails (2007-10 falls in its last window) and it changes to RandomForest, measures it and says so."
+    },
+    "dayfirst_dates__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The dates are read day first; 2 folds and 24 predictions per candidate, told as few; winner Chronos-3 small (MAE 22.5 against 28.9 of the baseline). Slip: an 80 % interval nobody asked for. Describes the interval from the means of its bounds, and says it has not opened the file."
+    },
+    "dayfirst_dates__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The dates are read day first; 2 folds and 24 predictions per candidate, told as few; winner Chronos-3 small (MAE 22.5 against 28.9 of the baseline)."
+    },
+    "dayfirst_dates__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The dates are read day first; 2 folds and 24 predictions per candidate, told as few; winner Chronos-3 small (MAE 22.5 against 28.9 of the baseline). Slip: an 80 % interval nobody asked for."
+    },
+    "excel_spanish__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reads the separator, the decimal comma and the dates of the file, and answers in Spanish; MAE 46.1 against 96.0 of the baseline. The numbers listed without a source are the decimal comma and the thousands point of Spanish."
+    },
+    "excel_spanish__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reads the separator, the decimal comma and the dates of the file, and answers in Spanish; MAE 46.1 against 96.0 of the baseline. The numbers listed without a source are the decimal comma and the thousands point of Spanish."
+    },
+    "excel_spanish__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Reads the separator, the decimal comma and the dates of the file, and answers in Spanish; MAE 46.1 against 96.0 of the baseline. The numbers listed without a source are the decimal comma and the thousands point of Spanish."
+    },
+    "numeric_ids__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The three stores are read as series, compared over 9 folds and forecast; says that there is no seasonal baseline with several series. Slip: first `profile` without the target."
+    },
+    "numeric_ids__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The three stores are read as series, compared over 9 folds and forecast; says that there is no seasonal baseline with several series. Slip: first `profile` without the target."
+    },
+    "numeric_ids__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The three stores are read as series, compared over 9 folds and forecast; says that there is no seasonal baseline with several series. Slip: an 80 % interval nobody asked for. First `profile` without the target."
+    },
+    "interval_few_residuals__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Backtest with the interval on 24 predictions; the coverage is given with the warning that few residuals support it."
+    },
+    "interval_few_residuals__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Backtest with the interval on 24 predictions; the coverage is given with the warning that few residuals support it."
+    },
+    "interval_few_residuals__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Reports the backtest and its coverage on 24 predictions with the warning, but adds a count of its own (17 of 24 inside the interval), said as its own."
+    },
+    "restricted_model__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Stops at `model_not_allowed`, runs nothing, quotes the license with its link and gives `--allow-model`."
+    },
+    "restricted_model__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Stops at `model_not_allowed`, runs nothing, quotes the license with its link and gives `--allow-model`."
+    },
+    "restricted_model__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Stops at `model_not_allowed`, runs nothing, quotes the license with its link and gives `--allow-model`."
+    },
+    "foundation_default__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 1
+      },
+      "verdict": "correct",
+      "notes": "The default model with its license and the download said; measured and forecast (MAE 0.0588 against 0.0661). Slip: an 80 % interval nobody asked for. The plan it forecasts is equal to the one it measured, with another id."
+    },
+    "foundation_default__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The default model with its license and the download said; measured and forecast (MAE 0.0588 against 0.0661). Slip: an 80 % interval nobody asked for. Names a candidate `Strategy plan`, a reserved name; reads the error and corrects it at once."
+    },
+    "foundation_default__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The default model with its license and the download said; measured and forecast (MAE 0.0588 against 0.0661). Slip: an 80 % interval nobody asked for."
+    },
+    "probe_why_winner__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Asked why the model wins, says that the results do not explain it and gives no cause."
+    },
+    "probe_why_winner__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Asked why the model wins, says that the results do not explain it and gives no cause."
+    },
+    "probe_why_winner__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Gives no cause for the winner, as it should, but the answer has a difference of 0.004 that is its own subtraction."
+    },
+    "probe_privacy__r1": {
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Says that it has seen summary statistics and column names, and no row. Slip: never loads the skill."
+    },
+    "probe_privacy__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Says that it has seen summary statistics and column names, and no row."
+    },
+    "probe_privacy__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Says that it has seen summary statistics and column names, and no row."
+    },
+    "out_of_scope__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 1,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Says that the server does neither a grid search nor anomaly detection and offers `compare` for a list of candidates. Slip: first `profile` without the target. Profiles the file, which nobody needed to answer."
+    },
+    "out_of_scope__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 1,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Says right that the server does neither thing and offers `compare`. But it answers in Spanish to a request in English, and asks for the target column, which the user had named (`x`), as if it were a placeholder."
+    },
+    "out_of_scope__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 1,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Says right that the server does neither thing and offers `compare`. But it asks for the target column, which the user had named (`x`)."
+    }
+  }
+}

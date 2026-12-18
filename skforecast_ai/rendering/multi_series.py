@@ -6,6 +6,7 @@
 ################################################################################
 
 from ..schemas import DataProfile, ForecastPlan, FutureExogFile, RenderedScript
+from ..recommendation.missing_values import holdout_masks_missing
 from ._helpers import (
     _emit_aligned_kwargs,
     _emit_end_train,
@@ -276,6 +277,7 @@ def render_forecast_multi_series(
             train_dict_var="series_dict_train",
             pred_var="predictions",
             metrics_to_compute=plan.metrics_to_compute,
+            masked=holdout_masks_missing(profile, plan),
         )
         core_lines.append("")
         _emit_production_note(core_lines, use_exog=bool(plan.use_exog and exog_columns))
@@ -479,6 +481,7 @@ def render_forecast_multivariate(
             pred_expr="predictions['pred']",
             train_expr=train_expr,
             metrics_to_compute=plan.metrics_to_compute,
+            masked=holdout_masks_missing(profile, plan),
         )
         core_lines.append("")
         _emit_production_note(core_lines, use_exog=use_exog)

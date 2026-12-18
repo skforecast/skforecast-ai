@@ -53,8 +53,12 @@ from .recommendation.backtesting import (
     count_cv_folds,
     count_estimator_fits,
     count_inference_windows,
+    cv_as_executed,
 )
-from .recommendation.missing_values import closed_days_remedy
+from .recommendation.missing_values import (
+    closed_days_remedy,
+    holdout_masks_missing,
+)
 from .profiling.data_profile import (
     COMPACT_DATE_FORMAT,
     _caller_stacklevel,
@@ -105,6 +109,7 @@ from .exceptions import (
     DataNotFoundError,
     InvalidInputError,
     InvalidInputTypeError,
+    SkforecastAIError,
 )
 
 _CODE_BLOCK_RE = re.compile(r"^```[^\n]*\n[\s\S]*?^```", re.MULTILINE)
@@ -2317,7 +2322,7 @@ def _period(frequency: str | None) -> object:
     # 'W-SUN' -> 'W', 'QS-JAN' -> 'QS': the anchor is the stamp, not the
     # period. Then the start and end variants: 'QS' and 'QE' -> 'Q'. The
     # units of time ('s', 'ms') are lower case and stay as they are.
-    name = offset.name.split("-")[0]
+    name = offset.rule_code.split("-")[0]
     if len(name) > 1 and name[-1] in "SE":
         name = name[:-1]
 
@@ -2763,44 +2768,66 @@ def _unwrap_cv(cv: TimeSeriesFold | CVResult) -> TimeSeriesFold:
     return cv
 
 
-def _check_evaluated_target(
+def _target_on_grid(
     data: pd.DataFrame,
     data_profile: DataProfile,
-    cv: TimeSeriesFold | None = None,
-    end_train: str | None = None,
-    steps: int | None = None,
-    level: str | None = None,
-    forecaster: str | None = None,
+    target: str,
+) -> tuple[pd.Series, pd.Index] | None:
+    """
+    Rebuild a target column as the generated script does: datetime index,
+    sorted, and on its regular grid when the frequency is known, where a
+    missing timestamp is a missing value.
+
+    Returns the series and the dates with a value before `asfreq()`, or
+    None when the column is not in the data or the dates repeat (the script
+    drops repeated identical rows, and repeated dates with other values are
+    rejected when profiling).
+    """
+    if data_profile.date_column is not None and data_profile.date_column in data:
+        index = row_dates(data, data_profile.date_column, data_profile.date_format)
+    else:
+        index = data.index
+    if target not in data:
+        return None
+    y = pd.Series(data[target].to_numpy(), index=index).sort_index()
+    if y.index.has_duplicates:
+        return None
+    with_value = y.index[y.notna().to_numpy()]
+    if data_profile.frequency is not None and isinstance(y.index, pd.DatetimeIndex):
+        y = y.asfreq(data_profile.frequency)
+
+    return y, with_value
+
+
+def _check_holdout_target(
+    data: pd.DataFrame,
+    data_profile: DataProfile,
+    plan: ForecastPlan,
 ) -> None:
     """
-    Reject an evaluation that its missing target values on the test dates
-    make fail.
+    Check the test dates of an evaluation-mode forecast (`forecast()` with
+    `test_size`) of a single series, or of the level of
+    ForecasterDirectMultiVariate, the series its metrics are computed on.
 
-    - Evaluation-mode forecast (`end_train`): the generated script computes
-      the metrics on the test split as it is, so one missing value (or one
-      missing timestamp, which `asfreq()` restores as a missing value) makes
-      every metric fail with "Input contains NaN", whatever the estimator.
-    - Backtest (`cv`): skforecast (0.27.0 or later) leaves the test dates
-      without a value out of the metrics of a single series, as it does per
-      series with several, so only test folds without any value are
-      rejected: no metric can be computed then. ForecasterStats is the
-      exception: it cannot train on a missing value nor update its model
-      with one (skforecast raises "`y` has missing values" inside the
-      script), so with it every missing value of the test folds is
-      rejected, naming the folds.
+    The script leaves out of the metrics the test dates without an observed
+    value (a missing value, or a missing timestamp that `asfreq()` restores
+    as one), as the backtesting of skforecast does, and counts the dates it
+    measures in `n_evaluated`. Whatever the forecaster: the model is fitted
+    on the training split and its predictions read none of the test
+    values, so ForecasterStats evaluates these data too. Rejected:
 
-    When the missing dates all fall on days of the week on which the target
-    never has a value (a shop closed on Sundays), the message names those
-    days and says that a business closed on them can fill them with 0,
-    after asking the user.
+    - No test date has a value: no metric can be computed, as skforecast
+      raises in a backtest. When the dates all fall on days of the week on
+      which the target never has a value (a shop closed on Sundays), the
+      message names those days and says that a business closed on them can
+      fill them with 0, after asking the user.
+    - A test date has no value and the script has no mask
+      (`holdout_masks_missing`, which reads the profile): the metrics would
+      fail with "Input contains NaN". The profile of these data records
+      their missing values, so this is a bug, raised as an internal error.
 
-    The dates are named up front. Multi-series data is not checked: its
-    backtest drops them per series, and the evaluation of several series has
-    its own check (`validate_evaluation_partition`). `end_train` and a date
-    of the strategy without time zone are read in the time zone of the
-    dates; a date of the strategy that skforecast cannot place on them (a
-    date with a time zone on an index without one, a text that is not a
-    date) skips the check, and the validation of the strategy reports it.
+    Multi-series data have their own check (`validate_evaluation_partition`).
+    `end_train` is read in the time zone of the dates.
 
     Parameters
     ----------
@@ -2808,23 +2835,131 @@ def _check_evaluated_target(
         Dataset the script runs on.
     data_profile : DataProfile
         Profile of `data`.
-    cv : TimeSeriesFold, default None
+    plan : ForecastPlan
+        Plan evaluated. Nothing is checked without `end_train`.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    DataContentError
+        If no date of the test split has a value of the target.
+    SkforecastAIError
+        If a date of the test split has no value and the script does not
+        leave it out (code `'internal_error'`).
+    """
+
+    if plan.end_train is None:
+        return
+    if (
+        plan.forecaster == "ForecasterDirectMultiVariate"
+        and isinstance(data_profile.target, list)
+    ):
+        # Scored on its level, the first target column, as the script
+        # writes it.
+        target = data_profile.target[0]
+    elif data_profile.n_series == 1 and isinstance(data_profile.target, str):
+        target = data_profile.target
+    else:
+        return
+    rebuilt = _target_on_grid(data, data_profile, target)
+    if rebuilt is None:
+        return
+    y, with_value = rebuilt
+
+    end = training_end(plan.end_train, getattr(y.index, "tz", None))
+    evaluated = y.loc[y.index > end].iloc[:plan.steps]
+    missing = evaluated.index[evaluated.isna()]
+    if len(missing) == 0:
+        return
+    if len(missing) < len(evaluated):
+        if not holdout_masks_missing(data_profile, plan):
+            raise SkforecastAIError(
+                f"The test split has dates without an observed value of the "
+                f"target ({_shown_dates(missing)}), and the script of the "
+                f"evaluation does not leave them out of the metrics: its "
+                f"profile does not record them. This is a bug of "
+                f"skforecast-ai; please report it.",
+            )
+        return
+
+    n_dates = len(missing)
+    dates = "date" if n_dates == 1 else "dates"
+    message = (
+        f"The target has no value on the {n_dates} {dates} of the test split "
+        f"({_shown_dates(missing)}), counting the missing timestamps that "
+        f"asfreq() restores, so no metric can be computed."
+    )
+    closed = (
+        closed_weekdays(with_value, data_profile.frequency)
+        if isinstance(missing, pd.DatetimeIndex) else []
+    )
+    if closed and np.isin(missing.day_of_week, closed).all():
+        days = weekday_names(sorted(set(missing.day_of_week)))
+        raise DataContentError(
+            f"{message} All of them fall on {days}, when the target never has "
+            f"a value. {closed_days_remedy(days)}; otherwise, choose a "
+            f"`test_size` whose test dates reach dates with values.",
+            field = "test_size",
+        )
+    raise DataContentError(
+        f"{message} Choose a `test_size` whose test dates reach dates with "
+        f"values, or impute the target.",
+        field = "test_size",
+    )
+
+
+def _check_evaluated_target(
+    data: pd.DataFrame,
+    data_profile: DataProfile,
+    cv: TimeSeriesFold,
+    forecaster: str | None = None,
+) -> None:
+    """
+    Reject a backtest that missing target values would make fail.
+
+    skforecast (0.27.0 or later) leaves the test dates without a value out
+    of the metrics of a single series, as it does per series with several,
+    so test folds without any value are rejected: no metric can be computed
+    then. ForecasterStats also cannot train on a missing value (skforecast
+    raises "`y` has missing values" inside the script), and skforecast
+    refits it in every fold, whatever `refit` says (see `cv_as_executed`),
+    each fold on the dates before its gap and its test dates. With it, a
+    missing value on a date that a fold trains on is rejected, from the
+    initial training window to the test dates of the folds before the last
+    (and their gaps), and named with the last training date; a missing
+    value after it, in the gap or the test dates of the last fold, is left
+    out of the metrics as with any other forecaster.
+
+    When the missing dates all fall on days of the week on which the target
+    never has a value (a shop closed on Sundays), the message names those
+    days and says that a business closed on them can fill them with 0,
+    after asking the user.
+
+    The dates are named up front. Multi-series data is not checked: its
+    backtest drops them per series. A date of the strategy without time
+    zone is read in the time zone of the dates; a date of the strategy that
+    skforecast cannot place on them (a date with a time zone on an index
+    without one, a text that is not a date) skips the check, and the
+    validation of the strategy reports it. The test dates of an
+    evaluation-mode forecast are checked by `_check_holdout_target`.
+
+    Parameters
+    ----------
+    data : pandas DataFrame
+        Dataset the script runs on.
+    data_profile : DataProfile
+        Profile of `data`.
+    cv : TimeSeriesFold
         Cross-validation of a backtest. Its test folds are checked for at
-        least one value, or for every value with ForecasterStats.
-    end_train : str, default None
-        Last training date of an evaluation-mode forecast. The `steps`
-        dates after it are checked. Ignored when `cv` is given.
-    steps : int, default None
-        Forecast horizon of an evaluation-mode forecast.
-    level : str, default None
-        Series of wide-format data whose test dates are checked: the level
-        that `ForecasterDirectMultiVariate` predicts, the series its
-        metrics are computed on. None checks the target of a single series.
+        least one value, and with ForecasterStats the dates its folds train
+        on for every value.
     forecaster : str, default None
-        Forecaster of the plan evaluated. `'ForecasterStats'` checks every
-        date of the test folds, and its message of the test split does not
-        point to `backtest()`. None for a check shared by several plans
-        (`compare()`).
+        Forecaster of the plan evaluated. `'ForecasterStats'` also checks
+        the dates its folds train on. None for a check shared by several
+        plans (`compare()`).
 
     Returns
     -------
@@ -2833,132 +2968,104 @@ def _check_evaluated_target(
     Raises
     ------
     ValueError
-        If a date of the test split has a missing target value, if no date
-        of the test folds has a value, or, with ForecasterStats, if one of
-        them has a missing value.
+        If no date of the test folds has a value or, with ForecasterStats,
+        if a date that a fold trains on has a missing value.
     """
 
-    if level is None and (
-        data_profile.n_series != 1 or not isinstance(data_profile.target, str)
-    ):
+    if data_profile.n_series != 1 or not isinstance(data_profile.target, str):
         return
-    target = data_profile.target if level is None else level
     if not data_profile.missing_target and not data_profile.has_gaps:
         return
-
-    # Rebuild the target as the generated script does: datetime index,
-    # sorted, and on its regular grid when the frequency is known.
-    if data_profile.date_column is not None and data_profile.date_column in data:
-        index = row_dates(data, data_profile.date_column, data_profile.date_format)
-    else:
-        index = data.index
-    if target not in data:
+    if cv is None:
         return
-    y = pd.Series(data[target].to_numpy(), index=index).sort_index()
-    if y.index.has_duplicates:
+    rebuilt = _target_on_grid(data, data_profile, data_profile.target)
+    if rebuilt is None:
         return
-    with_value = y.index[y.notna().to_numpy()]
-    if data_profile.frequency is not None and isinstance(y.index, pd.DatetimeIndex):
-        y = y.asfreq(data_profile.frequency)
+    y, with_value = rebuilt
 
     stats = forecaster == "ForecasterStats"
-    if cv is not None:
-        original_verbose = cv.verbose
-        cv.verbose = False
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                folds = cv.split(X=y, as_pandas=True)
-        except (TypeError, ValueError):
-            # A strategy skforecast cannot split on these dates (a date with
-            # a time zone on an index without one, a text that is not a
-            # date): its validation reports it with its own error.
-            return
-        finally:
-            cv.verbose = original_verbose
-        bounds = [
-            (int(start), int(end))
-            for start, end in zip(
-                folds["test_start_with_gap"], folds["test_end_with_gap"]
-            )
-        ]
-        positions = sorted({
-            position for start, end in bounds for position in range(start, end)
-        })
-        evaluated = y.iloc[positions]
-        if not stats:
-            if len(evaluated) == 0 or evaluated.notna().any():
-                # skforecast leaves the dates without a value out of the
-                # metrics, and the explanation of the backtest counts them.
-                return
-            n_dates = len(evaluated)
-            raise DataContentError(
-                f"The target has no value on the {n_dates} "
-                f"{'date' if n_dates == 1 else 'dates'} of the test folds "
-                f"({_shown_dates(evaluated.index)}), counting the missing "
-                f"timestamps that asfreq() restores, so no metric can be "
-                f"computed. Choose an `initial_train_size` whose test folds "
-                f"reach dates with values, or impute the target.",
-                field = "data",
-            )
-        # The folds that hold a missing value, numbered from 1 in the order
-        # the backtest runs them.
-        absent = np.flatnonzero(y.isna().to_numpy())
-        with_missing = [
-            number for number, (start, end) in enumerate(bounds, start=1)
-            if ((absent >= start) & (absent < end)).any()
-        ]
-        where = f"in {_test_folds_phrase(with_missing, len(bounds))}"
-        cannot = (
-            "ForecasterStats cannot train on them nor update its model with "
-            "them"
+    # The training windows of ForecasterStats are those of the strategy
+    # that runs: split with `refit=False`, every fold would keep the first.
+    # The test folds are the same.
+    executed = cv_as_executed(cv, forecaster)
+    original_verbose = executed.verbose
+    executed.verbose = False
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            folds = executed.split(X=y, as_pandas=True)
+    except (TypeError, ValueError):
+        # A strategy skforecast cannot split on these dates (a date with a
+        # time zone on an index without one, a text that is not a date):
+        # its validation reports it with its own error.
+        return
+    finally:
+        executed.verbose = original_verbose
+    tested = np.zeros(len(y), dtype=bool)
+    for start, end in zip(folds["test_start_with_gap"], folds["test_end_with_gap"]):
+        tested[int(start):int(end)] = True
+    evaluated = y[tested]
+    if len(evaluated) > 0 and evaluated.isna().all():
+        n_dates = len(evaluated)
+        raise DataContentError(
+            f"The target has no value on the {n_dates} "
+            f"{'date' if n_dates == 1 else 'dates'} of the test folds "
+            f"({_shown_dates(evaluated.index)}), counting the missing "
+            f"timestamps that asfreq() restores, so no metric can be "
+            f"computed. Choose an `initial_train_size` whose test folds "
+            f"reach dates with values, or impute the target.",
+            field = "data",
         )
-        backtest = ""
-    elif end_train is not None and steps is not None:
-        end = training_end(end_train, getattr(y.index, "tz", None))
-        evaluated = y.loc[y.index > end].iloc[:steps]
-        where = "in the test split"
-        cannot = (
-            "The metrics of the evaluation cannot be computed on them, "
-            "whatever the estimator"
-        )
-        # The script scores the test split as it is; a backtest leaves the
-        # dates without a value out of its metrics instead, except with
-        # ForecasterStats, which fails on them.
-        backtest = (
-            "`backtest()` leaves the dates without a value out of its metrics"
-            if level is None and not stats else ""
-        )
-    else:
+    if not stats:
+        # skforecast leaves the dates without a value out of the metrics,
+        # and the explanation of the backtest counts them.
         return
 
-    missing = evaluated.index[evaluated.isna()]
+    trained = np.zeros(len(y), dtype=bool)
+    for start, end in zip(folds["train_start"], folds["train_end"]):
+        trained[int(start):int(end)] = True
+    absent = y.isna().to_numpy()
+    missing = y.index[absent & trained]
     if len(missing) == 0:
         return
 
-    shown = _shown_dates(missing)
+    last_trained = y.index[int(folds["train_end"].max()) - 1]
+    first = int(np.flatnonzero(absent & trained)[0])
+    n_left_out = int((absent & tested & ~trained).sum())
+    left_out = (
+        f"; the metrics leave out the {n_left_out} later test "
+        f"{'date' if n_left_out == 1 else 'dates'} without a value"
+        if n_left_out else ""
+    )
+    message = (
+        f"The target has {len(missing)} missing value(s) on dates that "
+        f"ForecasterStats trains on in this backtest ({_shown_dates(missing)}), "
+        f"counting the missing timestamps that asfreq() restores. skforecast "
+        f"refits it in every fold, each fold on the dates before its gap and "
+        f"its test dates, the last one up to {last_trained}, and it cannot "
+        f"train on a missing value{left_out}."
+    )
+    # A strategy whose last fold trains before the first of them runs, but
+    # none does when it is in the initial training window.
+    remedy = "impute the target"
+    if first >= int(folds["train_end"].iloc[0]):
+        remedy += (
+            f", or use a strategy whose last fold trains only on dates before "
+            f"{y.index[first]}"
+        )
     closed = (
         closed_weekdays(with_value, data_profile.frequency)
         if isinstance(missing, pd.DatetimeIndex) else []
     )
-    if closed and np.isin(missing.dayofweek, closed).all():
-        days = weekday_names(sorted(set(missing.dayofweek)))
-        backtest_clause = f"; {backtest}" if backtest else ""
+    if closed and np.isin(missing.day_of_week, closed).all():
+        days = weekday_names(sorted(set(missing.day_of_week)))
         raise DataContentError(
-            f"The target has {len(missing)} missing value(s) {where} "
-            f"({shown}), counting the missing timestamps that asfreq() "
-            f"restores: all of them on {days}, when the target never has a "
-            f"value. {cannot}. {closed_days_remedy(days)}; otherwise, impute "
-            f"the target, or evaluate on dates without missing "
-            f"values{backtest_clause}.",
+            f"{message} All of them fall on {days}, when the target never has "
+            f"a value. {closed_days_remedy(days)}; otherwise, {remedy}.",
             field = "data",
         )
-    backtest_sentence = f" {backtest}." if backtest else ""
     raise DataContentError(
-        f"The target has {len(missing)} missing value(s) {where} ({shown}), "
-        f"counting the missing timestamps that asfreq() restores. {cannot}. "
-        f"Impute the target, or evaluate on dates without missing "
-        f"values.{backtest_sentence}",
+        f"{message} {remedy[:1].upper()}{remedy[1:]}.",
         field = "data",
     )
 
@@ -2973,23 +3080,6 @@ def _shown_dates(dates: pd.Index) -> str:
         shown += f" and {len(dates) - 5} more"
 
     return shown
-
-
-def _test_folds_phrase(numbers: list[int], n_folds: int) -> str:
-    """
-    Name test folds by their numbers, from 1: `'test fold 4 of 6'`,
-    `'test folds 2 and 4 of 6'`, up to 5 numbers and then `'and N more'`,
-    or `'all 6 test folds'`.
-    """
-    if len(numbers) == n_folds > 1:
-        return f"all {n_folds} test folds"
-    shown = [str(number) for number in numbers[:5]]
-    if len(numbers) > 5:
-        shown.append(f"{len(numbers) - 5} more")
-    if len(shown) == 1:
-        return f"test fold {shown[0]} of {n_folds}"
-
-    return f"test folds {', '.join(shown[:-1])} and {shown[-1]} of {n_folds}"
 
 
 def long_training_message(

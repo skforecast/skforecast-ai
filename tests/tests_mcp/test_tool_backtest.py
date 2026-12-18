@@ -40,11 +40,11 @@ from .fixtures_mcp import (
 def test_tool_backtest_output_matches_python_api(tmp_path):
     """
     Test that `backtest` runs the plan of the strategy as the Python API
-    does: same summary, predictions and metrics (written to CSV files, not
-    sent), cost, links and script. Its metrics include MASE, so a notice
-    gives the reference it is scaled by, which the summary does not. The
-    default panel has RMSE and not MSE, so the unit notice gives the unit of
-    RMSE and not that of MSE.
+    does: same summary, predictions, metrics and error by step of the horizon
+    (written to CSV files, not sent), cost, links and script. Its metrics
+    include MASE, so a notice gives the reference it is scaled by, which the
+    summary does not. The default panel has RMSE and not MSE, so the unit
+    notice gives the unit of RMSE and not that of MSE.
     """
     server, path = h2o_server(tmp_path)
     profile_id, plan_id, cv_id = cv_of(server, path, cv_arguments={"refit": True})
@@ -71,9 +71,10 @@ def test_tool_backtest_output_matches_python_api(tmp_path):
         "n_folds": 6, "n_fits": 6, "estimator_fits": 6, "inference_windows": 0
     }
     assert result["values_included"] is False
-    assert sorted(result["files"]) == ["metrics", "predictions"]
+    assert sorted(result["files"]) == ["error_by_step", "metrics", "predictions"]
     assert text_of(result["files"]["predictions"]) == csv_of(expected.predictions)
     assert text_of(result["files"]["metrics"]) == csv_of(expected.metrics)
+    assert text_of(result["files"]["error_by_step"]) == csv_of(expected.error_by_step)
     assert code == expected.code
     assert [(n["source"], n["category"]) for n in result["notices"]] == [
         ("runtime", "MetricReferenceNotice"), ("runtime", "MetricUnitNotice")
@@ -274,19 +275,19 @@ def test_tool_backtest_missing_dependency_of_a_foundation_model(
     assert error == {
         "code": "missing_dependency",
         "message": (
-            "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
+            "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
             "which is not installed where the server runs. Nothing was run."
         ),
         "field": "cv_id",
         "hint": (
             'Ask the user to install it where the server runs and to restart the '
-            'server: `pip install "chronos-forecasting"` in its Python '
-            'environment, or `--with "chronos-forecasting"` added to the uvx '
+            'server: `pip install "chronos-forecasting>=3.0"` in its Python '
+            'environment, or `--with "chronos-forecasting>=3.0"` added to the uvx '
             'command that starts it.'
         ),
         "details": {
-            "model_id": "autogluon/chronos-2-small",
-            "package": "chronos-forecasting",
+            "model_id": "amazon/chronos-3-small",
+            "package": "chronos-forecasting>=3.0",
         },
     }
     assert (forecast["code"], forecast["field"]) == ("missing_dependency", "plan_id")
@@ -444,8 +445,9 @@ def test_tool_backtest_invalid_argument_when_lag_reads_missing_month(tmp_path):
                 "missing values), and `backtest()` checks every test fold before "
                 "running: it raises, naming the dates, when a test fold is "
                 "predicted from one, since ForecasterRecursive with Ridge cannot "
-                "predict from a missing value. The metrics leave out the test dates "
-                "without a value. `dropna_from_series` only drops the training rows "
+                "predict from a missing value. A test date without a value does not "
+                "raise: the metrics leave it out. `dropna_from_series` only drops "
+                "the training rows "
                 "that read one, and a training window left without rows raises too. "
                 "An estimator that accepts missing values (such as "
                 "'RandomForestRegressor') avoids the error of a fold predicted from "
@@ -506,6 +508,7 @@ def test_tool_backtest_output_when_series_ids_are_numbers(tmp_path):
     assert result["summary"] == expected.describe()
     assert text_of(result["files"]["predictions"]) == csv_of(expected.predictions)
     assert text_of(result["files"]["metrics"]) == csv_of(expected.metrics)
+    assert text_of(result["files"]["error_by_step"]) == csv_of(expected.error_by_step)
     assert sorted(predictions["level"].unique()) == ["001", "1", "10"]
     assert f"pd.read_csv({path!r}, dtype={{'series_id': str}})" in code
     assert code == expected.code
@@ -673,7 +676,7 @@ def test_tool_backtest_confirm_cost_of_an_expensive_run(tmp_path):
         "code": "cost_not_confirmed",
         "message": (
             "Expensive run not confirmed, so nothing ran. This backtest is above "
-            "the threshold of an expensive run (50 estimator fits or 2000 "
+            "the threshold of an expensive run (50 estimator fits or 500 "
             "inference windows). ForecasterDirect will be fit 84 times (14 "
             "trainings x 6 estimators)."
         ),
@@ -897,7 +900,7 @@ def test_tool_backtest_foundation_series_that_no_fold_forecasts(tmp_path, monkey
     assert error["message"].startswith(
         "Some series cannot be forecast in any fold of the backtest ('item_2'). "
         "ForecasterFoundation forecasts a series in a fold only when it has a "
-        "value to evaluate in the fold and one in the 8192 observations before "
+        "value to evaluate in the fold and one in the 32768 observations before "
         "it, the context of the model"
     )
     assert error["hint"] == (

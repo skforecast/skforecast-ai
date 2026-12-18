@@ -44,6 +44,7 @@ PUBLIC_NAMES = {
     "LLMRequiredError": "skforecast_ai.exceptions",
     "MissingBackendWarning": "skforecast_ai.exceptions",
     "PlanEditsDiscardedWarning": "skforecast_ai.exceptions",
+    "PredictionDatesWarning": "skforecast_ai.exceptions",
     "PreprocessingStep": "skforecast_ai.schemas",
     "ForecastResult": "skforecast_ai.schemas",
     "SeriesPacf": "skforecast_ai.schemas",

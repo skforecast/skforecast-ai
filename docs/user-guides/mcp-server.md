@@ -14,7 +14,7 @@ Once the server is connected, you ask in plain language:
 - *"Compare the candidate models for `data/demand.csv` and show me the leaderboard."*
 - *"Give me the script that produced that forecast."*
 
-The server needs Python 3.10 or newer. Most of the setups below start it with [uv](https://docs.astral.sh/uv/) (`uvx`), which installs the package for you, so install uv first.
+The server needs Python 3.11 or newer. Most of the setups below start it with [uv](https://docs.astral.sh/uv/) (`uvx`), which installs the package for you, so install uv first.
 
 ---
 
@@ -201,7 +201,7 @@ You ask, for example, *"Forecast the next 12 months of `/path/to/data/h2o.csv` a
 
 Each of these tools returns an id for the next ones, a plain-text summary (the one `describe()` gives in Python) and the warnings of the call. The summary of a backtest or a forecast carries its metrics and statistics of the predictions, and that of a comparison its leaderboard; the predictions themselves, row by row, go to CSV files in the output directory, listed in `files`. `get_code` returns the script that ran, which you can run yourself without the server. The [API reference](../api/mcp.md) lists every tool, its arguments and its errors.
 
-To see it with a real agent, watch [a recorded session](../img/agent-session.gif) of the agent check of skforecast-ai 0.5.0: Claude Code with the server and its skill, asked to compare models for the next 12 months of a monthly series and to hand over the script of the best one. It is the session `compare_code__r2` of the run `0.5.0-fix1`, in [`tools/mcp/agent_reports/`](https://github.com/skforecast/skforecast-ai/tree/main/tools/mcp/agent_reports); the responses of the server and the script are trimmed where an ellipsis marks it, and nothing else is edited.
+To see it with a real agent, watch [a recorded session](../img/agent-session.gif) of the agent check of skforecast-ai 0.6.0: Claude Code with the server and its skill, asked to compare models for the next 12 months of a monthly series and to hand over the script of the best one. It is the session `compare_code__r3` of the run `0.6.0-agent-session`, in [`tools/mcp/agent_reports/`](https://github.com/skforecast/skforecast-ai/tree/main/tools/mcp/agent_reports); the responses of the server and the script are trimmed where an ellipsis marks it, and nothing else is edited.
 
 **Long calls.** `compare` sends a progress notification when each candidate starts and ends. Any long call (a backtest, a forecast, a candidate of `compare`) also sends one every 5 seconds while it runs, naming what runs and for how long ("ForecasterStats: running (35 s)"), so a client does not give up on a request that is still working, as long as it asked for progress. Cancelling a call waits for the candidate or the backtest in progress to end: a cancelled `compare` skips its remaining candidates, and a cancelled call registers nothing. Until it ends, only the read tools (`get_code`, `get_failure`, `list_objects`, `describe_object`) answer; the others wait their turn.
 
@@ -281,17 +281,21 @@ The server reads the license of each foundation model from skforecast. By defaul
 
 | Model | Model ID prefix | Runs by default | License |
 |:--|:--|:--|:--|
-| Chronos-2 (the default model) | `autogluon/chronos-2`, `amazon/chronos-2` | Yes | |
+| Chronos-3 (the default model) | `amazon/chronos-3` | Yes | |
+| Chronos-2 | `autogluon/chronos-2`, `amazon/chronos-2` | Yes | |
 | TimesFM 2.5 | `google/timesfm-2.5` | Yes | |
 | TiRex-2 | `NX-AI/TiRex-2` | Yes | |
 | TabICL | `soda-inria/tabicl` | Yes | |
 | Nori | `Synthefy/Nori` | Yes | |
 | t0 | `theforecastingcompany/t0` | Yes | |
+| ci-proto | `ContinuousIntelligence/ci-proto` | Yes | |
 | TimesFM 3.0 | `google/timesfm-3.0` | With `--allow-model` | Non-commercial |
 | Moirai | `Salesforce/moirai-2` | With `--allow-model` | CC-BY-NC-4.0 |
 | TabPFN | `priorlabs/tabpfn` | With `--allow-model` | Non-commercial; Prior Labs requires an account and accepting its license |
 | TS-ICL | `taharnbl/TS-ICL` | With `--allow-model` | Non-commercial |
 | Timestral | `mistralai/Timestral` | With `--allow-model` | Modified MIT: no rights for companies above USD 20 million of monthly revenue |
+| TimeH2O | `h2oai/timeh2o` | With `--allow-model` | Non-commercial; the weights are gated on the Hugging Face Hub |
+| ChakraTS | `yhatlabs/ChakraTS-OS` | With `--allow-model` | Non-commercial; YHat Labs requires an account and accepting its license |
 
 Without the option, `plan`, `refine_plan` and `compare` reject those models with `model_not_allowed`, whose hint tells the agent which option to ask you for.
 
@@ -341,7 +345,7 @@ A failed call returns an error whose text is `Error executing tool <name>: ` fol
 - The server reads files of at most `--max-file-mb` (256 MB by default), counted also on the content of a `.gz` file, and a horizon (`steps`) longer than the longest series is rejected when the plan is built.
 - Ids live while the server runs. An id of a previous run, or of an object removed to stay within `--max-objects` and `--max-memory-mb`, gives `unknown_id` saying which.
 - A summary, a script or a failure longer than 20,000 characters is cut in the response; the full text is written to the output directory.
-- Foundation models (`ForecasterFoundation`) need their backend package where the server runs: Chronos-2, the default, needs `chronos-forecasting` (the `foundation` extra). Without it, `backtest` and `forecast` answer `missing_dependency`, whose hint gives the `pip install` command and the `--with` option of `uvx`.
+- Foundation models (`ForecasterFoundation`) need their backend package where the server runs: Chronos-3, the default, needs `chronos-forecasting` 3.0 or later (the `foundation` extra). Without it, `backtest` and `forecast` answer `missing_dependency`, whose hint gives the `pip install` command and the `--with` option of `uvx`.
 - The script of a forecast with future exogenous values reads them from the file of `exog_path`, by its path, as it reads the data: with its separator, decimal mark, thousands separator, encoding and date format, as `forecast` read it. For data without dates, the rows of the file are the steps of the horizon, in order; a first column without a name (the index that `to_csv()` writes) holds their positions, which must follow the last row of the data.
 
 ---

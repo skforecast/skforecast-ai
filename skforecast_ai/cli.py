@@ -832,6 +832,26 @@ def _spinner(message: str, quiet: bool):
             yield
 
 
+def _quiet_pydantic_ai_banner() -> None:
+    """
+    Keep the first-run banner of pydantic-ai out of a command that calls
+    the LLM.
+
+    Since 2.62, pydantic-ai prints a banner on stderr at the first agent
+    run of a process, when stderr is a terminal or a coding agent runs it.
+    The CLI owns its output, which is what `pydantic_ai.BANNER_ENABLED` is
+    for. Called only by a command about to run an agent, since importing
+    pydantic-ai takes over a second; the Python API leaves the switch alone,
+    since it is a global of the user's process. Without the `[llm]` extra
+    there is no banner, and the command reports the missing extra itself.
+    """
+    try:
+        import pydantic_ai
+    except ImportError:
+        return
+    pydantic_ai.BANNER_ENABLED = False
+
+
 # Remedy for a failed script: `--output-code` is only written when the
 # command succeeds, so the script comes from the matching `*-code` command.
 EXECUTION_TIP = (
@@ -1313,6 +1333,8 @@ def refine_plan(
             ),
         )
 
+        if prompt is not None:
+            _quiet_pydantic_ai_banner()
         with _spinner("Refining plan...", quiet):
             result = assistant.refine_plan(
                 profile=prof, plan=plan_obj, prompt=prompt, **overrides
@@ -1595,10 +1617,17 @@ def _render_forecast_results(result) -> None:
     -------
     None
     """
-    from ._display import render_dataframe, render_metrics
+    from ._display import render_dataframe, render_explanation, render_metrics
+    from .execution.forecast_runner import describe_holdout_evaluation
     if result.metrics is not None:
         console.print(render_metrics(result.metrics, title="Forecast Metrics"))
         console.print()
+        # The test dates the metrics leave out, and the series without
+        # metrics, which the table alone shows as a count and empty cells.
+        note = describe_holdout_evaluation(result.metrics, result.plan.steps)
+        if note is not None:
+            console.print(render_explanation(note, title="Hold-out Evaluation"))
+            console.print()
     console.print(render_dataframe(result.predictions, title="Predictions"))
 
 
@@ -1738,7 +1767,8 @@ def forecast(
 
 def _render_backtest_results(result) -> None:
     """
-    Print Rich tables summarizing backtest metrics and predictions.
+    Print Rich tables summarizing backtest metrics, the error by step of
+    the horizon and the predictions.
 
     Parameters
     ----------
@@ -1754,6 +1784,9 @@ def _render_backtest_results(result) -> None:
     console.print()
     console.print(render_metrics(result.metrics, title="Backtest Metrics"))
     console.print()
+    if result.error_by_step is not None:
+        console.print(render_dataframe(result.error_by_step, title="Error by Step"))
+        console.print()
     console.print(render_dataframe(result.predictions, title="Backtest Predictions"))
 
 
@@ -1891,6 +1924,8 @@ def backtest(
                 allow_incomplete_fold=allow_incomplete_fold,
             )
 
+            if prompt is not None:
+                _quiet_pydantic_ai_banner()
             cv = _create_cv_to_backtest(
                 assistant,
                 profile=prof,
@@ -2156,6 +2191,7 @@ def ask(
             api_key=api_key_value,
             send_data_to_llm=send_data_value,
         )
+        _quiet_pydantic_ai_banner()
 
         parsed_skills = [s.strip() for s in skills.split(",")] if skills else None
 
@@ -2224,6 +2260,8 @@ def check_llm(
             api_key=api_key_value,
         )
 
+        if test_call:
+            _quiet_pydantic_ai_banner()
         with _spinner("Checking the LLM configuration...", quiet):
             result = assistant.check_llm(test_call=test_call)
 

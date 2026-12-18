@@ -10,6 +10,7 @@ from .fixtures_rendering import (
     plan_baseline_with_intervals,
     profile_single,
     profile_single_no_exog,
+    profile_single_no_exog_missing,
 )
 
 
@@ -284,3 +285,82 @@ def test_render_forecast_baseline_no_future_exog_when_prediction_mode_with_exog(
         plan_baseline_no_end_train, profile_single_no_exog
     ).full_script
 
+
+
+# =============================================================================
+# Tests: render_forecast_baseline: metrics without the test dates lacking a value
+# =============================================================================
+def test_render_forecast_baseline_output_when_target_has_missing_values():
+    """
+    Test that render_forecast_baseline produces the expected full script for
+    a naive baseline in evaluation mode when the target has missing values:
+    the metrics leave out the test dates without an observed value.
+    """
+    result = render_forecast_baseline(plan_baseline_naive, profile_single_no_exog_missing)
+
+    assert isinstance(result, RenderedScript)
+
+    expected = (
+        "import pandas as pd\n"
+        "from sklearn.metrics import mean_absolute_error, root_mean_squared_error\n"
+        "from skforecast.metrics import mean_absolute_scaled_error\n"
+        "from skforecast.recursive import ForecasterEquivalentDate\n"
+        "\n"
+        "# Load data\n"
+        "data = pd.read_csv('data.csv')\n"
+        "\n"
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        "data = data.sort_index()\n"
+        "\n"
+        "# Train/test split\n"
+        "end_train = '2023-03-12'  # last training date, adjust to change the split point\n"
+        "data_train = data.loc[:end_train]\n"
+        "data_test  = data.loc[data.index > end_train]\n"
+        "\n"
+        "print(\n"
+        '    f"Train dates : {data_train.index.min()} --- {data_train.index.max()}  (n={len(data_train)})"\n'
+        ")\n"
+        "print(\n"
+        '    f"Test dates  : {data_test.index.min()} --- {data_test.index.max()}  (n={len(data_test)})"\n'
+        ")\n"
+        "\n"
+        "# Create forecaster (baseline, naive)\n"
+        "forecaster = ForecasterEquivalentDate(\n"
+        "    offset    = 1,\n"
+        "    n_offsets = 1,\n"
+        ")\n"
+        "\n"
+        "# Fit\n"
+        "forecaster.fit(y=data_train['sales'])\n"
+        "\n"
+        "# Predict\n"
+        "steps = 10\n"
+        "predictions = forecaster.predict(steps=steps)\n"
+        "print(predictions)\n"
+        "\n"
+        "# Evaluate on test set, leaving out the dates without an observed value\n"
+        "actual = data_test['sales'].iloc[:steps]\n"
+        "evaluated = actual.notna().to_numpy()\n"
+        "n_evaluated = int(evaluated.sum())\n"
+        "actual = actual[evaluated]\n"
+        "pred = predictions[evaluated]\n"
+        "mae = mean_absolute_error(actual, pred)\n"
+        "rmse = root_mean_squared_error(actual, pred)\n"
+        "mase = mean_absolute_scaled_error(\n"
+        "    y_true  = actual,\n"
+        "    y_pred  = pred,\n"
+        "    y_train = data_train['sales'],\n"
+        ")\n"
+        "\n"
+        'print(f"MAE  : {mae:.4f}")\n'
+        'print(f"RMSE : {rmse:.4f}")\n'
+        'print(f"MASE : {mase:.4f}")\n'
+        'print(f"Dates evaluated: {n_evaluated} of {len(evaluated)}")\n'
+        "\n"
+        "# NOTE: This script uses a train/test split for demonstration purposes.\n"
+        "# For production forecasting, retrain with all available data\n"
+        "# and call predict() on the desired horizon.\n"
+    )
+    assert result.full_script == expected

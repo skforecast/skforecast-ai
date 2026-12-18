@@ -12,6 +12,7 @@ import unicodedata
 from typing import Any
 import pandas as pd
 from .._constants import (
+    AUTOREG_FORECASTERS,
     CONTEXT_HEAD_TAIL_ROWS,
     MAX_CONTEXT_DATAFRAME_ROWS,
     MAX_DESCRIBE_ITEMS,
@@ -20,6 +21,7 @@ from .._constants import (
     OBSERVED_COLUMN,
 )
 from ..profiling.data_profile import plan_data_warnings
+from ..recommendation.missing_values import missing_values_advice
 from ..rendering.backtesting import _get_quantiles_from_plan
 from ..schemas import ComparisonResult, ForecastingProfile, ForecastPlan
 
@@ -344,7 +346,10 @@ def _missing_predictions_note(df: Any) -> str:
     every prediction column missing in a backtest of several series at the
     dates without an observed value, which its metrics do not evaluate; the
     sentence says so only when every row without a prediction is one of
-    them.
+    them. The point prediction is `pred`; only a result saved by a version
+    before 0.6.0 (skforecast 0.27 or earlier), whose backtest of a
+    foundation model with an interval has quantiles and no `pred`, falls
+    back to its median `q_0.5`.
     """
     point_col = next((col for col in ("pred", "q_0.5") if col in df.columns), None)
     if point_col is None:
@@ -469,9 +474,11 @@ def _per_level_summary(df: Any, numeric_cols: Any) -> list[str]:
     a question about one series ("what is the average forecast for item_2")
     has no answer, and series of different scales blur together. The point
     forecast is broken down by level, capped like the per-series target
-    statistics of the dataset section. Foundation models predicting
-    quantiles have no `pred` column: their point forecast is the median,
-    `q_0.5`.
+    statistics of the dataset section. The point forecast is `pred`, also
+    for a foundation model with an interval, whose quantiles are the
+    bounds; only a result saved by a version before 0.6.0 (skforecast 0.27
+    or earlier), which has quantiles and no `pred`, falls back to its
+    median `q_0.5`.
     """
     point_col = next(
         (col for col in ("pred", "q_0.5") if col in numeric_cols.columns),
@@ -513,8 +520,13 @@ def _summarize_dataframe(df: Any, send_observed: bool = False) -> str:
     # range of the steps are given.
     if "fold" in df.columns:
         parts.append(f"Folds: {df['fold'].nunique()}")
-    if "step" in df.columns and len(df) > 0:
-        parts.append(f"Steps of the horizon: {df['step'].min()} to {df['step'].max()}")
+    # skforecast leaves the step missing in the predictions dated at times
+    # that are not in the data, which turns the column into floats.
+    steps = df["step"].dropna() if "step" in df.columns else []
+    if len(steps) > 0:
+        parts.append(
+            f"Steps of the horizon: {int(steps.min())} to {int(steps.max())}"
+        )
     missing_notice = _missing_predictions_note(df)
     if missing_notice:
         parts.append(missing_notice)
@@ -545,6 +557,7 @@ def render_dataset_section(
     profile: ForecastingProfile | None,
     for_describe: bool = False,
     plan: ForecastPlan | None = None,
+    missing_values_plan: bool = False,
 ) -> str:
     """
     Render the `<dataset>` section describing the profiled data.
@@ -562,6 +575,11 @@ def render_dataset_section(
         Plan the context describes with the data. A plan without exogenous
         variables leaves out the warnings about the exogenous columns (see
         `plan_data_warnings`), which do not concern it.
+    missing_values_plan : bool, default False
+        Whether to say what a plan with the recommendation of the profile
+        would do with the missing values of the data (see
+        `_missing_values_plan_line`): True for a profile on its own, whose
+        plan does not exist yet. With a plan, its preprocessing step says it.
 
     Returns
     -------
@@ -693,8 +711,59 @@ def render_dataset_section(
         parts.append(f"- Data warning: {_free_text(warning)}")
     if suffix:
         parts.append(f"- Data warnings shown{suffix}")
+    if missing_values_plan:
+        line = _missing_values_plan_line(profile)
+        if line is not None:
+            parts.append(line)
 
     return _tag("dataset", "\n".join(parts))
+
+
+def _missing_values_plan_line(profile: ForecastingProfile) -> str | None:
+    """
+    Say what a plan with the forecaster and the estimator the profile
+    recommends would do with the missing values and the missing timestamps
+    of the data: the reason of its preprocessing step `handle_missing_values`
+    (`missing_values_advice`, without the differentiation a default plan
+    does not use). Worded as a condition: the plan does not exist yet, and
+    another estimator handles them otherwise. Without it, an answer
+    worked out from the skills that the gaps had to be filled before
+    fitting, which `dropna_from_series` does not need.
+
+    Parameters
+    ----------
+    profile : ForecastingProfile
+        Profile on its own, without a plan.
+
+    Returns
+    -------
+    line : str, None
+        Line of the `<dataset>` section, or None when nothing is missing or
+        the recommended forecaster gets no such step.
+    """
+
+    forecaster = profile.forecaster
+    if forecaster not in AUTOREG_FORECASTERS and forecaster != "ForecasterStats":
+        return None
+    advice = missing_values_advice(
+        profile    = profile.data_profile,
+        forecaster = forecaster,
+        estimator  = profile.estimator,
+        task_type  = profile.task_type,
+    )
+    if advice is None:
+        return None
+    recommended = (
+        f"{forecaster} with {profile.estimator}" if profile.estimator is not None
+        else forecaster
+    )
+
+    return (
+        f"- Missing values in a plan: if a plan of this profile keeps the "
+        f"recommended {recommended}, its preprocessing step "
+        f"handle_missing_values says: {_free_text(advice[0])} With another "
+        f"forecaster or estimator the step differs."
+    )
 
 
 def _missing_counts(counts: dict, noun: str, for_describe: bool) -> str:
@@ -1042,7 +1111,8 @@ def render_script_section(
         # count is not read as one more metric. The columns of the forecast
         # are named too: with the identifiers alone, the point forecast and
         # the bounds of the interval of the plan were taken as absent (0.5.0
-        # check after skforecast 0.27).
+        # check after skforecast 0.27). `error_by_step` is named for the
+        # same reason as the metrics.
         quantiles = (
             _get_quantiles_from_plan(plan) if plan.task_type == "foundation"
             else None
@@ -1050,8 +1120,8 @@ def render_script_section(
         if quantiles is not None:
             columns = ", ".join(f"`q_{quantile}`" for quantile in quantiles)
             predicted = (
-                f"the quantiles of the forecast ({columns}; `q_0.5` is the "
-                f"point forecast)"
+                f"the point forecast `pred` and the bounds of the interval "
+                f"({columns})"
             )
         elif plan.interval is not None:
             predicted = (
@@ -1063,10 +1133,11 @@ def render_script_section(
         outputs = (
             f"metrics (one column per metric: {metric_names}; one row per "
             f"series when there are several; then `n_evaluated`, the number "
-            f"of points each row is measured on, which is not a metric), and "
+            f"of points each row is measured on, which is not a metric), "
             f"predictions of every fold with the columns `fold`, `step` (the "
             f"step of the horizon), `y_true` (the observed value) and "
-            f"{predicted}"
+            f"{predicted}, and error_by_step (the mean absolute error of each "
+            f"step of the horizon, per series and step when there are several)"
         )
     elif plan.end_train is not None:
         mode = (
@@ -1287,6 +1358,13 @@ def render_metrics_section(
                 f"in the data. These metrics score those predictions against "
                 f"the observed values.\n{body}"
             )
+            # Deferred import: `execution` imports the schemas, which
+            # import this module.
+            from ..execution.forecast_runner import describe_holdout_evaluation
+
+            left_out = describe_holdout_evaluation(metrics, plan.steps)
+            if left_out is not None:
+                body = f"{body}\n{left_out}"
         return _tag("evaluation_metrics", body)
 
     if has_predictions:
@@ -1693,7 +1771,14 @@ def build_context_message(
     """
 
     return join_sections([
-        render_dataset_section(profile, for_describe=for_describe, plan=plan),
+        # Without a plan (a profile on its own), the dataset says what the
+        # plan of the profile would do with the missing values.
+        render_dataset_section(
+            profile,
+            for_describe        = for_describe,
+            plan                = plan,
+            missing_values_plan = plan is None,
+        ),
         render_profile_decision_section(profile, for_describe=for_describe),
         render_plan_section(plan, for_describe=for_describe),
         render_cv_section(

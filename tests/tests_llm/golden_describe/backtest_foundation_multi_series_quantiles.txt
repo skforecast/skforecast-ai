@@ -22,12 +22,12 @@ The dataset contains 2 series, so a multi-series forecaster (ForecasterRecursive
 <forecast_plan>
 - Forecaster: ForecasterFoundation
 - Steps: 3 (forecast horizon, given by the user)
-- Estimator: autogluon/chronos-2-small
+- Estimator: amazon/chronos-3-small
 - Prediction interval: [0.1, 0.9] (80% nominal coverage)
 - Interval method: native
 - Primary metric: mean_absolute_scaled_error
 - Chosen by the user instead of the rules: forecaster
-- Plan: ForecasterFoundation + autogluon/chronos-2-small. No lag or window features: the foundation model forecasts directly from the raw context window. Prediction intervals via native. MASE is scale-independent, enabling fair comparison across differently-scaled series. MAPE is not computed: it divides each error by the actual value, and the target takes values at or around zero in series 'store_a' (from 0 to 99). The model reads up to 8192 observations of each series as context, so the whole history is used (the longest series has 100).
+- Plan: ForecasterFoundation + amazon/chronos-3-small. No lag or window features: the foundation model forecasts directly from the raw context window. Prediction intervals via native. MASE is scale-independent, enabling fair comparison across differently-scaled series. MAPE is not computed: it divides each error by the actual value, and the target takes values at or around zero in series 'store_a' (from 0 to 99). The model reads up to 32768 observations of each series as context, so the whole history is used (the longest series has 100).
 </forecast_plan>
 <backtesting_strategy>
 - steps: 5
@@ -47,14 +47,14 @@ store_b                  3.5                   4.0620                         1.
 </evaluation_metrics>
 <predictions>
 Shape: 40 rows x 7 columns
-Columns: ['level', 'fold', 'step', 'y_true', 'q_0.1', 'q_0.5', 'q_0.9']
+Columns: ['level', 'fold', 'step', 'y_true', 'pred', 'q_0.1', 'q_0.9']
 Folds: 4
 Steps of the horizon: 1 to 5
 The predictions also have a `y_true` column with the observed value of each prediction; it is not shown: its values are those of the dataset.
+  pred: min=1000.0, max=1097.5, mean=1048.75, std=29.226129861250303
   q_0.1: min=900.0, max=997.5, mean=948.75, std=29.226129861250303
-  q_0.5: min=1000.0, max=1097.5, mean=1048.75, std=29.226129861250303
   q_0.9: min=1100.0, max=1197.5, mean=1148.75, std=29.226129861250303
-Per-level summary of q_0.5 (all rows):
+Per-level summary of pred (all rows):
   store_a: min=1000.0, max=1095.0, mean=1047.5
   store_b: min=1002.5, max=1097.5, mean=1050.0
 Index range: 2023-04-11 00:00:00 to 2023-04-30 00:00:00

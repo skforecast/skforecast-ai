@@ -10,6 +10,7 @@ import warnings
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from skforecast.utils import expand_index
 
 from ._constants import (
     AUTOREG_FORECASTERS,
@@ -385,12 +386,26 @@ def validate_future_exog(
         # Long-format data dated by its index: the generated code cannot read
         # it and fails on its own, so there are no dates to check against.
         return
-    exog_dates = _exog_dates(injected, profile, per_series, date_format)
+    # The dates as they were passed, in their column or in the index, which
+    # `exog_as_injected` moved to that column.
+    given = (
+        exog[profile.date_column] if profile.date_column in exog.columns
+        else exog.index
+    )
+    exog_dates = _exog_dates(
+        exog          = injected,
+        profile       = profile,
+        per_series    = per_series,
+        date_format   = date_format,
+        whole_numbers = per_series and pd.api.types.is_integer_dtype(given),
+    )
     if per_series:
         horizon = _check_long_dates(injected, exog_dates, data, profile, plan)
     else:
         last = _last_date(data, profile, by_value=plan.task_type == "multi_series")
-        expected = _forecast_dates(last, plan.steps, profile)
+        expected = _forecast_dates(
+            _first_date(data, profile), last, plan.steps, profile
+        )
         exog_dates, zone = _in_data_zone(last, exog_dates)
         horizon = _check_dates(
             dates      = exog_dates,
@@ -501,10 +516,14 @@ def _exog_dates(
     profile: DataProfile,
     per_series: bool,
     date_format: str | None = None,
+    whole_numbers: bool = False,
 ) -> pd.DatetimeIndex:
     """
     Return the date of every row of the future exogenous variables, read as
     the generated code reads them (with `date_format`, their own format).
+    `whole_numbers` says that the dates read per series were whole numbers
+    (20200131) before `exog_as_injected` turned them into text, so that the
+    error names what the caller passed.
     """
     date_column = profile.date_column
     if per_series:
@@ -514,6 +533,18 @@ def _exog_dates(
         ):
             # The generated code reshapes long-format exog without parsing
             # its dates, which turned every value into a missing one.
+            if whole_numbers:
+                raise DataContentError(
+                    f"The dates of `exog` (column {date_column!r}) are whole "
+                    f"numbers (such as {values.iloc[0]}): convert them to "
+                    f"dates first, with pandas.to_datetime(dates.astype(str), "
+                    f"format={COMPACT_DATE_FORMAT!r}).",
+                    field = "exog",
+                    hint  = (
+                        "Give the future exogenous values dates, not whole "
+                        "numbers."
+                    ),
+                )
             raise DataContentError(
                 f"The dates of `exog` (column {date_column!r}) are text: convert "
                 f"them with pandas.to_datetime first.",
@@ -593,6 +624,14 @@ def _last_date(
     return last
 
 
+def _first_date(data: pd.DataFrame, profile: DataProfile) -> pd.Timestamp:
+    """
+    Return the first date of the data passed, whose last date is known (see
+    `_last_date`).
+    """
+    return row_dates(data, profile.date_column, profile.date_format).min()
+
+
 def _in_data_zone(
     last: pd.Timestamp,
     exog_dates: pd.DatetimeIndex,
@@ -628,17 +667,34 @@ def _zone_error(exog_zone: object, data_zone: object) -> DataContentError:
 
 
 def _forecast_dates(
+    first: pd.Timestamp,
     last: pd.Timestamp,
     steps: int,
     profile: DataProfile,
 ) -> pd.DatetimeIndex:
     """
     Return the `steps` dates to forecast that follow `last`, as skforecast
-    builds them (`expand_index`).
+    builds them (`expand_index`) from dates of the frequency of the data up
+    to `last`.
+
+    skforecast keeps the time of day of dates with a time zone through a
+    daylight saving time change: the local one (a forecast after the day of
+    the change starts at midnight, not 24 hours later), or that of UTC when
+    the dates are at midnight in UTC and not in their zone. It tells one from
+    the other by the dates it predicts from, which for the machine learning
+    forecasters are those of the last window only. Here they are built from
+    `first`, the first date of the data, so the two differ for dates at a
+    local time that is midnight in UTC during part of the year (20:00 in
+    New York in summer) when the horizon crosses a change.
     """
     offset = pd.tseries.frequencies.to_offset(profile.frequency)
+    periods = 1
+    if last.tz is not None:
+        periods = max(len(pd.date_range(start=first, end=last, freq=offset)), 1)
 
-    return pd.date_range(start=last + offset, periods=steps, freq=offset)
+    return expand_index(
+        pd.date_range(end=last, periods=periods, freq=offset), steps
+    )
 
 
 def _check_dates(
@@ -667,13 +723,16 @@ def _check_dates(
     ForecasterRecursiveMultiSeries with a dict (long format) and of a
     ForecasterFoundation model.
     """
+    # The dates are written as the profile writes them: with their time
+    # also at midnight when the dates of the data have a time of day.
+    when = profile.dates_have_time
     of_series = "" if series is None else f" of series {str(series)!r}"
     for_series = "" if series is None else f" for series {str(series)!r}"
     repeated = dates[dates.duplicated()].unique()
     if len(repeated):
         raise DataContentError(
             f"`exog` repeats dates{of_series}: "
-            f"{_shown([_fmt_timestamp(date) for date in repeated])}. Every date "
+            f"{_shown([_fmt_timestamp(date, when) for date in repeated])}. Every date "
             f"must appear once.",
             field = "exog",
         )
@@ -683,18 +742,19 @@ def _check_dates(
     before = kept[kept < expected[0]]
     if len(before) and not by_date:
         raise DataContentError(
-            f"`exog` starts at {_fmt_timestamp(before.min())}{for_series}, before "
-            f"the first date to forecast, {_fmt_timestamp(expected[0])} (the "
-            f"date after the last date of {after}). Drop the rows before it.",
+            f"`exog` starts at {_fmt_timestamp(before.min(), when)}{for_series}, "
+            f"before the first date to forecast, "
+            f"{_fmt_timestamp(expected[0], when)} (the date after the last date "
+            f"of {after}). Drop the rows before it.",
             field = "exog",
         )
     absent = expected[~expected.isin(dates)]
     if len(absent):
         raise DataContentError(
             f"`exog` has no row{of_series} for {len(absent)} of the {len(expected)} "
-            f"dates to forecast, such as {_fmt_timestamp(absent[0])}. It must "
-            f"hold the dates from {_fmt_timestamp(expected[0])} to "
-            f"{_fmt_timestamp(expected[-1])} at frequency {profile.frequency!r}.",
+            f"dates to forecast, such as {_fmt_timestamp(absent[0], when)}. It must "
+            f"hold the dates from {_fmt_timestamp(expected[0], when)} to "
+            f"{_fmt_timestamp(expected[-1], when)} at frequency {profile.frequency!r}.",
             field = "exog",
         )
     within = (kept >= expected[0]) & (kept <= expected[-1])
@@ -703,7 +763,7 @@ def _check_dates(
         raise DataContentError(
             f"`exog` has dates{of_series} off the grid of frequency "
             f"{profile.frequency!r} among the dates to forecast, such as "
-            f"{_fmt_timestamp(off_grid[0])}: the generated code drops them. "
+            f"{_fmt_timestamp(off_grid[0], when)}: the generated code drops them. "
             f"Give one row per date to forecast.",
             field = "exog",
         )
@@ -719,12 +779,12 @@ def _check_dates(
             if zone is not None:
                 raise _zone_error(zone, dates.tz)
             raise DataContentError(
-                f"`exog` starts at {_fmt_timestamp(kept.min())}{for_series}, off "
+                f"`exog` starts at {_fmt_timestamp(kept.min(), when)}{for_series}, off "
                 f"the grid of frequency {profile.frequency!r} of the dates to "
                 f"forecast: the generated code puts the rows on the grid that "
                 f"starts at the first row, which leaves out the dates to "
-                f"forecast, such as {_fmt_timestamp(outside[0])}. Drop the rows "
-                f"before {_fmt_timestamp(expected[0])}.",
+                f"forecast, such as {_fmt_timestamp(outside[0], when)}. Drop the rows "
+                f"before {_fmt_timestamp(expected[0], when)}.",
                 field = "exog",
             )
 
@@ -833,8 +893,9 @@ def _check_long_dates(
     predicted = {
         name: end for name, end in ends.items() if foundation or end == last
     }
+    first = _first_date(data, profile)
     horizons = {
-        end: _forecast_dates(end, plan.steps, profile)
+        end: _forecast_dates(first, end, plan.steps, profile)
         for end in set(predicted.values())
     }
     dates, zone = _in_data_zone(last, dates)
@@ -842,8 +903,12 @@ def _check_long_dates(
     codes, names = pd.factorize(exog[series_id])
     code_of = {name: code for code, name in enumerate(names)}
     # The reshape of each series fails on repeated dates, predicted or not.
-    repeated = pd.DataFrame({"code": codes, "date": dates}).duplicated().to_numpy()
-    repeated &= codes >= 0
+    # A new array, not `&=`: under Copy-on-Write (pandas 3) the array of
+    # `to_numpy()` is read-only.
+    repeated = (
+        pd.DataFrame({"code": codes, "date": dates}).duplicated().to_numpy()
+        & (codes >= 0)
+    )
     if repeated.any():
         code = codes[np.flatnonzero(repeated)[0]]
         _check_dates(
@@ -1198,6 +1263,7 @@ def _check_values(
                 missing   = missing,
                 series_id = series_id,
                 dates     = row_dates_,
+                with_time = profile.dates_have_time,
             )
 
     if with_missing and not tolerant:
@@ -1393,10 +1459,12 @@ def _missing_where(
     missing: np.ndarray,
     series_id: str | None,
     dates: pd.DatetimeIndex | None,
+    with_time: bool = False,
 ) -> str:
     """
     Describe where the missing values of a column are: their series, their
-    dates (`dates`, those of `rows`) or, without dates, their index.
+    dates (`dates`, those of `rows`, with their time also at midnight when
+    `with_time`) or, without dates, their index.
     """
     count = int(missing.sum())
     if series_id is not None:
@@ -1404,7 +1472,9 @@ def _missing_where(
         return f"{count} value(s), series {_shown([str(name) for name in names])}"
     if dates is None:
         return f"{count} value(s), at index {_shown(rows.index[missing].tolist())}"
-    shown = _shown([_fmt_timestamp(date) for date in dates[missing] if pd.notna(date)])
+    shown = _shown([
+        _fmt_timestamp(date, with_time) for date in dates[missing] if pd.notna(date)
+    ])
 
     return f"{count} value(s), such as {shown}" if shown else f"{count} value(s)"
 

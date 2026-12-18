@@ -46,7 +46,12 @@ def test_role_prompt_structure(name, prompt):
     "directive",
     [
         # Grounding: values must come from the context, never from arithmetic.
-        "Use only values that appear verbatim inside `<forecast_context>`",
+        "use only values that appear verbatim inside `<forecast_context>`",
+        "Never introduce a number from your own knowledge.",
+        # Facts about the library come from the documentation and say so:
+        # without this the model declines the defaults of a table it was sent.
+        "may be quoted as written, saying that it comes from the documentation",
+        "the values of its code snippets are not such facts",
         "Do NOT compute new numbers",
         "say it is not available",
         "Do not describe trends or progressions from a partial sample",
@@ -98,6 +103,8 @@ def test_static_role_prompt_documents_context_tags():
         "interpret them relative to baselines",
         "Structure explanations with clear headings for distinct aspects",
         "Be concise and focus on practical guidance",
+        "Never introduce a number from your own knowledge or from the "
+        "reference material",
     ],
     ids=lambda dt: f"superseded: {dt[:45]}"
 )
@@ -138,7 +145,10 @@ def test_static_role_prompt_within_ceiling():
 @pytest.mark.parametrize(
     "prompt, fragment",
     [
-        (_CV_ROLE_PROMPT, "Give `initial_train_size` as an integer number of observations"),
+        (_CV_ROLE_PROMPT, "When the user gives the end of the initial training as a date"),
+        (_CV_ROLE_PROMPT, "not as a number of observations you count"),
+        (_CV_ROLE_PROMPT, "the last date of the initial training, which is included"),
+        (_CV_ROLE_PROMPT, "Otherwise give it as an integer number of observations"),
         (_CV_ROLE_PROMPT, "ISO format"),
         (_CV_ROLE_PROMPT, "strictly inside that range"),
         (_PLAN_REFINEMENT_ROLE_PROMPT, "`lags` are positive integers (>= 1) with no duplicates"),
@@ -153,6 +163,8 @@ def test_structured_output_prompts_state_input_constraints(prompt, fragment):
     output schemas and validators enforce (integer or ISO date inside the
     range for initial_train_size; positive, unique, non-empty lags and
     positive window sizes), so the model is told the rules before being
-    corrected by a validation retry.
+    corrected by a validation retry. A cutoff the user gives as a date is
+    asked as that date, the last one of the training and included, since a
+    miscounted integer would pass every check.
     """
     assert fragment in prompt

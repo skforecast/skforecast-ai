@@ -1,8 +1,8 @@
 # Installation
 
-**skforecast-ai** needs Python 3.10 or newer and is available on PyPI. The core package runs the whole forecasting pipeline offline, with no API key; the LLM reasoning layer and the foundation model backend are optional extras.
+**skforecast-ai** needs Python 3.11 or newer and is available on PyPI. The core package runs the whole forecasting pipeline offline, with no API key; the LLM reasoning layer and the foundation model backend are optional extras.
 
-![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue) [![PyPI](https://img.shields.io/pypi/v/skforecast-ai)](https://pypi.org/project/skforecast-ai)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue) [![PyPI](https://img.shields.io/pypi/v/skforecast-ai)](https://pypi.org/project/skforecast-ai)
 
 To try it before installing anything, open [Your first forecast](first-forecast.ipynb) in Google Colab: its first cell installs the package. [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/skforecast/skforecast-ai/blob/main/docs/quick-start/first-forecast.ipynb)
 
@@ -34,13 +34,13 @@ To try it before installing anything, open [Your first forecast](first-forecast.
 
 === "Foundation models"
 
-    Adds the backend of Chronos-2, the default model of `ForecasterFoundation`, so it can run in `forecast()`, `backtest()` and `compare()`. Scripts that use it can be generated without it.
+    Adds the backend of Chronos-3, the default model of `ForecasterFoundation`, so it can run in `forecast()`, `backtest()` and `compare()`. Scripts that use it can be generated without it.
 
     ```bash
     pip install "skforecast-ai[foundation]"
     ```
 
-To install a specific version, pin it (`pip install skforecast-ai==0.5.0`). The development version, which may be unstable, installs from GitHub:
+To install a specific version, pin it (`pip install skforecast-ai==0.6.0`). The development version, which may be unstable, installs from GitHub:
 
 ```bash
 pip install git+https://github.com/skforecast/skforecast-ai@main
@@ -97,7 +97,7 @@ The same check is available in Python as `assistant.check_llm()`. [Configuring t
 | `bedrock` | pydantic-ai with its Bedrock support, and `boto3` | Amazon Bedrock |
 | `mcp` | [mcp](https://pypi.org/project/mcp/), the Model Context Protocol SDK | The [MCP server for coding agents](../user-guides/mcp-server.md) |
 | `all` | Every provider-specific dependency and the `mcp` extra (`full` is an alias) | Several providers in the same environment |
-| `foundation` | `chronos-forecasting`, the backend of Chronos-2 | Running `ForecasterFoundation` with its default model |
+| `foundation` | `chronos-forecasting`, the backend of Chronos-3 and Chronos-2 | Running `ForecasterFoundation` with its default model |
 
 The core dependencies (skforecast, pandas, pydantic, statsmodels, typer and rich) are listed with their versions on [PyPI](https://pypi.org/project/skforecast-ai/).
 

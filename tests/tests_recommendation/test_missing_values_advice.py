@@ -27,10 +27,16 @@ def _profile(**kwargs):
 
 
 _SCORED = (
-    " A missing value on a date that `test_size` scores fails with any "
-    "estimator; a backtest leaves those dates out of its metrics."
+    " If a test date has no value, the metrics of a backtest or of "
+    "`test_size` leave it out."
 )
 _IMPUTE = " Imputing the target, after asking the user, avoids these errors."
+_RAISES = (
+    " `forecast()` and `backtest()` raise, naming the dates, if one is among "
+    "the last values before the dates they predict, those that the lags read "
+    "(at the end of the data, of the training dates of `test_size` or before "
+    "a test fold). The plan does not know where they are."
+)
 _SNIPPET_RIDGE = (
     "# Option 1: an estimator that accepts missing values, "
     "estimator='RandomForestRegressor'\n"
@@ -40,6 +46,21 @@ _SNIPPET_LGBM = (
     "# LGBMRegressor accepts missing values. Impute them only if needed,\n"
     "# after asking the user, for example:\n"
     "# data[column] = data[column].interpolate()"
+)
+_SNIPPET_STATS = (
+    "# Impute the missing values in the data, after asking the user,\n"
+    "# for example: data[column] = data[column].interpolate()"
+)
+_STATS_TARGET = (
+    "ForecasterStats fails on a missing value of the target among the dates it "
+    "trains on: all the data in `forecast()`, the dates before the test dates "
+    "of `test_size`, and in `backtest()` the dates before the last test fold "
+    "and its gap (each fold trains on the dates before its gap and its test "
+    "dates). The plan does not know where they are."
+)
+_STATS_SCORED = (
+    "If a test date that it does not train on has no value, the metrics of a "
+    "backtest or of `test_size` leave it out."
 )
 _EXOG_RIDGE = (
     "The exogenous column 'promo' has missing values: ForecasterRecursive with "
@@ -58,11 +79,11 @@ _EXOG_RIDGE = (
             _profile(missing_target={"y": 3}),
             "ForecasterRecursive", "Ridge", "single_series", None,
             (
-                "The target has missing values: ForecasterRecursive with Ridge "
-                "cannot predict from them, and `dropna_from_series` only drops "
-                "the training rows that read one. An estimator that accepts "
-                "missing values (such as 'RandomForestRegressor') predicts from "
-                "them." + _SCORED + _IMPUTE,
+                "The target has missing values: `dropna_from_series` drops the "
+                "training rows that read one, but ForecasterRecursive with "
+                "Ridge cannot predict from one." + _RAISES + " An estimator "
+                "that accepts missing values (such as 'RandomForestRegressor') "
+                "predicts from them." + _IMPUTE + _SCORED,
                 _SNIPPET_RIDGE,
             ),
         ),
@@ -72,7 +93,7 @@ _EXOG_RIDGE = (
             (
                 "The target has missing timestamps (asfreq() restores them as "
                 "missing values): LGBMRegressor trains and predicts with them."
-                + _SCORED + _IMPUTE,
+                + _SCORED,
                 _SNIPPET_LGBM,
             ),
         ),
@@ -81,9 +102,9 @@ _EXOG_RIDGE = (
             "ForecasterRecursive", "LGBMRegressor", "single_series", 1,
             (
                 "The target has missing values: LGBMRegressor trains and "
-                "predicts with them." + _SCORED + " With the differentiation, a "
-                "missing value among the last 1 value(s) before a prediction "
-                "gives missing predictions whatever the estimator." + _IMPUTE,
+                "predicts with them. With the differentiation, a missing value "
+                "among the last 1 value(s) before a prediction gives missing "
+                "predictions whatever the estimator." + _IMPUTE + _SCORED,
                 _SNIPPET_LGBM,
             ),
         ),
@@ -91,12 +112,32 @@ _EXOG_RIDGE = (
             _profile(n_series=3, missing_target={"s0": 3}),
             "ForecasterRecursiveMultiSeries", "Ridge", "multi_series", None,
             (
-                "The target has missing values: ForecasterRecursiveMultiSeries "
-                "with Ridge cannot predict from them (a backtest leaves a series "
-                "out of the folds predicted from one), and `dropna_from_series` "
-                "only drops the training rows that read one. An estimator that "
-                "accepts missing values (such as 'LGBMRegressor') predicts from "
-                "them." + _SCORED + _IMPUTE,
+                "The target has missing values: `dropna_from_series` drops the "
+                "training rows that read one, but ForecasterRecursiveMultiSeries "
+                "with Ridge cannot predict from one. `forecast()` raises, naming "
+                "the dates, if one is among the last values of a series before "
+                "the dates it predicts, those that the lags read (at the end of "
+                "the data or of the training dates of `test_size`), and a "
+                "backtest leaves the series out of the folds whose predictions "
+                "would read one. The plan does not know where they are. An "
+                "estimator that accepts missing values (such as "
+                "'LGBMRegressor') predicts from them." + _IMPUTE + _SCORED,
+                "# Option 1: an estimator that accepts missing values, "
+                "estimator='LGBMRegressor'\n"
+                "# Option 2: impute them in the data, after asking the user",
+            ),
+        ),
+        (
+            _profile(n_series=3, missing_target={"s0": 3}, has_gaps=True),
+            "ForecasterDirectMultiVariate", "Ridge", "multi_series", None,
+            (
+                "The target has missing values and missing timestamps "
+                "(asfreq() restores them as missing values): "
+                "`dropna_from_series` drops the training rows that read one, "
+                "but ForecasterDirectMultiVariate with Ridge cannot predict "
+                "from one." + _RAISES + " An estimator that accepts missing "
+                "values (such as 'LGBMRegressor') predicts from them."
+                + _IMPUTE + _SCORED,
                 "# Option 1: an estimator that accepts missing values, "
                 "estimator='LGBMRegressor'\n"
                 "# Option 2: impute them in the data, after asking the user",
@@ -127,13 +168,31 @@ _EXOG_RIDGE = (
             ),
             "ForecasterStats", "Arima", "statistical", None,
             (
-                "ForecasterStats fails on a missing value of the target and "
-                "gives missing predictions from a missing value of the "
-                "exogenous column 'promo'. Impute them in the data, after "
-                "asking the user, or leave the exogenous columns out of "
+                _STATS_TARGET + " It gives missing predictions from a missing "
+                "value of the exogenous column 'promo'. Impute them in the "
+                "data, after asking the user, or leave the exogenous columns "
+                "out of `exog_columns` when profiling. " + _STATS_SCORED,
+                _SNIPPET_STATS,
+            ),
+        ),
+        (
+            _profile(missing_target={"y": 1}),
+            "ForecasterStats", "Arima", "statistical", None,
+            (
+                _STATS_TARGET + " Impute them in the data, after asking the "
+                "user. " + _STATS_SCORED,
+                _SNIPPET_STATS,
+            ),
+        ),
+        (
+            _profile(exog_columns=["promo"], missing_exog={"promo": 2}),
+            "ForecasterStats", "Arima", "statistical", None,
+            (
+                "ForecasterStats gives missing predictions from a missing value "
+                "of the exogenous column 'promo'. Impute them in the data, "
+                "after asking the user, or leave the exogenous columns out of "
                 "`exog_columns` when profiling.",
-                "# Impute the missing values in the data, after asking the "
-                "user,\n# for example: data[column] = data[column].interpolate()",
+                _SNIPPET_STATS,
             ),
         ),
     ],
@@ -142,9 +201,12 @@ _EXOG_RIDGE = (
         "gaps_lgbm",
         "differentiation_lgbm",
         "several_series_ridge",
+        "multivariate_ridge",
         "exog_ridge",
         "exog_lgbm",
         "stats",
+        "stats_target",
+        "stats_exog",
     ],
 )
 def test_missing_values_advice_output(
@@ -157,12 +219,20 @@ def test_missing_values_advice_output(
     the one of the rules (RandomForestRegressor for 120 observations,
     LGBMRegressor for 360 pooled) and filling them in, after asking the
     user; a missing exogenous column can also be left out of
-    `exog_columns`. A missing value that the evaluation of `test_size`
-    scores fails with any estimator (a backtest leaves it out of its
-    metrics), and with the differentiation so does one of the last values
-    before a prediction.
+    `exog_columns`. With such an estimator the target fails, as a
+    condition, only where the lags of a prediction read a missing value:
+    `forecast()` and `backtest()` raise, except the backtest of
+    ForecasterRecursiveMultiSeries, which leaves the series out of the
+    fold (ForecasterDirectMultiVariate, also on several series, raises).
+    A test date without a value is left out of the metrics, and with the
+    differentiation one of the last values before a prediction fails with
+    any estimator.
     ForecasterStats, without estimator or `dropna_from_series`, is told to
-    impute.
+    impute: it fails, as a condition, on a missing value of the target among
+    the dates it trains on, which the advice names for `forecast()`,
+    `test_size` and `backtest()` (the dates before the last test fold and
+    its gap), says that the plan does not know where they are and ends with
+    the test dates it does not train on, which the metrics leave out.
     """
     assert missing_values_advice(
         profile         = profile,
@@ -187,9 +257,9 @@ def test_missing_values_advice_without_estimator_names_estimators_that_cannot_us
     )
 
     assert reason.startswith(
-        "The target has missing values: ForecasterRecursive with an estimator "
-        "that does not accept them cannot predict from them, and "
-        "`dropna_from_series` only drops the training rows that read one."
+        "The target has missing values: `dropna_from_series` drops the training "
+        "rows that read one, but ForecasterRecursive with an estimator that "
+        "does not accept them cannot predict from one."
     )
 
 

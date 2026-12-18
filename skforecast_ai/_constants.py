@@ -54,20 +54,36 @@ RESERVED_RESPONSE_TOKENS = 2048
 # window leaves: every token of skills is paid on every call, so this is a
 # decision of cost and focus, not of fit. A skill that does not fit whole
 # goes as its SKILL.md alone (`select_skills`).
-MAX_SKILL_TOKENS = 20_000
+#
+# What it decides is how many skills a question about several topics gets:
+# `choosing-a-forecaster`, `foundation-forecasting` with one adapter,
+# `metric-selection` and `backtesting-configuration` add up to about 27,900
+# tokens. It does not depend on `foundation-forecasting` whole, which is sent
+# as its SKILL.md, the reference common to every adapter and the files of the
+# adapters the question is about (about 12,000 to 13,400 tokens with one
+# adapter, against 26,000 whole), so its cost does not grow with every
+# adapter skforecast adds.
+# `tools/ai/measure_skill_selection.py` counts what a value cuts.
+MAX_SKILL_TOKENS = 28_000
 
 # Ceiling for the static role prompt. It is paid on every call and is not
-# trimmable, so it must not grow into the budget reserved for skills.
-MAX_STATIC_PROMPT_TOKENS = 1250
+# trimmable, so it must not grow into the budget reserved for skills. It
+# went from 1250 to 1350 in 0.6.0, when rule 1 came to say that a fact about
+# the library is quoted from the documentation: without that sentence the
+# model declined the defaults of a table it had been sent.
+MAX_STATIC_PROMPT_TOKENS = 1350
 
 FOUNDATION_FORECASTERS: set[str] = {
     "ForecasterFoundation",
 }
 
-# Foundation model loaded when a `ForecasterFoundation` plan names none. Its
-# capabilities (covariates, categorical covariates, any quantile level) and a
-# license with no registered restriction make it the safest default.
-DEFAULT_FOUNDATION_MODEL_ID = "autogluon/chronos-2-small"
+# Foundation model loaded when a `ForecasterFoundation` plan names none: the
+# one the skills of skforecast recommend to start with. Its capabilities
+# (covariates, categorical covariates, any quantile level) and a license with
+# no registered restriction make it the safest default. In the benchmark of
+# skforecast 0.28 its error is 9% lower than that of Chronos-2 small, the
+# default until 0.5.0, which is several times faster.
+DEFAULT_FOUNDATION_MODEL_ID = "amazon/chronos-3-small"
 
 # Model ID prefixes of the foundation model adapters of skforecast, in the
 # order of `skforecast.foundation.list_adapters()`. Written out so the schemas
@@ -78,6 +94,7 @@ DEFAULT_FOUNDATION_MODEL_ID = "autogluon/chronos-2-small"
 FOUNDATION_MODEL_ID_PREFIXES: tuple[str, ...] = (
     "amazon/chronos-2",
     "autogluon/chronos-2",
+    "amazon/chronos-3",
     "google/timesfm-2.5",
     "google/timesfm-3.0",
     "NX-AI/TiRex-2",
@@ -88,6 +105,9 @@ FOUNDATION_MODEL_ID_PREFIXES: tuple[str, ...] = (
     "Synthefy/Nori",
     "taharnbl/TS-ICL",
     "mistralai/Timestral",
+    "h2oai/timeh2o",
+    "yhatlabs/ChakraTS-OS",
+    "ContinuousIntelligence/ci-proto",
 )
 
 BASELINE_FORECASTERS: set[str] = {
@@ -170,11 +190,13 @@ COMPARE_FIT_BUDGET = 500
 # is never trained, so it loads its weights once and forecasts each series
 # in each fold. Above `LONG_INFERENCE_WINDOWS`, as above `LONG_TRAINING_FITS`,
 # a run needs `confirm_cost`. That many windows are about a minute of
-# inference with Chronos-2 small on a 4-core CPU (about 27 ms per window,
-# `tools/perf/foundation_cost.py`), and about 7 s on a laptop GPU. Kept low
-# on purpose: it protects the machine without a GPU, and `amazon/chronos-2`
-# takes 3.5 times longer.
-LONG_INFERENCE_WINDOWS = 2000
+# inference with the default model, Chronos-3 small, on a 4-core CPU. It is
+# an estimate: Chronos-2 small took about 27 ms per window there
+# (`tools/perf/foundation_cost.py`), which set 2,000 windows until 0.5.0, and
+# Chronos-3 small takes 5 times as long (40 ms against 8 on the CPU of a
+# laptop, 2026-12-17). Kept low on purpose: it protects the machine without
+# a GPU.
+LONG_INFERENCE_WINDOWS = 500
 
 # Task types of the machine learning forecasters (lags, window features and
 # a scikit-learn compatible estimator).

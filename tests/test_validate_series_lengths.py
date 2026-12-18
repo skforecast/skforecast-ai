@@ -630,7 +630,7 @@ def test_validate_series_lengths_DataContentError_names_closed_days_of_last_wind
     (D9): fill them with 0 after asking the user.
     """
     data = data_wide.copy()
-    data.loc[data.index.dayofweek == 6, "item_1"] = np.nan
+    data.loc[data.index.day_of_week == 6, "item_1"] = np.nan
     plan = plan_wide_ridge.model_copy(
         update={"forecaster_kwargs": {**plan_wide_ridge.forecaster_kwargs, "lags": [1, 7]}},
         deep=True,
@@ -784,7 +784,7 @@ def test_validate_series_lengths_InvalidInputError_when_foundation_series_is_nev
     err_msg = re.escape(
         "Some series cannot be forecast in any fold of the backtest "
         "('item_2'). ForecasterFoundation forecasts a series in a fold only "
-        "when it has a value to evaluate in the fold and one in the 8192 "
+        "when it has a value to evaluate in the fold and one in the 32768 "
         "observations before it, the context of the model; skforecast leaves "
         "the other series out without a warning, so they would get no "
         "predictions and no metrics, and the average across series would "

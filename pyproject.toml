@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skforecast-ai"
-version = "0.5.0"
+version = "0.6.0"
 description = "Python time series forecasting assistant built on skforecast: deterministic decisions, the script that ran, an optional LLM that explains them, and an MCP server for AI agents."
 readme = "README.md"
 keywords = [
@@ -40,7 +40,6 @@ classifiers = [
     "Operating System :: Unix",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -53,22 +52,23 @@ classifiers = [
 license = "Apache-2.0"
 license-files = ["LICENSE", "CITATION.cff"]
 
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.10",
-    "pandas>=2.2",
-    "skforecast>=0.27.0",
+    "pandas>=2.3",
+    "skforecast>=0.28.0",
     "typer>=0.22",
     "rich>=13.9",
-    "tomli>=2.0; python_version < '3.11'",
     "typing-extensions>=4.12; python_version < '3.12'",
-    "statsmodels>=0.13.2,<0.16",
+    "statsmodels>=0.14.6,<0.16",
     "lightgbm>=4.0,<5.0",
     # Imported by the package and by the scripts it generates. skforecast
     # installs them too; the lower bounds are its own.
-    "numpy>=1.26.1",
+    "numpy>=2.0",
     "scikit-learn>=1.6",
-    "scipy>=1.12",
+    "scipy>=1.13",
+    # Versions of the backends of the foundation models.
+    "packaging>=22.0",
 ]
 
 [project.optional-dependencies]
@@ -99,10 +99,11 @@ mcp = [
     "mcp>=2.2,<3",
 ]
 
-# Backend of the default foundation model (Chronos-2). Other foundation
-# models need their own backend, named by skforecast when it is missing.
+# Backend of the default foundation model (Chronos-3), which also runs
+# Chronos-2. Other foundation models need their own backend, named by
+# skforecast when it is missing.
 foundation = [
-    "chronos-forecasting>=2.0",
+    "chronos-forecasting>=3.0",
 ]
 
 full = ["skforecast-ai[all]"]
@@ -119,6 +120,10 @@ docs = [
     "pymdown-extensions==12.2",
     "black==26.10.1",
     "mkdocs-typer2[mkdocs]==0.4.1",
+    # mkdocs-typer2 0.4.1 (its latest) fails with typer 0.29 when it builds
+    # the CLI page (`'TyperOption' object has no attribute 'type'`). Only the
+    # docs build is capped: the CLI works with typer 0.29.
+    "typer<0.29",
 ]
 
 test = [
@@ -197,4 +202,9 @@ filterwarnings = [
     # way (`tests/tests_profiling/test_create_data_profile.py` checks that
     # profiling emits no warning); the tests and pandas itself still do.
     "ignore:The 'generic' unit for NumPy timedelta is deprecated:DeprecationWarning",
+    # statsmodels 0.14.6 decorates its functions with two helpers of pandas
+    # that pandas 3.1.2 deprecates, so importing it warns. By message: the
+    # category, Pandas4Warning, does not exist in pandas 2.3.
+    "ignore:Substitution is deprecated:DeprecationWarning",
+    "ignore:Appender is deprecated:DeprecationWarning",
 ]

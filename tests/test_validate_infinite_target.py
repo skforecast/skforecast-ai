@@ -5,9 +5,11 @@ import re
 import numpy as np
 import pytest
 
+from skforecast_ai import ForecastingAssistant
 from skforecast_ai._last_window import validate_infinite_target
 from skforecast_ai.exceptions import InvalidInputError
 
+from tests.fixtures_assistant import df_hourly_madrid
 from tests.fixtures_last_window import (
     data_long,
     data_single,
@@ -56,6 +58,29 @@ def test_validate_infinite_target_InvalidInputError_when_trained_forecaster(
     assert exc_info.value.code == "invalid_argument"
     assert exc_info.value.field == "data"
     assert exc_info.value.hint == _HINT
+
+
+def test_validate_infinite_target_InvalidInputError_when_hourly_dates_at_midnight():
+    """
+    Test that the dates of hourly data are written with their time also at
+    midnight, where the date alone was read as a time that is missing, and
+    with the UTC offset of their day, as the other hours.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(
+        df_hourly_madrid, target="load", date_column="date"
+    )
+    plan = assistant.plan(profile, steps=7, estimator="Ridge")
+    data = df_hourly_madrid.copy()
+    data.loc[[0, 30], "load"] = np.inf
+
+    err_msg = re.escape(
+        "The target has infinite values (2 value(s), such as "
+        "'2024-03-20 00:00:00+01:00', '2024-03-21 06:00:00+01:00'). "
+        "ForecasterRecursive cannot be trained on them: replace them."
+    )
+    with pytest.raises(InvalidInputError, match=err_msg):
+        validate_infinite_target(data, profile.data_profile, plan, True)
 
 
 def test_validate_infinite_target_InvalidInputError_when_negative_infinity():

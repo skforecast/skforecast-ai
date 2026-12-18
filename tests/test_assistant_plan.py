@@ -18,12 +18,15 @@ from skforecast_ai.exceptions import (
 )
 from skforecast_ai.schemas import ForecastPlan
 
+from tests.fixtures_datasets import df_h2o
+
 from tests.fixtures_assistant import (
     df_all_calendar_named_exog,
     df_biweekly,
     df_calendar_named_exog,
     df_categorical_exog,
     df_crossing_zero,
+    df_every_three_days,
     df_hourly,
     df_irregular,
     df_multi_long,
@@ -393,7 +396,7 @@ def test_plan_output_when_foundation_forecaster():
     )
 
     assert plan.task_type == "foundation"
-    assert plan.estimator == "autogluon/chronos-2-small"
+    assert plan.estimator == "amazon/chronos-3-small"
     assert plan.estimator_kwargs == {}
     assert plan.forecaster_kwargs == {}
     assert plan.use_exog is True
@@ -430,7 +433,7 @@ def test_plan_output_when_foundation_forecaster_with_multi_series(
         plan = assistant.plan(profile, steps=5, forecaster="ForecasterFoundation")
 
     assert plan.task_type == "foundation"
-    assert plan.estimator == "autogluon/chronos-2-small"
+    assert plan.estimator == "amazon/chronos-3-small"
     assert plan.forecaster_kwargs == {}
     assert plan.use_exog is False
 
@@ -557,7 +560,7 @@ def test_plan_ValueError_when_foundation_model_not_supported():
     err_msg = re.escape(
         "'Chronos-2' is not a foundation model supported by skforecast. "
         "Pass its Hugging Face model ID as `estimator`, for example "
-        "'autogluon/chronos-2-small'."
+        "'amazon/chronos-3-small'."
     )
     with pytest.raises(ValueError, match=err_msg):
         assistant.plan(
@@ -629,8 +632,8 @@ def test_plan_output_when_baseline_forecaster():
         "is interpretable, robust to outliers, and works at any scale. MAPE "
         "is not computed: it divides each error by the actual value, and the "
         "target takes values at or around zero (from 0 to 99). Baseline: "
-        "seasonal naive, each step repeats the value observed 7 steps "
-        "earlier (one seasonal period). Exogenous variables ['promo'] are "
+        "seasonal naive, each step repeats the last value observed at the "
+        "same point of the seasonal period (7 steps). Exogenous variables ['promo'] are "
         "not used: the baseline only repeats past target values."
     )
 
@@ -2525,3 +2528,204 @@ def test_plan_ValueError_when_dropna_false_cannot_run():
     )
 
     assert plan.forecaster_kwargs["dropna_from_series"] is False
+
+
+_ARIMA_SEASONAL_WITHOUT_ORDER = (
+    "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without `order`: "
+    "ForecasterStats selects the ARIMA orders automatically when `order` is "
+    "None, and the selection cannot keep a given `seasonal_order`. Give "
+    "`order` too (for example `order=(1, 0, 0)`) to fit the model you give, "
+    "or leave out `seasonal_order` to select both orders automatically."
+)
+_ARIMA_ORDER_WITH_NONE = (
+    "`estimator_kwargs` gives `order`=(1, 0, 0) with `seasonal_order=None`, "
+    "which selects the model automatically and cannot keep `order`. Leave "
+    "out `seasonal_order` for a model with that order and no seasonal "
+    "component (the script writes `seasonal_order=(0, 0, 0)`), give a "
+    "`seasonal_order` tuple, or leave out `order` to select both orders "
+    "automatically."
+)
+_ARIMA_NON_SEASONAL_WITH_PERIOD = (
+    "`estimator_kwargs` gives `seasonal_order`=(0, 0, 0) without `order`, "
+    "which asks for an automatic non-seasonal model, but the seasonal "
+    "period is m=12. Add `m=1` to select a non-seasonal model automatically, "
+    "or leave out `seasonal_order` to select the seasonal one."
+)
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs, err_msg",
+    [
+        ({"seasonal_order": (1, 0, 0)}, _ARIMA_SEASONAL_WITHOUT_ORDER),
+        ({"order": None, "seasonal_order": [1, 0, 0]}, _ARIMA_SEASONAL_WITHOUT_ORDER),
+        ({"order": (1, 0, 0), "seasonal_order": None}, _ARIMA_ORDER_WITH_NONE),
+        ({"order": [1, 0, 0], "seasonal_order": None}, _ARIMA_ORDER_WITH_NONE),
+        ({"seasonal_order": [0, 0, 0]}, _ARIMA_NON_SEASONAL_WITH_PERIOD),
+    ],
+    ids=lambda dt: f"{dt}"[:50],
+)
+def test_plan_InvalidInputError_when_arima_orders_cannot_be_fitted(
+    estimator_kwargs, err_msg
+):
+    """
+    Test that plan() rejects, with an error that says what to pass, the
+    ARIMA orders skforecast 0.28 cannot fit (monthly data, so `m=12`),
+    instead of a plan whose script fails when it runs with the error of
+    skforecast, which advises a default that the script does not write.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(data=df_h2o, target="x")
+
+    with pytest.raises(InvalidInputError, match=re.escape(err_msg)) as exc_info:
+        assistant.plan(
+            profile, steps=6, forecaster="ForecasterStats",
+            estimator_kwargs=estimator_kwargs,
+        )
+
+    assert exc_info.value.field == "estimator_kwargs"
+
+
+@pytest.mark.parametrize(
+    "estimator_kwargs, expected_arima",
+    [
+        (
+            {"order": [1, 0, 0]},
+            "Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12)",
+        ),
+        (
+            {"order": (2, 1, 1), "seasonal_order": [1, 0, 0]},
+            "Arima(order=(2, 1, 1), seasonal_order=(1, 0, 0), m=12)",
+        ),
+        # Valid with the script's own defaults, rejected by plan() before
+        # because the constructor checked only what the user passed, on top
+        # of its default `order=(1, 0, 0)` and `m=1`.
+        ({"seasonal_order": None}, "Arima(order=None, seasonal_order=None, m=12)"),
+        (
+            {"order": None, "m": 12},
+            "Arima(order=None, seasonal_order=None, m=12)",
+        ),
+        (
+            {"seasonal_order": [0, 0, 0], "m": 1},
+            "Arima(order=None, seasonal_order=(0, 0, 0), m=1)",
+        ),
+    ],
+    ids=lambda dt: f"{dt}"[:50],
+)
+def test_plan_output_when_arima_orders_can_be_fitted(
+    estimator_kwargs, expected_arima
+):
+    """
+    Test that plan() accepts the ARIMA keyword arguments that skforecast
+    fits as the script writes them, keeps them as given in the plan (lists
+    included) and its script writes the model they ask for.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(data=df_h2o, target="x")
+
+    plan = assistant.plan(
+        profile, steps=6, forecaster="ForecasterStats",
+        estimator_kwargs=estimator_kwargs,
+    )
+    code = assistant.forecast_code(profile=profile, plan=plan).code
+
+    assert plan.estimator_kwargs == estimator_kwargs
+    assert plan.overridden_fields == ["forecaster", "estimator_kwargs"]
+    assert f"    estimator = {expected_arima},\n" in code
+
+
+def test_plan_explanation_when_arima_order_given():
+    """
+    Test that the explanation of a plan with a given `order` says that the
+    model is not selected automatically and that `seasonal_order` is
+    (0, 0, 0) because none was given, and the one of the default plan keeps
+    saying that the model selects its own structure.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(data=df_h2o, target="x")
+
+    given = assistant.plan(
+        profile, steps=6, forecaster="ForecasterStats",
+        estimator_kwargs={"order": [1, 0, 0]},
+    )
+    seasonal = assistant.plan(
+        profile, steps=6, forecaster="ForecasterStats",
+        estimator_kwargs={"order": [1, 0, 0], "seasonal_order": [0, 1, 1]},
+    )
+    default = assistant.plan(profile, steps=6, forecaster="ForecasterStats")
+
+    assert (
+        "No lag or window features: the ARIMA order is the one requested "
+        "(`order`=(1, 0, 0)) and the model is not selected automatically. "
+        "`seasonal_order` was not given, so the model has no seasonal "
+        "component (`seasonal_order`=(0, 0, 0))."
+    ) in given.explanation
+    assert (
+        "No lag or window features: the ARIMA orders are the ones requested "
+        "(`order`=(1, 0, 0), `seasonal_order`=(0, 1, 1)), so the model is "
+        "not selected automatically."
+    ) in seasonal.explanation
+    assert (
+        "the statistical model estimates its own autoregressive and seasonal "
+        "structure."
+    ) in default.explanation
+
+
+@pytest.mark.parametrize(
+    "freq, estimator_kwargs",
+    [
+        ("3D", {"order": [1, 0, 0], "seasonal_order": [1, 0, 0]}),
+        ("MS", {"order": [1, 0, 0], "seasonal_order": [1, 0, 0], "m": 1}),
+    ],
+    ids=["frequency without a seasonal period", "m=1 given"],
+)
+def test_plan_InvalidInputError_when_arima_seasonal_order_and_no_seasonal_period(
+    freq, estimator_kwargs
+):
+    """
+    Test that plan() rejects a given `seasonal_order` other than (0, 0, 0)
+    without a seasonal period (data every three days gets no `m`, or `m=1`
+    given), with the error of the `Arima` constructor of skforecast, instead
+    of a plan whose script fails when it runs.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(
+        data        = pd.DataFrame({
+            "date": pd.date_range("2020-01-01", periods=60, freq=freq),
+            "y":    np.arange(60, dtype=float) % 7,
+        }),
+        target      = "y",
+        date_column = "date",
+    )
+
+    err_msg = re.escape(
+        "`estimator_kwargs` is not valid for Arima: `seasonal_order` = "
+        "(1, 0, 0) needs a seasonal period, but `m` = 1."
+    )
+    with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
+        assistant.plan(
+            profile, steps=6, forecaster="ForecasterStats",
+            estimator_kwargs=estimator_kwargs,
+        )
+
+    assert exc_info.value.field == "estimator_kwargs"
+
+
+def test_plan_output_when_arima_non_seasonal_order_and_no_seasonal_period():
+    """
+    Test that `seasonal_order=(0, 0, 0)` without `order` is accepted when
+    the frequency has no seasonal period (data every three days gets no
+    `m`), since skforecast then selects a non-seasonal model.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(
+        data=df_every_three_days, target="y", date_column="date"
+    )
+
+    plan = assistant.plan(
+        profile, steps=4, forecaster="ForecasterStats",
+        estimator_kwargs={"seasonal_order": [0, 0, 0]},
+    )
+    code = assistant.forecast_code(profile=profile, plan=plan).code
+
+    assert profile.data_profile.frequency == "3D"
+    assert "    estimator = Arima(order=None, seasonal_order=(0, 0, 0)),\n" in code

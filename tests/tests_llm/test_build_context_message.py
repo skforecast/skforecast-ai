@@ -130,11 +130,31 @@ def test_serialize_dataframe_summary_breaks_pred_down_by_level():
     assert "Per-level summary of lower_bound" not in result
 
 
+def test_serialize_dataframe_summary_breaks_pred_down_by_level_when_median_is_a_bound():
+    """
+    Test that a truncated multi-series frame of a foundation backtest whose
+    interval has 0.5 as a bound breaks down `pred` by level, the point
+    forecast, and not `q_0.5`, which is a bound there.
+    """
+    df = pd.DataFrame({
+        "level": ["a"] * 20 + ["b"] * 20,
+        "pred": np.concatenate([np.arange(20, dtype=float), np.arange(100, 120, dtype=float)]),
+        "q_0.5": np.full(40, 50.0),
+        "q_0.9": np.full(40, 200.0),
+    })
+    result = _serialize_dataframe(df)
+    assert "Per-level summary of pred (all rows):" in result
+    assert "  a: min=0.0, max=19.0, mean=9.5" in result
+    assert "  b: min=100.0, max=119.0, mean=109.5" in result
+    assert "Per-level summary of q_0.5" not in result
+
+
 def test_serialize_dataframe_summary_breaks_median_down_by_level_without_pred():
     """
-    Test that a truncated multi-series frame of quantile predictions, which
-    has no `pred` column, breaks down the median `q_0.5` by level instead,
-    the point forecast of a foundation model.
+    Test that a truncated multi-series frame of quantile predictions without
+    a `pred` column, as a foundation backtest with an interval saved by a
+    version before 0.6.0 (skforecast 0.27 or earlier) has it, breaks down
+    the median `q_0.5` by level instead, its point forecast.
     """
     df = pd.DataFrame({
         "level": ["a"] * 20 + ["b"] * 20,

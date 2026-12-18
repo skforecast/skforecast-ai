@@ -6,7 +6,8 @@
 ################################################################################
 
 from ..schemas import DataProfile, ForecastPlan, FutureExogFile, RenderedScript
-from .._validation import validate_kwarg_names
+from .._validation import resolve_arima_kwargs, validate_kwarg_names
+from ..recommendation.missing_values import holdout_masks_missing
 from ._helpers import (
     _comment_text,
     _emit_aligned_kwargs,
@@ -62,18 +63,32 @@ def _emit_forecaster_creation_statistical(
     plan: ForecastPlan,
     profile: DataProfile,
 ) -> None:
-    """Append ForecasterStats (Auto-ARIMA) construction code."""
+    """
+    Append ForecasterStats construction code.
+
+    The orders are selected automatically (Auto-ARIMA) unless the plan gives
+    `order`. A given `order` without `seasonal_order` is written with
+    `seasonal_order=(0, 0, 0)`, with a comment that says so: skforecast
+    fits no given model otherwise, and the script shows what it fits.
+    """
 
     m = _get_seasonal_period(profile.frequency)
-    arima_defaults: dict[str, object] = {"order": None, "seasonal_order": None}
-    if m is not None:
-        arima_defaults["m"] = m
     validate_kwarg_names(plan.estimator_kwargs)
-    arima_kwargs = {**arima_defaults, **(plan.estimator_kwargs or {})}
+    arima_kwargs, seasonal_order_defaulted = resolve_arima_kwargs(
+        plan.estimator_kwargs, m
+    )
     arima_params = ", ".join(f"{k}={repr(v)}" for k, v in arima_kwargs.items())
     estimator_str = f"Arima({arima_params})"
 
-    lines.append("# Create forecaster (Auto-ARIMA)")
+    if arima_kwargs["order"] is None:
+        lines.append("# Create forecaster (Auto-ARIMA)")
+    else:
+        lines.append("# Create forecaster (ARIMA with the given order)")
+        if seasonal_order_defaulted:
+            lines.append(
+                "# `seasonal_order` was not given, so the model has no "
+                "seasonal component"
+            )
     lines.append("forecaster = ForecasterStats(")
     lines.append(f"    estimator = {estimator_str},")
     lines.append(")")
@@ -191,6 +206,7 @@ def render_forecast_statistical(
             pred_expr=pred_expr,
             train_expr=f"data_train[{repr(target)}]",
             metrics_to_compute=plan.metrics_to_compute,
+            masked=holdout_masks_missing(profile, plan),
         )
         core_lines.append("")
         _emit_production_note(core_lines, use_exog=use_exog)

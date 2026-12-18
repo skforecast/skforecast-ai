@@ -16,6 +16,7 @@ from skforecast_ai.profiling.data_profile import DAYFIRST_FRAME_HINT, DAYFIRST_H
 from skforecast_ai.schemas import DataProfile, SeriesLengthInfo
 
 from ..fixtures_assistant import (
+    df_hourly_madrid,
     df_multi_long_integer_ids,
     df_multi_long_numeric_ids,
     df_no_sundays_long,
@@ -161,7 +162,7 @@ def test_create_data_profile_output_when_date_column_is_string_dtype():
     object column that parses to datetime.
     """
     df = df_single_daily.reset_index()
-    df.rename(columns={"index": "fecha"}, inplace=True)
+    df = df.rename(columns={"index": "fecha"})
     df["fecha"] = df["fecha"].astype(str)
 
     profile = create_data_profile(data=df, target="y", date_column="fecha")
@@ -243,7 +244,7 @@ def test_create_data_profile_output_when_csv_path_input_string_dtype(tmp_path):
     
     # Export without index
     df = df_single_daily.reset_index()
-    df.rename(columns={"index": "date"}, inplace=True)
+    df = df.rename(columns={"index": "date"})
     df.to_csv(csv_file, index=False)
 
     # We mock pd.read_csv to return a DataFrame where the date column is explicitly 'string' dtype.
@@ -390,7 +391,7 @@ def test_create_data_profile_output_when_daily_data_closed_on_sundays():
     `create_cv` names. In long format, each shop is read on its own range.
     """
     dates = pd.date_range("2023-01-02", periods=364, freq="D")
-    dates = dates[dates.dayofweek != 6]
+    dates = dates[dates.day_of_week != 6]
     df = pd.DataFrame({"y": np.arange(len(dates), dtype=float)}, index=dates)
 
     profile = create_data_profile(df, target="y")
@@ -941,7 +942,7 @@ _LONG_KWARGS = {"target": "value", "date_column": "date", "series_id_column": "s
 
 def _weekly(data: pd.DataFrame, series: str) -> pd.DataFrame:
     """Keep only the Sundays of one series of `df_items_sales_long`."""
-    return data[(data["series"] != series) | (data["date"].dt.dayofweek == 6)]
+    return data[(data["series"] != series) | (data["date"].dt.day_of_week == 6)]
 
 
 @pytest.mark.parametrize(
@@ -1010,7 +1011,7 @@ def test_create_data_profile_InvalidInputError_when_long_weekly_series_has_gap()
     """
     weekly = df_items_sales_long[
         (df_items_sales_long["series"] == "item_3")
-        & (df_items_sales_long["date"].dt.dayofweek == 6)
+        & (df_items_sales_long["date"].dt.day_of_week == 6)
     ].drop(index=[261])
     data = pd.concat(
         [df_items_sales_long[df_items_sales_long["series"] != "item_3"], weekly]
@@ -1033,7 +1034,7 @@ def test_create_data_profile_InvalidInputError_when_long_aware_weekly_series():
     data = df_items_sales_long.assign(
         date=df_items_sales_long["date"].dt.tz_localize("Europe/Madrid")
     )
-    weekly = data[(data["series"] == "item_3") & (data["date"].dt.dayofweek == 6)]
+    weekly = data[(data["series"] == "item_3") & (data["date"].dt.day_of_week == 6)]
     data = pd.concat([data[data["series"] != "item_3"], weekly])
 
     err_msg = re.escape(
@@ -1320,6 +1321,32 @@ def test_create_data_profile_output_when_long_hourly_dates_time_zone_aware():
         "Missing timestamps: 2 timestamps of frequency 'h' are missing from the "
         "date range. asfreq() inserts them as rows with missing values."
     ]
+
+
+def test_create_data_profile_output_when_hourly_dates_at_midnight_with_time_zone():
+    """
+    Test that hourly dates in a time zone, across the change to summer time,
+    are written with their time also at midnight, where the date alone was
+    read as a time that is missing: `start_date` in local time without its
+    UTC offset, as `time_zone` says, and the first and last dates of the
+    series with the offset of their day, as their other hours are.
+    """
+    profile = create_data_profile(
+        data=df_hourly_madrid, target="load", date_column="date"
+    )
+
+    assert profile.frequency == "h"
+    assert profile.time_zone == "Europe/Madrid"
+    assert profile.dates_have_time is True
+    assert profile.start_date == "2024-03-20 00:00:00"
+    assert profile.span_start_date == "2024-03-20 00:00:00"
+    assert profile.series_lengths == {
+        "load": SeriesLengthInfo(
+            start  = "2024-03-20 00:00:00+01:00",
+            end    = "2024-04-09 00:00:00+02:00",
+            length = 480,
+        )
+    }
 
 
 def test_create_data_profile_output_when_long_dates_all_missing():

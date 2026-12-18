@@ -35,13 +35,13 @@ def test_describe_left_out_of_folds_output_when_ForecasterRecursiveMultiSeries()
 def test_describe_left_out_of_folds_output_when_ForecasterFoundation():
     """
     Test that the reason of a ForecasterFoundation model is its context,
-    with the context length of the model (8192 for Chronos-2 small).
+    with the context length of the model (32768 for Chronos-3 small).
     """
     result = describe_left_out_of_folds({"item_2": (6, 7)}, plan_long_foundation)
 
     assert result == (
         f"{_START}'item_2': in 6 of its 7 folds with values{_END}"
-        "ForecasterFoundation leaves a series out of a fold when the 8192 "
+        "ForecasterFoundation leaves a series out of a fold when the 32768 "
         "observations before the fold, the context of the model, have no "
         "value of it."
     )

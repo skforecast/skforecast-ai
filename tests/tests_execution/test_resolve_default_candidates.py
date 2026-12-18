@@ -114,7 +114,7 @@ def test_resolve_default_candidates_leaves_out_an_estimator_not_installed(
     ]
     assert resolved.backend_note == (
         "ForecasterFoundation left out: its default model "
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
         "which is not installed (pip install skforecast-ai[foundation]). "
         "ForecasterRecursiveMultiSeries+XGBRegressor left out: XGBRegressor "
         "needs the 'xgboost' package, which is not installed (pip install "
@@ -153,7 +153,7 @@ def test_resolve_default_candidates_keeps_an_estimator_installed(monkeypatch):
     ]
     assert resolved.backend_note == (
         "ForecasterFoundation left out: its default model "
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
         "which is not installed (pip install skforecast-ai[foundation])."
     )
 

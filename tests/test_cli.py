@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 import typer
 from typer.testing import CliRunner
+from skforecast.exceptions import MissingValuesWarning
 from skforecast.exceptions.exceptions import rich_warning_handler
 
 from skforecast_ai.cli import (
@@ -38,6 +39,7 @@ from .fixtures_csv_dialect import (
     write_excel_es,
     write_thousands,
 )
+from .fixtures_datasets import df_h2o
 from .fixtures_assistant import (
     df_categorical_exog,
     df_day_first,
@@ -370,6 +372,44 @@ class TestPlan:
         )
         assert result.exit_code != 0
         assert "Invalid JSON" in result.output
+
+    def test_plan_estimator_kwargs_arima_order_as_json_list(self, tmp_path):
+        """
+        Plan with a JSON list for the ARIMA `order` (JSON has no tuples)
+        keeps it as given in the plan and says in the explanation that the
+        model is not selected automatically.
+        """
+        csv_path = _write_csv(tmp_path, df_h2o.reset_index())
+        result = runner.invoke(
+            app,
+            ["plan", csv_path, "--target", "x", "--date-column", "fecha",
+             "--steps", "6", "--forecaster", "ForecasterStats",
+             "--estimator-kwargs", '{"order": [1, 0, 0]}',
+             "--format", "json", "--quiet"],
+        )
+        assert result.exit_code == 0
+        plan = json.loads(result.output)["plan"]
+        assert plan["estimator_kwargs"] == {"order": [1, 0, 0]}
+        assert "the model is not selected automatically" in plan["explanation"]
+
+    def test_plan_estimator_kwargs_arima_orders_rejected(self, tmp_path):
+        """
+        Plan with ARIMA orders that skforecast cannot fit exits with an
+        error that says what to pass, before any script runs.
+        """
+        csv_path = _write_csv(tmp_path, df_h2o.reset_index())
+        result = runner.invoke(
+            app,
+            ["plan", csv_path, "--target", "x", "--date-column", "fecha",
+             "--steps", "6", "--forecaster", "ForecasterStats",
+             "--estimator-kwargs", '{"seasonal_order": [1, 0, 0]}', "--quiet"],
+        )
+        assert result.exit_code != 0
+        output = " ".join(result.output.split())
+        assert (
+            "`estimator_kwargs` gives `seasonal_order`=(1, 0, 0) without "
+            "`order`: ForecasterStats selects the ARIMA orders automatically"
+        ) in output
 
     def test_plan_estimator_kwargs_not_dict(self, tmp_path):
         """
@@ -758,6 +798,35 @@ class TestForecast:
         assert len(data["metrics"]) == 1
         assert "mean_absolute_error" in data["metrics"][0]
         assert len(data["predictions"]) == 5
+
+    def test_forecast_with_test_size_says_which_test_dates_it_leaves_out(
+        self, tmp_path
+    ):
+        """
+        Forecast --test-size with two test dates without a value measures the
+        other three, prints n_evaluated, and says which dates the metrics
+        leave out in a panel after them.
+        """
+        data = df_single.copy()
+        data.loc[data.index[[-4, -2]], "sales"] = np.nan
+        csv_path = _write_csv(tmp_path, data)
+        with pytest.warns(MissingValuesWarning, match="Interleaved NaN/inf"):
+            result = runner.invoke(
+                app,
+                ["forecast", csv_path, "--target", "sales", "--date-column",
+                 "date", "--steps", "5", "--test-size", "5", "--quiet"],
+            )
+        assert result.exit_code == 0, result.output
+        assert "n_evaluated" in result.output
+        # Every box drawing character: rich draws the panel with square
+        # corners on a legacy Windows console, and with round ones elsewhere.
+        output = " ".join(re.sub("[\u2500-\u257f]", " ", result.output).split())
+        assert (
+            "Hold-out Evaluation The metrics leave out 2 of the 5 test dates, "
+            "without an observed value of the target, and are measured on the "
+            "other 3 (n_evaluated)." in output
+        )
+        assert output.index("n_evaluated") < output.index("Hold-out Evaluation")
 
     def test_forecast_with_exog(self, tmp_path):
         """
@@ -1401,7 +1470,7 @@ class TestBacktest:
         assert result.stdout == ""
         assert (
             "Error: This backtest is above the threshold of an expensive run (50 "
-            "estimator fits or 2000 inference windows), so it needs a "
+            "estimator fits or 500 inference windows), so it needs a "
             "confirmation and nothing ran. ForecasterDirect will be fit 60 times "
             "(6 trainings x 10 estimators)."
         ) in stderr
@@ -1870,6 +1939,118 @@ class TestCompare:
         assert result.exit_code == 0, result.output
         data = json.loads(result.output)
         assert data["ranking_metric"] == "mean_absolute_scaled_error"
+
+
+# ---------------------------------------------------------------------------
+# Banner of pydantic-ai
+# ---------------------------------------------------------------------------
+
+
+class TestPydanticAiBanner:
+    """Tests for the banner of pydantic-ai in the commands that call the LLM."""
+
+    @staticmethod
+    def _record_banner(monkeypatch, method):
+        """
+        Replace `ForecastingAssistant.<method>` with one that records the
+        banner switch of pydantic-ai when the command calls it, and stops
+        the command there.
+        """
+        import pydantic_ai
+
+        monkeypatch.setattr(pydantic_ai, "BANNER_ENABLED", True)
+        monkeypatch.delenv("SKFORECAST_AI_LLM", raising=False)
+        monkeypatch.setenv("OPENAI_API_KEY", "key-marker")
+        monkeypatch.setattr("skforecast_ai.cli.load_config", lambda: {})
+        seen = []
+
+        def record(self, *args, **kwargs):
+            seen.append(pydantic_ai.BANNER_ENABLED)
+            raise RuntimeError("stopped by the test")
+
+        monkeypatch.setattr(ForecastingAssistant, method, record)
+        return seen
+
+    @pytest.mark.parametrize(
+        "args, method, enabled",
+        [
+            (["ask", "What is skforecast?"], "ask", False),
+            (["check-llm", "--test-call"], "check_llm", False),
+            (["check-llm"], "check_llm", True),
+        ],
+        ids=["ask", "check-llm with a test call", "check-llm without a call"],
+    )
+    def test_banner_off_before_the_command_calls_the_llm(
+        self, monkeypatch, args, method, enabled
+    ):
+        """
+        `ask` and `check-llm --test-call` turn off the banner of pydantic-ai
+        before they call the LLM; `check-llm` without a call leaves it as it
+        was.
+        """
+        seen = self._record_banner(monkeypatch, method)
+
+        result = runner.invoke(app, [*args, "--llm", "openai:gpt-5.5", "--quiet"])
+
+        assert result.exit_code != 0
+        assert seen == [enabled]
+
+    @pytest.mark.parametrize(
+        "prompt, enabled",
+        [(["--prompt", "Weekly seasonality."], False), ([], True)],
+        ids=["with a prompt", "without a prompt"],
+    )
+    def test_banner_off_when_refine_plan_has_a_prompt(
+        self, tmp_path, monkeypatch, prompt, enabled
+    ):
+        """
+        `refine-plan --prompt` turns off the banner of pydantic-ai before it
+        refines the plan; without a prompt, which calls no LLM, the banner is
+        left as it was.
+        """
+        csv_path = _write_csv(tmp_path, df_single)
+        planned = runner.invoke(
+            app,
+            ["plan", csv_path, "--target", "sales", "--date-column", "date",
+             "--steps", "5", "--format", "json", "--quiet"],
+        )
+        plan_file = tmp_path / "plan.json"
+        plan_file.write_text(planned.output)
+        seen = self._record_banner(monkeypatch, "refine_plan")
+
+        result = runner.invoke(
+            app,
+            ["refine-plan", "--from-plan", str(plan_file), *prompt,
+             "--llm", "openai:gpt-5.5", "--quiet"],
+        )
+
+        assert result.exit_code != 0
+        assert seen == [enabled]
+
+    @pytest.mark.parametrize(
+        "prompt, enabled",
+        [(["--prompt", "Retrain every week."], False), ([], True)],
+        ids=["with a prompt", "without a prompt"],
+    )
+    def test_banner_off_when_backtest_has_a_prompt(
+        self, tmp_path, monkeypatch, prompt, enabled
+    ):
+        """
+        `backtest --prompt` turns off the banner of pydantic-ai before it
+        creates the cross-validation strategy; without a prompt, which calls
+        no LLM, the banner is left as it was.
+        """
+        csv_path = _write_csv(tmp_path, df_single)
+        seen = self._record_banner(monkeypatch, "create_cv")
+
+        result = runner.invoke(
+            app,
+            ["backtest", csv_path, "--target", "sales", "--date-column", "date",
+             "--steps", "5", *prompt, "--llm", "openai:gpt-5.5", "--quiet"],
+        )
+
+        assert result.exit_code != 0
+        assert seen == [enabled]
 
 
 # ---------------------------------------------------------------------------
@@ -3143,3 +3324,31 @@ class TestDayFirstDates:
             "exog_future['date'] = pd.to_datetime(exog_future['date'])\n"
             in data["code"]
         )
+
+
+# ---------------------------------------------------------------------------
+# ARIMA orders through forecast-code
+# ---------------------------------------------------------------------------
+
+
+class TestForecastCodeArimaOrder:
+    """Tests for the ARIMA `order` given to `forecast-code`."""
+
+    def test_forecast_code_arima_order_as_json_list(self, tmp_path):
+        """
+        forecast-code writes the model the JSON `order` asks for, with the
+        `seasonal_order` the script adds and the comment that says so.
+        """
+        csv_path = _write_csv(tmp_path, df_h2o.reset_index())
+        result = runner.invoke(
+            app,
+            ["forecast-code", csv_path, "--target", "x", "--date-column", "fecha",
+             "--steps", "6", "--forecaster", "ForecasterStats",
+             "--estimator-kwargs", '{"order": [1, 0, 0]}', "--quiet"],
+        )
+        assert result.exit_code == 0
+        assert "# Create forecaster (ARIMA with the given order)" in result.output
+        assert (
+            "estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),"
+        ) in result.output
+

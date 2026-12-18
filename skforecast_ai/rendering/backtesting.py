@@ -117,6 +117,42 @@ def _emit_cv_configuration(
     lines.append("")
 
 
+def _emit_error_by_step(
+    lines: list[str],
+    *,
+    per_series: bool,
+) -> None:
+    """
+    Append the mean absolute error by step of the horizon, computed from the
+    `step`, `y_true` and point prediction columns of the backtesting
+    predictions (skforecast 0.27 or later).
+
+    Every prediction counts, also a date that overlapping folds predict at
+    two steps, and those without an observed value are skipped, as in the
+    metrics. With several series (a `level` column), there is one row per
+    series and step, since an error averaged across series would mix their
+    scales. Every backtesting function of skforecast 0.28 returns the point
+    prediction as `pred`, also `backtesting_foundation` with `quantiles`.
+    """
+
+    by = "[predictions['level'], predictions['step']]" if per_series else (
+        "predictions['step']"
+    )
+    title = "# Mean absolute error by step of the horizon"
+    if per_series:
+        title += ", per series"
+    lines.append("")
+    lines.append(title)
+    lines.append("error_by_step = (")
+    lines.append("    (predictions['y_true'] - predictions['pred'])")
+    lines.append("    .abs()")
+    lines.append(f"    .groupby({by})")
+    lines.append("    .mean()")
+    lines.append("    .reset_index(name='mean_absolute_error')")
+    lines.append(")")
+    lines.append("print(error_by_step)")
+
+
 def _emit_backtesting_call(
     lines: list[str],
     plan: ForecastPlan,
@@ -162,6 +198,7 @@ def _emit_backtesting_call(
     lines.append("")
     lines.append("print(metrics)")
     lines.append("print(predictions.head())")
+    _emit_error_by_step(lines, per_series=False)
 
 
 def _emit_backtesting_call_multiseries(
@@ -207,6 +244,7 @@ def _emit_backtesting_call_multiseries(
     lines.append("")
     lines.append("print(metrics)")
     lines.append("print(predictions.head())")
+    _emit_error_by_step(lines, per_series=True)
 
 
 def render_backtesting_single_series(
@@ -426,16 +464,23 @@ def render_backtesting_multivariate(
 
 
 def _get_quantiles_from_plan(plan: ForecastPlan) -> list[float] | None:
-    """Derive quantiles list from plan.interval, or None if no intervals."""
+    """
+    Quantiles that the backtest of a foundation plan asks for: the bounds of
+    the interval of the plan, or `[0.1, 0.9]` for a plan with an
+    `interval_method` and no `interval`, as the forecast script. None
+    without `interval_method`.
+
+    The median is not added: since skforecast 0.28, `backtesting_foundation`
+    with `quantiles` returns the point forecast of `predict` as `pred` and
+    computes the metrics with it, and that forecast is not the median for
+    every model (TabICL, Nori, TabPFN-TS with another `point_estimate`).
+    """
 
     if plan.interval_method is None:
         return None
     if plan.interval is not None:
-        quantiles = list(plan.interval)
-        if 0.5 not in quantiles:
-            quantiles = sorted([quantiles[0], 0.5, quantiles[1]])
-        return quantiles
-    return [0.1, 0.5, 0.9]
+        return list(plan.interval)
+    return [0.1, 0.9]
 
 
 def _emit_backtesting_call_foundation(
@@ -444,6 +489,7 @@ def _emit_backtesting_call_foundation(
     *,
     series_expr: str,
     exog_expr: str | None,
+    per_series: bool,
 ) -> None:
     """Append backtesting_foundation call."""
 
@@ -471,6 +517,7 @@ def _emit_backtesting_call_foundation(
     lines.append("")
     lines.append("print(metrics)")
     lines.append("print(predictions.head())")
+    _emit_error_by_step(lines, per_series=per_series)
 
 
 def render_backtesting_foundation(
@@ -542,6 +589,7 @@ def render_backtesting_foundation(
         plan,
         series_expr=series_expr,
         exog_expr=exog_expr,
+        per_series=is_multi_series,
     )
 
     return RenderedScript(
@@ -587,6 +635,7 @@ def _emit_backtesting_call_statistical(
     lines.append("")
     lines.append("print(metrics)")
     lines.append("print(predictions.head())")
+    _emit_error_by_step(lines, per_series=False)
 
 
 def render_backtesting_statistical(

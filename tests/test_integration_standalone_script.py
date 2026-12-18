@@ -1,5 +1,6 @@
 # Integration test: the standalone script reproduces the executed workflow
 
+import json
 import re
 import subprocess
 import sys
@@ -368,6 +369,66 @@ def test_standalone_script_matches_forecast_when_statistical(tmp_path):
     _assert_same_predictions(_run_standalone(code, tmp_path), executed.predictions)
 
 
+def test_standalone_script_matches_forecast_when_arima_order_given(tmp_path):
+    """
+    Test that the ForecasterStats script of a plan with only `order`, run as
+    a file, fits the model asked for: it yields the predictions of forecast()
+    and those of `Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0))` fitted by
+    hand on the same training data (values taken from skforecast), not those
+    of the automatic selection that skforecast used to run in its place.
+    """
+    csv_path = tmp_path / "h2o.csv"
+    df_h2o.to_csv(csv_path)
+    assistant = ForecastingAssistant()
+    kwargs = dict(
+        data=csv_path, target="x", date_column="fecha", steps=6,
+        test_size=6, forecaster="ForecasterStats",
+        estimator_kwargs={"order": [1, 0, 0]},
+    )
+
+    code = assistant.forecast_code(**kwargs).code
+    executed = assistant.forecast(**kwargs)
+    standalone = _run_standalone(code, tmp_path)
+
+    assert "estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12)," in code
+    _assert_same_predictions(standalone, executed.predictions)
+    np.testing.assert_allclose(
+        standalone["pred"].to_numpy(),
+        [1.083051, 1.010886, 0.95521, 0.912255, 0.879115, 0.853547],
+        rtol=1e-5,
+    )
+
+
+def test_standalone_backtesting_script_matches_backtest_when_arima_order_given(
+    tmp_path,
+):
+    """
+    Test that the backtesting script of a ForecasterStats plan with only
+    `order`, run as a file, yields the predictions of backtest(), whose first
+    fold is the model fitted by hand.
+    """
+    csv_path = tmp_path / "h2o.csv"
+    df_h2o.to_csv(csv_path)
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+    kwargs = dict(
+        data=csv_path, target="x", date_column="fecha", cv=cv,
+        forecaster="ForecasterStats", estimator_kwargs={"order": [1, 0, 0]},
+    )
+
+    code = assistant.backtest_code(**kwargs).code
+    executed = assistant.backtest(**kwargs, show_progress=False)
+    standalone = _run_standalone(code, tmp_path)
+
+    np.testing.assert_allclose(
+        standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
+        rtol=1e-6,
+    )
+    np.testing.assert_allclose(
+        standalone["pred"].to_numpy()[:3], [1.083051, 1.010886, 0.95521], rtol=1e-5
+    )
+
+
 def test_standalone_script_matches_forecast_when_baseline(tmp_path):
     """
     Test that the ForecasterEquivalentDate (baseline) script, with conformal
@@ -413,6 +474,40 @@ def test_standalone_backtesting_script_matches_backtest(tmp_path):
     standalone = _run_standalone(code, tmp_path)
     np.testing.assert_allclose(
         standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
+        rtol=1e-6,
+    )
+
+
+def test_standalone_backtesting_script_matches_backtest_when_stats_and_last_fold_missing(
+    tmp_path,
+):
+    """
+    Test that the backtesting script of ForecasterStats run as a file gives
+    the metrics, `n_evaluated` included, and the predictions of backtest()
+    when a date of the last fold, which no fold trains on, is missing from
+    the CSV: the check that lets it run and the script that runs agree.
+    """
+    csv_path = tmp_path / "h2o.csv"
+    df_h2o.drop(index=df_h2o.index[200]).to_csv(csv_path)
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=12, initial_train_size=150, refit=False)
+
+    code = assistant.backtest_code(
+        data=csv_path, target="x", date_column="fecha", cv=cv,
+        forecaster="ForecasterStats",
+    ).code
+    executed = assistant.backtest(
+        data=csv_path, target="x", date_column="fecha", cv=cv,
+        forecaster="ForecasterStats", show_progress=False,
+    )
+
+    standalone = _run_standalone(code, tmp_path)
+    _assert_same_predictions(standalone, executed.predictions)
+    metrics = _run_standalone(code, tmp_path, variable="metrics")
+    assert list(metrics.columns) == list(executed.metrics.columns)
+    assert metrics["n_evaluated"].tolist() == [53]
+    np.testing.assert_allclose(
+        metrics.to_numpy(dtype=float), executed.metrics.to_numpy(dtype=float),
         rtol=1e-6,
     )
 
@@ -561,7 +656,21 @@ _monthly = pd.DataFrame(
             ).to_csv(path, index=False),
             {},
             "%Y%m%d",
-            "data = pd.read_csv({path!r})\n",
+            "data = pd.read_csv({path!r})\n"
+            "data['date'] = data['date'].astype(str)\n",
+        ),
+        (
+            _daily,
+            lambda path, frame: path.write_text(
+                "date,y\n" + "".join(
+                    f"{date:%Y%m%d} ,{value}\n"
+                    for date, value in zip(frame["date"], frame["y"])
+                )
+            ),
+            {},
+            "%Y%m%d",
+            "data = pd.read_csv({path!r})\n"
+            "data['date'] = data['date'].astype(str)\n",
         ),
         (
             _daily,
@@ -578,6 +687,7 @@ _monthly = pd.DataFrame(
         "day first monthly told from regularity",
         "us monthly told from regularity",
         "whole numbers yyyymmdd",
+        "whole numbers before a space",
         "German Excel with thousands",
     ],
 )
@@ -589,10 +699,11 @@ def test_standalone_script_matches_forecast_when_csv_dates_need_a_format(
     format (day first after a first date that reads month first, monthly
     dates that read both ways with `dayfirst` or in the only order in which
     they are regular, day first or month first as a US file writes them,
-    whole numbers such as 20200131, and the German Excel with '15.01.2020'
-    and '1.234,56') is read with that format by forecast() and by the
-    script run as a file, with the predictions of the same data written in
-    ISO 8601 by `to_csv()`.
+    whole numbers such as 20200131, which the script turns into text, also
+    with a space before the separator, and the German Excel with
+    '15.01.2020' and '1.234,56') is read with that format by forecast() and
+    by the script run as a file, with the predictions of the same data
+    written in ISO 8601 by `to_csv()`.
     """
     csv_path = tmp_path / "data.csv"
     write(csv_path, frame)
@@ -2011,3 +2122,99 @@ def test_standalone_script_reads_exog_future_csv_when_future_exog_in_memory(
     _assert_same_predictions(
         _run_standalone(executed.code, tmp_path), executed.predictions
     )
+
+
+def _run_standalone_values(script: str, workdir, names: list[str]) -> dict:
+    """
+    Run a generated script in a fresh interpreter, as `_run_standalone`
+    does, and collect the scalar variables `names` (the metrics of a single
+    series, which the script keeps as numbers, not in a table).
+    """
+    script_path = workdir / "script.py"
+    script_path.write_text(script, encoding="utf-8")
+    export_path = workdir / "values.json"
+    wrapper = workdir / "run_values.py"
+    wrapper.write_text(textwrap.dedent(f"""
+        import json
+        import runpy
+        namespace = runpy.run_path({str(script_path)!r})
+        values = {{name: float(namespace[name]) for name in {names!r}}}
+        with open({str(export_path)!r}, "w") as file:
+            json.dump(values, file)
+    """))
+
+    proc = subprocess.run(
+        [sys.executable, str(wrapper)],
+        cwd=workdir, capture_output=True, text=True, timeout=600,
+    )
+    assert proc.returncode == 0, proc.stderr[-3000:]
+
+    return json.loads(export_path.read_text())
+
+
+def test_standalone_script_matches_forecast_when_test_dates_without_value(tmp_path):
+    """
+    Test that the script of a single series evaluation whose test split has
+    2 dates without a value, run as a file, leaves them out of its metrics
+    as forecast() does: same metrics and the same `n_evaluated`, 10 of 12.
+    """
+    data = df_h2o.copy()
+    data.iloc[[-9, -5], 0] = np.nan
+    csv_path = tmp_path / "h2o.csv"
+    data.rename_axis("date").reset_index().to_csv(csv_path, index=False)
+    assistant = ForecastingAssistant()
+    kwargs = dict(
+        data=csv_path, target="x", date_column="date", steps=12, test_size=12,
+        estimator="Ridge",
+    )
+
+    with pytest.warns(MissingValuesWarning):
+        executed = assistant.forecast(**kwargs)
+    values = _run_standalone_values(
+        executed.code, tmp_path, ["mae", "rmse", "mase", "mape", "n_evaluated"]
+    )
+
+    assert "evaluated = actual.notna().to_numpy()\n" in executed.code
+    assert values["n_evaluated"] == 10
+    assert executed.metrics["n_evaluated"].tolist() == [10]
+    np.testing.assert_allclose(
+        [values["mae"], values["rmse"], values["mase"], values["mape"]],
+        executed.metrics.iloc[0, :4].to_numpy(dtype=float),
+        rtol=1e-12,
+    )
+
+
+@pytest.mark.parametrize("data_format", ["wide", "long"])
+def test_standalone_script_matches_forecast_when_a_series_lacks_a_test_value(
+    tmp_path, data_format
+):
+    """
+    Test that the multi-series script whose test split lacks the value of
+    'item_2' on 2012-04-25 (missing in wide format, an absent row in long
+    format), run as a file, gives the metrics table of forecast(), with
+    `n_evaluated` 6 for 'item_2' and 7 for the others.
+    """
+    if data_format == "wide":
+        data = df_items_sales_wide.copy()
+        data.loc["2012-04-25", "item_2"] = np.nan
+        data = data.rename_axis("date").reset_index()
+        kwargs = {"target": list(df_items_sales_wide.columns)}
+    else:
+        data = df_items_sales_long[
+            ~(
+                (df_items_sales_long["series"] == "item_2")
+                & (df_items_sales_long["date"] == "2012-04-25")
+            )
+        ]
+        kwargs = {"target": "value", "series_id_column": "series"}
+    csv_path = tmp_path / "items.csv"
+    data.to_csv(csv_path, index=False)
+
+    with pytest.warns(MissingValuesWarning):
+        executed = ForecastingAssistant().forecast(
+            data=csv_path, date_column="date", steps=7, test_size=7, **kwargs
+        )
+    standalone = _run_standalone(executed.code, tmp_path, variable="metrics_df")
+
+    assert executed.metrics["n_evaluated"].tolist() == [7, 6, 7]
+    pd.testing.assert_frame_equal(standalone, executed.metrics)

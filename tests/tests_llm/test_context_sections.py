@@ -24,12 +24,15 @@ from skforecast_ai.llm.context import (
 )
 
 from tests.fixtures_assistant import df_single, make_comparison_result
+from tests.tests_execution.fixtures_prediction_dates import predictions_shifted
 from tests.fixtures_llm import (
     metrics_backtest_single,
     metrics_interval_multi,
     plan_single,
     predictions_backtest,
     predictions_backtest_multi,
+    profile_h2o_missing_timestamps,
+    profile_hourly_missing_timestamps,
     profile_single,
 )
 
@@ -301,6 +304,94 @@ def test_build_context_message_data_warning_of_exog_follows_the_plan():
     assert "- Data warning:" not in without_exog
 
 
+@pytest.mark.parametrize(
+    "missing_profile, expected",
+    [
+        (
+            profile_h2o_missing_timestamps,
+            "- Missing values in a plan: if a plan of this profile keeps the "
+            "recommended ForecasterRecursive with Ridge, its preprocessing step "
+            "handle_missing_values says: The target has missing timestamps "
+            "(asfreq() restores them as missing values): `dropna_from_series` "
+            "drops the training rows that read one, but ForecasterRecursive "
+            "with Ridge cannot predict from one. `forecast()` and `backtest()` "
+            "raise, naming the dates, if one is among the last values before "
+            "the dates they predict, those that the lags read (at the end of "
+            "the data, of the training dates of `test_size` or before a test "
+            "fold). The plan does not know where they are. An estimator that accepts "
+            "missing values (such as 'RandomForestRegressor') predicts from "
+            "them. Imputing the target, after asking the user, avoids these "
+            "errors. If a test date has no value, the metrics of a backtest or "
+            "of `test_size` leave it out. With another forecaster or estimator "
+            "the step differs.",
+        ),
+        (
+            profile_hourly_missing_timestamps,
+            "- Missing values in a plan: if a plan of this profile keeps the "
+            "recommended ForecasterRecursive with LGBMRegressor, its "
+            "preprocessing step handle_missing_values says: The target has "
+            "missing timestamps (asfreq() restores them as missing values): "
+            "LGBMRegressor trains and predicts with them. If a test date has no "
+            "value, the metrics of a backtest or of `test_size` leave it out. "
+            "With another forecaster or estimator the step differs.",
+        ),
+    ],
+    ids=["estimator_without_missing_values", "estimator_with_missing_values"],
+)
+def test_render_dataset_section_missing_values_plan_when_missing_timestamps(
+    missing_profile, expected
+):
+    """
+    Test that, for a profile on its own, the dataset says after the warning
+    of the missing timestamps what the plan of the recommended forecaster
+    and estimator would do with the rows `asfreq()` restores, as a condition
+    that names them: Ridge does not accept missing values, so the plan only
+    drops the training rows that read one (`dropna_from_series`);
+    LGBMRegressor trains and predicts with them.
+    """
+    section = render_dataset_section(missing_profile, missing_values_plan=True)
+    lines = section.splitlines()
+
+    assert lines[-3].startswith("- Data warning: Missing timestamps:")
+    assert lines[-2] == expected
+
+
+def test_render_dataset_section_missing_values_plan_left_out():
+    """
+    Test that the line about the missing values in a plan is left out when
+    not asked for (the default, a context with a plan, whose preprocessing
+    step says it) and when nothing is missing in the data.
+    """
+    by_default = render_dataset_section(profile_h2o_missing_timestamps)
+    nothing_missing = render_dataset_section(profile, missing_values_plan=True)
+
+    assert "Missing values in a plan" not in by_default
+    assert "Missing values in a plan" not in nothing_missing
+
+
+def test_build_context_message_missing_values_plan_only_without_plan():
+    """
+    Test that build_context_message says what a plan would do with the
+    missing timestamps only for a profile on its own: with a plan, its
+    preprocessing steps say it instead.
+    """
+    plan_missing = assistant.plan(profile_h2o_missing_timestamps, steps=12)
+
+    profile_only = build_context_message(profile=profile_h2o_missing_timestamps)
+    with_plan = build_context_message(
+        profile=profile_h2o_missing_timestamps, plan=plan_missing
+    )
+
+    assert "- Missing values in a plan: if a plan of this profile" in profile_only
+    assert "Missing values in a plan" not in with_plan
+    assert (
+        "  - [informational] The target has missing timestamps (asfreq() "
+        "restores them as missing values): `dropna_from_series` drops the "
+        "training rows that read one, but ForecasterRecursive with Ridge "
+        "cannot predict from one."
+    ) in with_plan
+
+
 def test_render_profile_decision_section_reports_temporal_structure():
     """
     Test that the profile decision carries the significant lags and the
@@ -403,9 +494,11 @@ def test_render_script_section_describes_backtesting_script(
         "mean_absolute_error, root_mean_squared_error, "
         "mean_absolute_scaled_error; one row per series when there are "
         "several; then `n_evaluated`, the number of points each row is "
-        "measured on, which is not a metric), and predictions of every fold "
+        "measured on, which is not a metric), predictions of every fold "
         "with the columns `fold`, `step` (the step of the horizon), "
-        "`y_true` (the observed value) and the point forecast `pred`\n"
+        "`y_true` (the observed value) and the point forecast `pred`, and "
+        "error_by_step (the mean absolute error of each step of the horizon, "
+        "per series and step when there are several)\n"
     ) in section
     assert "prediction: trains on all the data" not in section
 
@@ -425,11 +518,21 @@ def test_render_script_section_describes_backtesting_script(
             "foundation",
             [0.1, 0.9],
             "native",
-            "the quantiles of the forecast (`q_0.1`, `q_0.5`, `q_0.9`; `q_0.5` "
-            "is the point forecast)",
+            "the point forecast `pred` and the bounds of the interval "
+            "(`q_0.1`, `q_0.9`)",
+        ),
+        (
+            "foundation",
+            [0.5, 0.9],
+            "native",
+            "the point forecast `pred` and the bounds of the interval "
+            "(`q_0.5`, `q_0.9`)",
         ),
     ],
-    ids=["no interval", "interval", "foundation quantiles"],
+    ids=[
+        "no interval", "interval", "foundation quantiles",
+        "foundation quantiles with 0.5 as bound",
+    ],
 )
 def test_render_script_section_names_the_prediction_columns_of_a_backtest(
     task_type, interval, interval_method, expected
@@ -437,9 +540,10 @@ def test_render_script_section_names_the_prediction_columns_of_a_backtest(
     """
     Test that the outputs of a backtesting script name the columns of the
     forecast after the identifiers and `y_true`: the point forecast, the
-    bounds of the interval of the plan, or the quantiles of a foundation
-    model. With the identifiers alone, the point forecast and the interval
-    were taken as absent.
+    bounds of the interval of the plan, or `pred` and the quantiles of the
+    bounds of a foundation model, also when 0.5 is a bound, which is then
+    not the point forecast. With the identifiers alone, the point forecast
+    and the interval were taken as absent.
     """
     backtest_plan = plan.model_copy(update={
         "task_type"       : task_type,
@@ -450,7 +554,7 @@ def test_render_script_section_names_the_prediction_columns_of_a_backtest(
 
     section = render_script_section(backtest_plan, _BACKTEST_CODE, cv_config=cv_config)
 
-    assert f"`y_true` (the observed value) and {expected}\n" in section
+    assert f"`y_true` (the observed value) and {expected}, and error_by_step" in section
 
 
 def test_render_script_section_backtesting_script_says_how_to_get_its_metrics():
@@ -747,6 +851,22 @@ def test_render_predictions_section_treats_step_as_identifier(send_data):
     assert "fold:" not in section
     if not send_data:
         assert "Folds: 4\nSteps of the horizon: 1 to 5" in section
+
+
+def test_render_predictions_section_steps_range_with_predictions_off_the_data():
+    """
+    Test that the range of the steps is given in whole numbers when some
+    predictions have no step: skforecast leaves it missing in the
+    predictions dated at times that are not in the data, which turns the
+    column into floats ("1.0 to 3.0" before).
+    """
+    section = render_predictions_section(
+        predictions_shifted, send_data=False, send_observed=True
+    )
+
+    assert predictions_shifted["step"].tolist()[:3] == [1.0, 2.0, 3.0]
+    assert predictions_shifted["step"].isna().tolist() == [False] * 3 + [True] * 3
+    assert "Folds: 2\nSteps of the horizon: 1 to 3\n" in section
 
 
 def test_render_predictions_section_counts_rows_without_prediction():

@@ -188,7 +188,7 @@ def test_tool_create_cv_cost_notice_when_backtest_above_the_threshold(tmp_path):
         message  = (
             "Expensive run: with this strategy, `backtest` fits 66 estimators; "
             "`compare` without `candidates` fits 88 estimators (an expensive "
-            "run is one above 50 estimator fits or 2000 inference windows). Stop "
+            "run is one above 50 estimator fits or 500 inference windows). Stop "
             "here and do not run it: tell the user those numbers "
             "and the cheaper strategies (for `backtest`, `refit=2` (retrain "
             "every 2 folds: 36 estimator fits), fewer folds (a later "
@@ -417,7 +417,7 @@ def test_tool_create_cv_notice_of_the_cost_of_a_default_compare(
             message  = (
                 "Expensive run: with this strategy, `compare` without `candidates` "
                 "fits 98 estimators (an expensive run is one above 50 "
-                "estimator fits or 2000 inference windows). "
+                "estimator fits or 500 inference windows). "
                 "Stop here and do not run it: tell the user those numbers and "
                 "the cheaper strategies (for `compare`, a list of `candidates`, "
                 "`refit=3` (retrain every 3 folds: 46 estimator fits), fewer "
@@ -481,7 +481,7 @@ def test_tool_create_cv_cost_notice_of_a_stats_plan_names_only_fewer_folds(
         "message": (
             "Expensive run: with this strategy, `backtest` fits 54 estimators; "
             "`compare` without `candidates` fits 56 estimators (an "
-            "expensive run is one above 50 estimator fits or 2000 inference "
+            "expensive run is one above 50 estimator fits or 500 inference "
             "windows). Stop here and do not run it: tell the user those "
             "numbers and the cheaper strategies (for `backtest`, fewer folds "
             "(a later `initial_train_size` or a larger `fold_stride`); for "
@@ -505,7 +505,7 @@ def test_tool_create_cv_cost_notice_of_a_stats_plan_names_only_fewer_folds(
     assert refits["notices"][0]["message"] == (
         "Expensive run: with this strategy, `backtest` fits 54 estimators; "
         "`compare` without `candidates` fits 162 estimators (an "
-        "expensive run is one above 50 estimator fits or 2000 inference "
+        "expensive run is one above 50 estimator fits or 500 inference "
         "windows). Stop here and do not run it: tell the user those numbers "
         "and the cheaper strategies (for `backtest`, fewer folds (a later "
         "`initial_train_size` or a larger `fold_stride`); for `compare`, a "
@@ -552,7 +552,7 @@ def test_tool_create_cv_missing_values_notice_with_the_warning_of_the_library(
             message  = (
                 "Expensive run: with this strategy, `compare` without `candidates` "
                 "fits 70 estimators (an expensive run is one above 50 "
-                "estimator fits or 2000 inference windows). "
+                "estimator fits or 500 inference windows). "
                 "Stop here and do not run it: tell the user those numbers and "
                 "the cheaper strategies (for `compare`, a list of `candidates`, "
                 "`refit=2` (retrain every 2 folds: 44 estimator fits), fewer "
@@ -610,8 +610,9 @@ def test_tool_create_cv_missing_values_notice_with_the_warning_of_the_library(
                 "missing values), and `backtest()` checks every test fold before "
                 "running: it raises, naming the dates, when a test fold is "
                 "predicted from one, since ForecasterRecursive with Ridge cannot "
-                "predict from a missing value. The metrics leave out the test dates "
-                "without a value. `dropna_from_series` only drops the training rows "
+                "predict from a missing value. A test date without a value does not "
+                "raise: the metrics leave it out. `dropna_from_series` only drops "
+                "the training rows "
                 "that read one, and a training window left without rows raises too. "
                 "An estimator that accepts missing values (such as "
                 "'RandomForestRegressor') avoids the error of a fold predicted from "
@@ -648,7 +649,7 @@ def test_tool_create_cv_cost_and_notices_of_inference_windows(tmp_path, monkeypa
     """
     Test that a `compare` without candidates counts the inference windows
     of its foundation candidate when its backend is installed (one per
-    series and fold), and that above the threshold (lowered to 3 here, 2000
+    series and fold), and that above the threshold (lowered to 3 here, 500
     by default) a strategy says so when it is built: a `CostNotice` and a
     `CompareCostNotice` for the plan of another forecaster, and for a
     foundation plan the `CostNotice` and the `LongTrainingWarning` its

@@ -578,6 +578,43 @@ def test_forecast_prediction_mode_with_exog_returns_no_metrics():
     assert len(result.predictions) == 5
 
 
+def test_forecast_output_when_dates_are_whole_numbers_in_memory():
+    """
+    Test that data and future exogenous variables passed in memory with
+    their dates as whole numbers such as 20230101 give the predictions of
+    the same data with dates, without the warning of pandas 3.1 about
+    reading numbers as dates with a format (warnings are errors in the
+    suite).
+    """
+    future_dates = pd.date_range("2023-04-11", periods=5, freq="D")
+    exog = pd.DataFrame(
+        {"date": future_dates, "promo": np.tile([0.0, 1.0], 3)[:5]}
+    )
+    assistant = ForecastingAssistant()
+
+    result = assistant.forecast(
+        data        = df_single.assign(
+            date=df_single["date"].dt.strftime("%Y%m%d").astype(int)
+        ),
+        target      = "sales",
+        date_column = "date",
+        steps       = 5,
+        exog        = exog.assign(
+            date=exog["date"].dt.strftime("%Y%m%d").astype(int)
+        ),
+    )
+    expected = assistant.forecast(
+        data        = df_single,
+        target      = "sales",
+        date_column = "date",
+        steps       = 5,
+        exog        = exog,
+    )
+
+    assert result.profile.data_profile.date_format == "%Y%m%d"
+    pd.testing.assert_frame_equal(result.predictions, expected.predictions)
+
+
 def test_forecast_InvalidInputError_when_future_exog_has_gap():
     """
     Test that forecast() with future `exog` missing a date to forecast
@@ -1832,28 +1869,50 @@ def test_forecast_InvalidInputError_when_evaluation_series_has_no_last_training_
 
 
 @pytest.mark.parametrize("data_format", ["wide", "long"])
-def test_forecast_InvalidInputError_when_evaluation_series_has_missing_test_value(
+def test_forecast_evaluation_mode_leaves_out_missing_test_value_of_a_series(
     data_format
 ):
     """
     Test that forecast() in evaluation mode with ForecasterRecursiveMultiSeries
-    raises, with the field `data`, when one series has a missing value in the
-    test split.
+    measures each series on its test dates with a value, in wide and long
+    format: 'item_2' has no value on 2012-04-25, its metrics are those of
+    the other 6 dates (computed here by hand from its predictions and the
+    data) and its `n_evaluated` is 6, the other series keep their 7 dates.
     """
-    err_msg = re.escape(
-        "The target has missing values in the test split ('item_2': 1 value(s), "
-        "such as '2012-04-25'). The metrics of the evaluation cannot be "
-        "computed on them, whatever the estimator. Impute the target, or "
-        "evaluate on dates without missing values."
-    )
+    data = _items_frame(data_format, "item_2", "2012-04-25")
     with pytest.warns(MissingValuesWarning):
-        with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
-            ForecastingAssistant().forecast(
-                data=_items_frame(data_format, "item_2", "2012-04-25"),
-                steps=7, test_size=7, **_items_kwargs(data_format),
-            )
+        result = ForecastingAssistant().forecast(
+            data=data, steps=7, test_size=7, **_items_kwargs(data_format)
+        )
 
-    assert exc_info.value.field == "data"
+    pred = result.predictions.loc[result.predictions["level"] == "item_2", "pred"]
+    observed = df_items_sales_wide.loc["2012-04-23":, "item_2"].drop(
+        index=pd.Timestamp("2012-04-25")
+    )
+    errors = observed.to_numpy() - pred.drop(index=pd.Timestamp("2012-04-25")).to_numpy()
+    expected = pd.DataFrame({
+        "levels": ["item_1", "item_2", "item_3"],
+        "mean_absolute_error": [
+            1.4158075339150547, 4.055047921748286, 5.321819353170501
+        ],
+        "root_mean_squared_error": [
+            1.6332848021368602, 4.396315191136253, 6.436567123621715
+        ],
+        "mean_absolute_scaled_error": [
+            0.8643606643905767, 1.5434065865504882, 1.3871048957891001
+        ],
+        "mean_absolute_percentage_error": [
+            0.06466072077489547, 0.2870361331563541, 0.573184647138984
+        ],
+        "n_evaluated": [7, 6, 7],
+    })
+
+    pd.testing.assert_frame_equal(result.metrics, expected)
+    np.testing.assert_allclose(
+        [np.mean(np.abs(errors)), np.sqrt(np.mean(errors**2))],
+        expected.loc[1, ["mean_absolute_error", "root_mean_squared_error"]]
+        .to_numpy(dtype=float),
+    )
 
 
 def test_forecast_InvalidInputError_when_evaluation_series_without_values_up_to_end_train():
@@ -1883,18 +1942,30 @@ def _not_called(*args, **kwargs):
 
 
 @pytest.mark.parametrize("data_format", ["wide", "long"])
-def test_forecast_InvalidInputError_when_foundation_evaluation_series_ends_early(
+def test_forecast_foundation_evaluation_runs_when_series_ends_early(
     monkeypatch, data_format
 ):
     """
     Test that forecast() in evaluation mode with a ForecasterFoundation plan
-    raises, with the field `data` and before running any script, when one
-    series ends before the test split (item_2 has no value after
-    2012-04-19). The long data, without the rows, failed inside the script
-    ("inconsistent numbers of samples: [0, 7]"), and the wide data, with
-    missing values, on "Input contains NaN".
+    runs its script, whose metrics leave out the test dates without a value,
+    when one series ends before the test split (item_2 has no value after
+    2012-04-19): the script measures it on no test date, as the backtesting
+    of skforecast does, and it is not rejected. The long data, without the
+    rows, failed inside the script ("inconsistent numbers of samples:
+    [0, 7]"), and the wide data, with missing values, on "Input contains
+    NaN", until they were rejected before running.
     """
-    monkeypatch.setattr("skforecast_ai.assistant.run_forecast", _not_called)
+
+    class _Reached(Exception):
+        pass
+
+    def _run_forecast(*args, **kwargs):
+        raise _Reached
+
+    monkeypatch.setattr("skforecast_ai.assistant.run_forecast", _run_forecast)
+    monkeypatch.setattr(
+        "skforecast_ai._foundation.foundation_backend_installed", lambda info: True
+    )
     kwargs = _items_kwargs(data_format)
     if data_format == "wide":
         data = df_items_sales_wide.copy()
@@ -1908,21 +1979,8 @@ def test_forecast_InvalidInputError_when_foundation_evaluation_series_ends_early
     profile = assistant.profile(data=data, **kwargs)
     plan = assistant.plan(profile, steps=7, forecaster="ForecasterFoundation")
 
-    err_msg = re.escape(
-        "The target has missing values in the test split ('item_2': 7 value(s), "
-        "such as '2012-04-23', '2012-04-24', '2012-04-25', '2012-04-26', "
-        "'2012-04-27' and 2 more). The metrics of the evaluation cannot be "
-        "computed on them, whatever the estimator. Impute the target, or "
-        "evaluate on dates "
-        "without missing values. Series without any value in the test split "
-        "('item_2') end before it: remove them from the data, or evaluate on "
-        "dates they reach."
-    )
-    with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
+    with pytest.raises(_Reached):
         assistant.forecast(data=data, profile=profile, plan=plan, test_size=7)
-
-    assert exc_info.value.code == "invalid_argument"
-    assert exc_info.value.field == "data"
 
 
 def test_forecast_InvalidInputError_when_foundation_evaluation_series_starts_in_test(
@@ -1987,9 +2045,9 @@ def test_forecast_foundation_evaluation_runs_when_last_training_value_is_missing
 @pytest.mark.parametrize("tz", ["UTC", "Europe/Madrid"])
 def test_forecast_evaluation_mode_with_time_zone(tz):
     """
-    Test that forecast() in evaluation mode runs on a tz-aware index, and that
-    a missing value in the test split of a single series raises the message of
-    the evaluated target (it raised `TypeError: Invalid comparison`).
+    Test that forecast() in evaluation mode runs on a tz-aware index, also
+    with a missing value in the test split of a single series, which the
+    metrics leave out (its check raised `TypeError: Invalid comparison`).
     """
     data = df_h2o.copy()
     data.index = data.index.tz_localize(tz)
@@ -2005,20 +2063,57 @@ def test_forecast_evaluation_mode_with_time_zone(tz):
     )
 
     data.iloc[-5, 0] = np.nan
-    offset = "+00:00" if tz == "UTC" else "+01:00"
-    err_msg = re.escape(
-        "The target has 1 missing value(s) in the test split "
-        f"(2008-02-01 00:00:00{offset}), counting the missing timestamps that "
-        "asfreq() restores. The metrics of the evaluation cannot be computed "
-        "on them, whatever the estimator. Impute the target, or evaluate on "
-        "dates without missing values. `backtest()` leaves the dates without "
-        "a value out of its metrics."
-    )
     with pytest.warns(MissingValuesWarning):
-        with pytest.raises(InvalidInputError, match=err_msg):
-            ForecastingAssistant().forecast(
-                data=data, target="x", steps=12, test_size=12, estimator="Ridge"
-            )
+        result = ForecastingAssistant().forecast(
+            data=data, target="x", steps=12, test_size=12, estimator="Ridge"
+        )
+    assert result.metrics["n_evaluated"].tolist() == [11]
+
+
+def test_forecast_evaluation_mode_leaves_out_test_dates_without_value():
+    """
+    Test that forecast() in evaluation mode of a single series measures the
+    test dates with a value and leaves out the 2 without one: its metrics
+    are those computed here by hand from the predictions and the observed
+    values (the MASE scaled by the one-step naive error of the training
+    split, the differences across its missing values left out), its
+    `n_evaluated` is 10, and its description says how many were left out.
+    """
+    data = df_h2o.copy()
+    data.iloc[[-9, -5], 0] = np.nan
+
+    with pytest.warns(MissingValuesWarning):
+        result = ForecastingAssistant().forecast(
+            data=data, target="x", steps=12, test_size=12, estimator="Ridge"
+        )
+
+    observed = data["x"].iloc[-12:].to_numpy()
+    evaluated = ~np.isnan(observed)
+    errors = observed[evaluated] - result.predictions["pred"].to_numpy()[evaluated]
+    naive_error = np.nanmean(np.abs(np.diff(data["x"].iloc[:-12].to_numpy())))
+    expected = pd.DataFrame({
+        "mean_absolute_error": [0.07978846092084255],
+        "root_mean_squared_error": [0.09765599650589148],
+        "mean_absolute_scaled_error": [0.8166046640219008],
+        "mean_absolute_percentage_error": [0.08892818530993615],
+        "n_evaluated": [10],
+    })
+
+    pd.testing.assert_frame_equal(result.metrics, expected)
+    np.testing.assert_allclose(
+        [
+            np.mean(np.abs(errors)),
+            np.sqrt(np.mean(errors**2)),
+            np.mean(np.abs(errors)) / naive_error,
+            np.mean(np.abs(errors) / np.abs(observed[evaluated])),
+        ],
+        expected.iloc[0, :4].to_numpy(dtype=float),
+        rtol=1e-12,
+    )
+    assert (
+        "The metrics leave out 2 of the 12 test dates, without an observed "
+        "value of the target, and are measured on the other 10 (n_evaluated)."
+    ) in result.describe()
 
 
 def test_forecast_InvalidInputError_when_evaluation_time_zone_and_last_training_missing():
@@ -2082,28 +2177,29 @@ def test_forecast_evaluation_mode_when_last_training_date_absent():
 def test_forecast_evaluation_mode_with_direct_multivariate_checks_the_level():
     """
     Test that forecast() in evaluation mode with ForecasterDirectMultiVariate
-    checks the test split of its level (the first target column, 'item_1'):
-    a missing value there raises the message of the evaluated target, and one
-    of another series does not.
+    measures its level (the first target column, 'item_1') on the test
+    dates with a value: a missing value there is left out of the metrics
+    (`n_evaluated` 6), and one of another series, a predictor, does not
+    count (no `n_evaluated`, the script scores every test date).
     """
     target = list(df_items_sales_wide.columns)
 
     data = df_items_sales_wide.copy()
     data.loc["2012-04-25", "item_1"] = np.nan
-    err_msg = re.escape(
-        "The target has 1 missing value(s) in the test split "
-        "(2012-04-25 00:00:00), counting the missing timestamps that asfreq() "
-        "restores. The metrics of the evaluation cannot be computed on them, "
-        "whatever the estimator. Impute the target, or evaluate on dates "
-        "without missing values."
-    )
     with pytest.warns(MissingValuesWarning):
-        with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
-            ForecastingAssistant().forecast(
-                data=data, target=target, steps=7, test_size=7,
-                forecaster="ForecasterDirectMultiVariate",
-            )
-    assert exc_info.value.field == "data"
+        result = ForecastingAssistant().forecast(
+            data=data, target=target, steps=7, test_size=7,
+            forecaster="ForecasterDirectMultiVariate",
+        )
+    expected = pd.DataFrame({
+        "levels": ["item_1"],
+        "mean_absolute_error": [1.1129633273038178],
+        "root_mean_squared_error": [1.3333638217078603],
+        "mean_absolute_scaled_error": [0.6794721019533667],
+        "mean_absolute_percentage_error": [0.05103026731863539],
+        "n_evaluated": [6],
+    })
+    pd.testing.assert_frame_equal(result.metrics, expected)
 
     data = df_items_sales_wide.copy()
     data.loc["2012-04-25", "item_2"] = np.nan
@@ -2116,6 +2212,7 @@ def test_forecast_evaluation_mode_with_direct_multivariate_checks_the_level():
         result.predictions["pred"].to_numpy()[:3],
         np.array([18.47304654365721, 20.96043690461582, 23.442394072172423]),
     )
+    assert "n_evaluated" not in result.metrics.columns
 
 
 @pytest.mark.parametrize(
@@ -2261,8 +2358,8 @@ def test_forecast_InvalidInputError_when_foundation_backend_not_installed(
     plan = assistant.plan(profile, steps=5, forecaster="ForecasterFoundation")
 
     err_msg = re.escape(
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
-        "which is not installed (pip install \"chronos-forecasting\")."
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed (pip install \"chronos-forecasting>=3.0\")."
     )
     with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
         assistant.forecast(
@@ -2275,7 +2372,7 @@ def test_forecast_InvalidInputError_when_foundation_backend_not_installed(
     assert exc_info.value.code == "missing_dependency"
     assert exc_info.value.field == "estimator"
     assert exc_info.value.hint == (
-        'Install it where skforecast-ai runs: pip install "chronos-forecasting".'
+        'Install it where skforecast-ai runs: pip install "chronos-forecasting>=3.0".'
     )
 
 
@@ -3705,3 +3802,86 @@ def test_forecast_output_when_stats_interval_80_is_narrower_than_95():
     np.testing.assert_allclose(
         widths[0.1], widths[0.025] * 1.2815516 / 1.9599640, rtol=1e-4
     )
+
+
+def test_forecast_output_when_arima_order_given():
+    """
+    Test that forecast() with only `order` fits the model asked for: the
+    predictions are those of `Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0))`
+    fitted by hand on the same training data (values taken from
+    skforecast), not those of the automatic selection, which skforecast
+    0.28 used to run in its place; and that the script it ran writes it.
+    """
+    assistant = ForecastingAssistant()
+
+    given = assistant.forecast(
+        data=df_h2o, target="x", steps=6, test_size=6,
+        forecaster="ForecasterStats", estimator_kwargs={"order": [1, 0, 0]},
+    )
+    auto = assistant.forecast(
+        data=df_h2o, target="x", steps=6, test_size=6,
+        forecaster="ForecasterStats",
+    )
+
+    assert given.plan.estimator_kwargs == {"order": [1, 0, 0]}
+    assert (
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+        in given.code
+    )
+    np.testing.assert_allclose(
+        given.predictions["pred"].to_numpy(),
+        np.array([1.083051, 1.010886, 0.95521, 0.912255, 0.879115, 0.853547]),
+        rtol=1e-5,
+    )
+    # The automatic selection comes from an ARIMA fit that differs between
+    # platforms.
+    np.testing.assert_allclose(
+        auto.predictions["pred"].to_numpy(),
+        np.array([1.205713, 0.644377, 0.718869, 0.638704, 0.776749, 0.853093]),
+        rtol=5e-4,
+    )
+
+
+def test_forecast_output_when_arima_order_and_seasonal_order_given():
+    """
+    Test that forecast() fits the seasonal model given, `order` (2, 1, 1)
+    and `seasonal_order` (1, 0, 0) with `m=12`, as skforecast does when it
+    is built by hand on the same training data.
+    """
+    assistant = ForecastingAssistant()
+
+    result = assistant.forecast(
+        data=df_h2o, target="x", steps=6, test_size=6,
+        forecaster="ForecasterStats",
+        estimator_kwargs={"order": [2, 1, 1], "seasonal_order": [1, 0, 0]},
+    )
+
+    np.testing.assert_allclose(
+        result.predictions["pred"].to_numpy(),
+        np.array([1.251684, 0.657947, 0.749615, 0.611616, 0.780517, 0.865596]),
+        rtol=1e-5,
+    )
+
+
+def test_forecast_InvalidInputError_when_arima_non_seasonal_order_with_period_in_plan():
+    """
+    Test that forecast() rejects, before running the script, a plan edited
+    by hand to `seasonal_order=(0, 0, 0)` without `order` on monthly data
+    (which the plan model cannot tell without the frequency), with the
+    error that says what to pass and not a `ForecastExecutionError` with
+    the one of skforecast.
+    """
+    assistant = ForecastingAssistant()
+    profile = assistant.profile(data=df_h2o, target="x")
+    plan = assistant.plan(profile, steps=6, forecaster="ForecasterStats")
+    plan = plan.model_copy(update={"estimator_kwargs": {"seasonal_order": [0, 0, 0]}})
+    err_msg = re.escape(
+        "`estimator_kwargs` gives `seasonal_order`=(0, 0, 0) without `order`, "
+        "which asks for an automatic non-seasonal model, but the seasonal "
+        "period is m=12. Add `m=1` to select a non-seasonal model "
+        "automatically, or leave out `seasonal_order` to select the seasonal "
+        "one."
+    )
+
+    with pytest.raises(InvalidInputError, match=err_msg):
+        assistant.forecast(data=df_h2o, target="x", profile=profile, plan=plan)

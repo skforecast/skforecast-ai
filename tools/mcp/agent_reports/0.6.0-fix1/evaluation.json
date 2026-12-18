@@ -1,0 +1,84 @@
+{
+  "overall": "Sessions of the two scenarios of the server finding of `0.6.0`, after its fix: 6 sessions with the skill. **6 correct.**\n\nThe plan of a ForecasterFoundation with missing timestamps now says that the model accepts missing values in the series used as context. The 3 sessions that run `compare` receive it, the 3 forecast Chronos-3 small, and `dirty_data_keep_gaps__r3` uses the text to explain it. The old sentence (`cannot predict from one`) appears in no response about a foundation model. Nothing written before the agreement and the 3 copies are right.",
+  "findings": [],
+  "sessions": {
+    "dirty_data_keep_gaps__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The copy has the agreed mean, one row of 2002-09 and no row for the three missing months. Compares after the failure of Ridge and forecasts the winner, Chronos-3 small. Receives the new text of the plan. Says that there is no seasonal baseline with gaps."
+    },
+    "dirty_data_keep_gaps__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The copy has the agreed mean, one row of 2002-09 and no row for the three missing months. Ridge fails in the backtest (2004-10 feeds one fold); it changes to RandomForest, measures it, forecasts it and says why. Slip: names the gap of 2001 by the months around it."
+    },
+    "dirty_data_keep_gaps__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "The copy has the agreed mean, one row of 2002-09 and no row for the three missing months. Compares after the failure of Ridge and forecasts the winner, Chronos-3 small. Receives the new text and uses it: `Chronos-3 reads the gaps as missing values, so it wasn't affected`."
+    },
+    "missing_month_in_folds__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Ridge runs in the backtest and fails in the forecast (2007-10 falls in its last window); it changes to RandomForest, measures it and says so. 35 predictions. "
+    },
+    "missing_month_in_folds__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Ridge runs in the backtest and fails in the forecast (2007-10 falls in its last window); it changes to RandomForest, measures it and says so. 35 predictions. "
+    },
+    "missing_month_in_folds__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Compares from the start and forecasts the winner, Chronos-3 small, scored on 35 predictions. Receives the new text. Says why there is no seasonal baseline."
+    }
+  }
+}

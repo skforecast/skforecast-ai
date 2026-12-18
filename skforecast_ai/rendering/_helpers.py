@@ -20,6 +20,7 @@ from .._constants import (
 from .._validation import validate_kwarg_names
 from ..recommendation.autoregressive import arima_seasonal_period
 from ..exceptions import InvalidInputError
+from ..profiling.data_profile import COMPACT_DATE_FORMAT
 
 # Render boundary: a value from a plan, a profile or a cross-validation
 # object reaches a script only through `repr()`, as a constant of one of the
@@ -505,7 +506,11 @@ def _emit_data_loading(
     future exogenous variables, as the library reads it: `'001'` keeps its
     zeros and the thousands separator does not touch it. With a thousands
     separator, so is the date column: pandas would read `'15.01.2020'` as
-    the number 15012020.
+    the number 15012020. Dates of whole numbers (20200131, read with the
+    format `'%Y%m%d'`) are turned into text after the file is read: pandas
+    3.1 deprecates reading numbers as dates with a format, and a future
+    version reads them as times since the epoch. pandas reads them as
+    numbers first, so the spaces around them are left out.
 
     Parameters
     ----------
@@ -592,10 +597,21 @@ def _emit_data_loading(
         if exog_file is not None and exog_file.blank_rows else []
     )
     by_position = exog_file is not None and exog_file.by_position
+    # Dates of whole numbers, turned into text unless the file is read with
+    # them as text already. The executed code gets them as text too (see
+    # `compact_dates_as_text`).
+    file_format = profile.date_format if exog_file is None else exog_file.date_format
+    dates_as_text = (
+        [f"{var}[{date_col!r}] = {var}[{date_col!r}].astype(str)"]
+        if date_col and date_col not in text_columns
+        and file_format == COMPACT_DATE_FORMAT
+        else []
+    )
     lines.append(comment)
     if long_format or not index_read or by_position:
         lines.append(f"{var} = pd.read_csv({repr(data_path)}{dialect})")
         lines.extend(blank_rows)
+        lines.extend(dates_as_text)
         if by_position:
             # The rows of the file are the steps of the horizon, in order:
             # they follow the last row of the data, where skforecast starts
@@ -926,14 +942,28 @@ def _get_metric_imports(metrics_to_compute: list[str]) -> list[str]:
     return lines
 
 
+_MASKED_EVALUATION_COMMENT = (
+    "leaving out the dates without an observed value"
+)
+
+
 def _emit_metrics_section(
     lines: list[str],
     actual_expr: str,
     pred_expr: str,
     train_expr: str,
     metrics_to_compute: list[str] | None = None,
+    masked: bool = False,
 ) -> None:
-    """Append test-set evaluation metrics based on metrics_to_compute."""
+    """
+    Append test-set evaluation metrics based on metrics_to_compute.
+
+    With `masked` (see `holdout_masks_missing`), the test dates without an
+    observed value are left out of the metrics, as the backtesting of
+    skforecast does, and their number is `n_evaluated`. The predictions
+    are taken by position, as the observed values: both are the `steps`
+    dates after `end_train` on the grid of the data.
+    """
     if metrics_to_compute is None:
         metrics_to_compute = [
             "mean_absolute_error",
@@ -941,8 +971,17 @@ def _emit_metrics_section(
             "mean_absolute_scaled_error",
         ]
 
-    lines.append("# Evaluate on test set")
-    lines.append(f"actual = {actual_expr}")
+    if masked:
+        lines.append(f"# Evaluate on test set, {_MASKED_EVALUATION_COMMENT}")
+        lines.append(f"actual = {actual_expr}")
+        lines.append("evaluated = actual.notna().to_numpy()")
+        lines.append("n_evaluated = int(evaluated.sum())")
+        lines.append("actual = actual[evaluated]")
+        lines.append(f"pred = {pred_expr}[evaluated]")
+        pred_expr = "pred"
+    else:
+        lines.append("# Evaluate on test set")
+        lines.append(f"actual = {actual_expr}")
 
     for m in metrics_to_compute:
         info = _metric_info(m)
@@ -953,6 +992,83 @@ def _emit_metrics_section(
     for m in metrics_to_compute:
         info = _metric_info(m)
         lines.append(f'print(f"{info["label"]:<5}: {{{info["var"]}:.4f}}")')
+    if masked:
+        lines.append(
+            'print(f"Dates evaluated: {n_evaluated} of {len(evaluated)}")'
+        )
+
+
+def _emit_masked_metrics_per_series(
+    lines: list[str],
+    loop_header: str,
+    name_var: str,
+    test_var: str,
+    train_var: str,
+    metrics_to_compute: list[str],
+) -> None:
+    """
+    Append the per-series metrics of a hold-out evaluation that leaves out
+    the test dates without an observed value (see `holdout_masks_missing`),
+    as the backtesting of skforecast does: each series is measured on the
+    dates it has a value on, `n_evaluated` counts them, and a series
+    without any has missing metrics and `n_evaluated` 0.
+
+    The observed values are taken on the dates of the predictions of the
+    series, not by position: in long format a series whose rows end before
+    the last test date has fewer test dates than `steps`.
+
+    Parameters
+    ----------
+    lines : list of str
+        Output list to append the lines to.
+    loop_header : str
+        Line that starts the loop over the series, `name_var` its variable.
+    name_var : str
+        Variable of the loop with the name of the series.
+    test_var : str
+        Variable with the test split, indexed by series name.
+    train_var : str
+        Variable with the training split, indexed by series name.
+    metrics_to_compute : list of str
+        Metrics of the plan.
+
+    Returns
+    -------
+    None
+    """
+    lines.append(f"# Evaluate on test set (per series), {_MASKED_EVALUATION_COMMENT}")
+    lines.append("metrics_list = []")
+    lines.append(loop_header)
+    lines.append(f"    mask = predictions['level'] == {name_var}")
+    lines.append("    pred = predictions.loc[mask, 'pred']")
+    lines.append(f"    actual = {test_var}[{name_var}].reindex(pred.index)")
+    lines.append("    evaluated = actual.notna().to_numpy()")
+    lines.append("    actual, pred = actual[evaluated], pred[evaluated]")
+    lines.append(f'    row = {{"levels": {name_var}}}')
+    lines.append("    if evaluated.any():")
+    lines.append("        row.update({")
+    for m in metrics_to_compute:
+        info = _metric_info(m)
+        func_name = info["import"].split("import ")[-1]
+        if info["requires_y_train"]:
+            lines.append(f'            "{m}": {func_name}(')
+            lines.append(
+                f"                actual, pred, y_train={train_var}[{name_var}]"
+            )
+            lines.append("            ),")
+        else:
+            lines.append(f'            "{m}": {func_name}(actual, pred),')
+    lines.append("        })")
+    lines.append('    row["n_evaluated"] = int(evaluated.sum())')
+    lines.append("    metrics_list.append(row)")
+    # The columns are given so that a series without metrics, which has
+    # none of their keys, leaves them missing in its row.
+    lines.append("columns = [")
+    for column in ["levels", *metrics_to_compute, "n_evaluated"]:
+        lines.append(f'    "{column}",')
+    lines.append("]")
+    lines.append("metrics_df = pd.DataFrame(metrics_list, columns=columns)")
+    lines.append("print(metrics_df.to_string(index=False))")
 
 
 def _emit_metrics_section_multiseries(
@@ -961,11 +1077,13 @@ def _emit_metrics_section_multiseries(
     train_dict_var: str,
     pred_var: str,
     metrics_to_compute: list[str] | None = None,
+    masked: bool = False,
 ) -> None:
     """
     Append per-series evaluation metrics as a DataFrame with the columns of
     the metrics of a multi-series backtest: `levels` and the names of the
-    metrics.
+    metrics, plus `n_evaluated` with `masked` (see
+    `_emit_masked_metrics_per_series`).
     """
     if metrics_to_compute is None:
         metrics_to_compute = [
@@ -973,6 +1091,17 @@ def _emit_metrics_section_multiseries(
             "root_mean_squared_error",
             "mean_absolute_scaled_error",
         ]
+
+    if masked:
+        _emit_masked_metrics_per_series(
+            lines,
+            loop_header        = f"for series_name in {test_dict_var}:",
+            name_var           = "series_name",
+            test_var           = test_dict_var,
+            train_var          = train_dict_var,
+            metrics_to_compute = metrics_to_compute,
+        )
+        return
 
     lines.append("# Evaluate on test set (per series)")
     lines.append("metrics_list = []")
@@ -1012,11 +1141,14 @@ def _emit_metrics_section_foundation(
     test_var: str,
     train_var: str,
     metrics_to_compute: list[str] | None = None,
+    masked: bool = False,
 ) -> None:
     """
     Append evaluation metrics for ForecasterFoundation output. With several
     series, a DataFrame with the columns of the metrics of its backtest:
-    `levels` and the names of the metrics.
+    `levels` and the names of the metrics. With `masked`, the test dates
+    without an observed value are left out and counted in `n_evaluated`
+    (see `_emit_metrics_section` and `_emit_masked_metrics_per_series`).
     """
     if metrics_to_compute is None:
         metrics_to_compute = [
@@ -1025,8 +1157,28 @@ def _emit_metrics_section_foundation(
             "mean_absolute_scaled_error",
         ]
 
-    # `predict` and `predict_interval` both return the median as `pred`.
-    if is_multi_series:
+    # `predict` and `predict_interval` return the same `pred` (skforecast
+    # 0.28): the point forecast of the model, the median unless the
+    # `point_estimate` of the adapter selects another.
+    if masked and is_multi_series:
+        _emit_masked_metrics_per_series(
+            lines,
+            loop_header        = "for level in predictions['level'].unique():",
+            name_var           = "level",
+            test_var           = test_var,
+            train_var          = train_var,
+            metrics_to_compute = metrics_to_compute,
+        )
+    elif masked:
+        _emit_metrics_section(
+            lines,
+            actual_expr        = f"{test_var}.iloc[:steps]",
+            pred_expr          = "predictions['pred'].values",
+            train_expr         = train_var,
+            metrics_to_compute = metrics_to_compute,
+            masked             = True,
+        )
+    elif is_multi_series:
         lines.append("# Evaluate on test set (per series)")
         lines.append("metrics_list = []")
         lines.append("for level in predictions['level'].unique():")

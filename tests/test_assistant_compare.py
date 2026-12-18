@@ -45,6 +45,7 @@ from skforecast_ai import (
     InvalidInputTypeError,
     MissingBackendWarning,
     PlanEditsDiscardedWarning,
+    PredictionDatesWarning,
 )
 
 from tests.fixtures_csv_dialect import df_dialect, write_dialect
@@ -74,6 +75,7 @@ from tests.fixtures_datasets import (
 )
 from tests.fixtures_assistant import (
     df_crossing_zero,
+    df_daily_0100_madrid,
     df_multi_wide,
     df_no_exog,
     df_single,
@@ -843,7 +845,7 @@ def test_compare_records_error_and_sorts_failed_candidate_last():
     bad_row = result.results[result.results["name"] == "bad"].iloc[0]
     assert good_row["rank"] == 1
     assert bad_row["rank"] == 2
-    assert good_row["error"] is None
+    assert pd.isna(good_row["error"])
     assert isinstance(bad_row["error"], str) and bad_row["error"]
     assert np.isnan(bad_row["mean_absolute_error"])
 
@@ -1266,7 +1268,7 @@ def test_add_baseline_candidate_skips_baseline_when_foundation_on_multi_series()
 # =============================================================================
 _MISSING_BACKEND_NOTE = (
     "ForecasterFoundation left out: its default model "
-    "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
+    "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
     "which is not installed (pip install skforecast-ai[foundation])."
 )
 
@@ -1545,7 +1547,7 @@ def test_compare_CostNotConfirmedError_when_candidates_add_up_above_threshold():
 
     err_msg = re.escape(
         "This comparison is above the threshold of an expensive run (50 "
-        "estimator fits or 2000 inference windows), so it needs a confirmation "
+        "estimator fits or 500 inference windows), so it needs a confirmation "
         "and nothing ran. The comparison will fit 78 estimators in all "
         "('direct_a': 36 (6 trainings x 6 estimators), 'direct_b': 36 (6 "
         "trainings x 6 estimators), 'recursive': 6). It can take substantial "
@@ -1878,6 +1880,59 @@ def test_compare_FoldsLeftOutWarning_once_names_candidates_that_left_series_out_
     assert result.explanation.endswith(f" {warn_msg}")
 
 
+def test_compare_PredictionDatesWarning_once_names_candidates_with_predictions_off_the_data():
+    """
+    Test that a comparison gives one PredictionDatesWarning, also at the end
+    of its explanation, naming the candidates whose backtest has predictions
+    dated at times that are not in the data, with how many each: daily data
+    at 01:00 in Europe/Madrid, whose predictions after the daylight saving
+    time change of 2025-03-30 are dated at 02:00. The warning of the
+    backtest of each candidate, which would not say which candidate it is
+    about, is not given.
+    """
+    profile = assistant.profile(df_daily_0100_madrid, target="y", date_column="date")
+    plan = assistant.plan(profile, steps=7, forecaster="ForecasterEquivalentDate")
+    cv = assistant.create_cv(profile, plan)
+    candidates = [
+        ("naive", {"forecaster": "ForecasterEquivalentDate"}),
+        ("arima", {"forecaster": "ForecasterStats"}),
+    ]
+    warn_msg = (
+        "The backtests of these candidates have predictions dated at a time "
+        "that is not in the data (number of predictions in brackets): 'naive' "
+        "(6), 'arima' (6). The first is at 2025-03-31 02:00:00+02:00. They "
+        "have no observed value, so the metrics leave them out. With dates in "
+        "a time zone (Europe/Madrid), this usually happens when a test fold "
+        "crosses a daylight saving time change. If the dates follow the local "
+        "calendar (the same local time at every date), pass them without the "
+        "time zone (`.dt.tz_localize(None)` in pandas) to evaluate those "
+        "predictions."
+    )
+
+    with pytest.warns(
+        PredictionDatesWarning, match=f"^{re.escape(warn_msg)}$"
+    ) as caught:
+        result = assistant.compare(
+            data          = df_daily_0100_madrid,
+            cv            = cv,
+            target        = "y",
+            date_column   = "date",
+            candidates    = candidates,
+            profile       = profile,
+            baseline      = False,
+            show_progress = False,
+        )
+
+    off_the_data = [
+        str(w.message)
+        for w in caught
+        if issubclass(w.category, PredictionDatesWarning)
+    ]
+    assert off_the_data == [warn_msg]
+    assert result.explanation.endswith(f" {warn_msg}")
+    assert result.results["n_evaluated"].tolist() == [39, 39]
+
+
 def test_compare_AllCandidatesFailedError_when_every_candidate_forecasts_a_series_in_no_fold():
     """
     Test that a comparison whose candidates all forecast a series in no fold
@@ -2118,7 +2173,7 @@ def test_compare_output_when_baseline_added_by_default():
     ]
     baseline_row = result.results.iloc[2]
     assert baseline_row["forecaster"] == "ForecasterEquivalentDate"
-    assert baseline_row["estimator"] is None
+    assert pd.isna(baseline_row["estimator"])
     assert baseline_row["mean_absolute_error"] == 7.0
     assert baseline_row["root_mean_squared_error"] == 7.0
     assert baseline_row["mean_absolute_scaled_error"] == 7.0
@@ -2133,7 +2188,9 @@ def test_compare_output_when_baseline_added_by_default():
         f"(n_evaluated in the table: a count, not a metric, and it does not "
         f"change the ranking). Best: "
         f"'recursive_default' (ForecasterRecursive / Ridge) = 0.3652, 22.5% "
-        f"ahead of 'direct_ridge' (0.4711). Both configurations beat the "
+        f"ahead of 'direct_ridge' (0.4711). The baseline repeats, at each "
+        f"step, the last value observed at the same point of a period of 7 "
+        f"steps. Both configurations beat the "
         f"baseline 'Baseline (seasonal naive)' (7.0000). The best, "
         f"'recursive_default', beats it by 94.8%."
     )
@@ -2345,8 +2402,16 @@ def test_compare_baseline_name_is_serialized():
 
 def _ranked_entry(name: str, forecaster: str, value: float) -> tuple:
     """Build a `(name, backtest, value)` entry with the attributes the explanation reads."""
+    # The naive baseline, as `select_baseline_config` gives it without a
+    # seasonal period.
+    kwargs = (
+        {"offset": 1, "n_offsets": 1}
+        if forecaster == "ForecasterEquivalentDate" else {}
+    )
     backtest = SimpleNamespace(
-        plan=SimpleNamespace(forecaster=forecaster, estimator=None),
+        plan=SimpleNamespace(
+            forecaster=forecaster, estimator=None, forecaster_kwargs=kwargs
+        ),
         metrics=None,
     )
     return (name, backtest, value)
@@ -2686,6 +2751,74 @@ def test_compare_output_when_target_missing_in_test_folds():
     assert "is measured on 29 predictions with an observed value" in (
         result.explanation
     )
+
+
+_STATS_AND_RIDGE = [
+    ("stats", {"forecaster": "ForecasterStats"}),
+    _LIGHT_CANDIDATES[1],
+]
+
+
+def test_compare_CandidateFailedWarning_when_forecaster_stats_trains_on_a_missing_value():
+    """
+    Test that a ForecasterStats candidate with a missing timestamp in the
+    initial training window fails before running with the DataContentError
+    of the dates it trains on, ranked last, and the other candidate runs.
+    Its check raised IndexError when no test fold held a missing value.
+    """
+    dates = pd.date_range("2023-01-01", periods=100, freq="D")
+    data = pd.DataFrame(
+        {"date": dates, "sales": np.arange(100, dtype=float)}
+    ).drop(index=[20]).reset_index(drop=True)
+
+    with pytest.warns(CandidateFailedWarning, match="Candidate 'stats' failed"):
+        result = assistant.compare(
+            data          = data,
+            cv            = _single_cv(),
+            target        = "sales",
+            date_column   = "date",
+            candidates    = _STATS_AND_RIDGE,
+            show_progress = False,
+        )
+
+    assert list(result.results["name"]) == ["direct_ridge", "stats"]
+    assert list(result.failures) == ["stats"]
+    failure = result.failures["stats"]
+    assert failure.error_type == "DataContentError"
+    assert failure.message == (
+        "The target has 1 missing value(s) on dates that ForecasterStats trains "
+        "on in this backtest (2023-01-21 00:00:00), counting the missing "
+        "timestamps that asfreq() restores. skforecast refits it in every fold, "
+        "each fold on the dates before its gap and its test dates, the last one "
+        "up to 2023-04-05 00:00:00, and it cannot train on a missing value. "
+        "Impute the target."
+    )
+
+
+def test_compare_output_when_forecaster_stats_and_target_missing_in_the_last_fold():
+    """
+    Test that a ForecasterStats candidate runs when the only missing
+    timestamp is in the test dates of the last fold, which no fold trains
+    on: skforecast leaves it out of the metrics of every candidate, measured
+    on 29 of the 30 test dates.
+    """
+    dates = pd.date_range("2023-01-01", periods=100, freq="D")
+    data = pd.DataFrame(
+        {"date": dates, "sales": np.arange(100, dtype=float)}
+    ).drop(index=[97]).reset_index(drop=True)
+
+    result = assistant.compare(
+        data          = data,
+        cv            = _single_cv(),
+        target        = "sales",
+        date_column   = "date",
+        candidates    = _STATS_AND_RIDGE,
+        show_progress = False,
+    )
+
+    assert sorted(result.results["name"]) == ["direct_ridge", "stats"]
+    assert list(result.results["n_evaluated"]) == [29, 29]
+    assert not result.failures
 
 
 @pytest.mark.parametrize(
@@ -3191,8 +3324,8 @@ def test_compare_CandidateFailedWarning_when_foundation_backend_not_installed(
 
     warn_msg = re.escape(
         "Candidate 'foundation' failed and is ranked last: InvalidInputError: "
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
-        "which is not installed (pip install \"chronos-forecasting\")."
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed (pip install \"chronos-forecasting>=3.0\")."
     )
     with pytest.warns(CandidateFailedWarning, match=warn_msg):
         result = assistant.compare(
@@ -3866,9 +3999,12 @@ def test_compare_strategy_plan_row_when_plan_was_refined(monkeypatch):
         "ForecasterDirect",
         "Strategy plan",
     ]
-    assert list(result.results["estimator"]) == [
-        "Arima", "Ridge", None, "Ridge", "LGBMRegressor"
-    ]
+    pd.testing.assert_series_equal(
+        result.results["estimator"],
+        pd.Series(
+            ["Arima", "Ridge", None, "Ridge", "LGBMRegressor"], name="estimator"
+        ),
+    )
     # The Arima fit of ForecasterStats ends where its optimizer stops, which
     # moves in the fifth decimal from one machine to another; the other rows
     # are exact to six decimals. Since skforecast 0.27, `freeze_params=True`
@@ -3911,7 +4047,9 @@ def test_compare_strategy_plan_row_when_plan_was_refined(monkeypatch):
         "(n_evaluated in the table: a count, not a metric, and it does not "
         "change the ranking). Best: "
         "'ForecasterStats' (ForecasterStats / Arima) = 0.0607, 2.1% ahead of "
-        "'ForecasterRecursive' (0.0620). 2 of 4 configurations beat the "
+        "'ForecasterRecursive' (0.0620). The baseline repeats, at each "
+        "step, the last value observed at the same point of a period of 12 "
+        "steps. 2 of 4 configurations beat the "
         "baseline 'Baseline (seasonal naive)' (0.0661): 'ForecasterStats' and "
         "'ForecasterRecursive'. The best, 'ForecasterStats', beats it by "
         "8.2%. " + _MISSING_BACKEND_NOTE
@@ -4068,7 +4206,9 @@ def test_compare_strategy_plan_row_is_in_the_explanation_when_it_ran_last():
         "count, not a metric, and it does not change the ranking). Best: "
         "'ForecasterDirect' "
         "(ForecasterDirect / Ridge) = 0.3163, 13.4% ahead of "
-        "'ForecasterRecursive' (0.3652). 2 of 3 configurations beat the "
+        "'ForecasterRecursive' (0.3652). The baseline repeats, at each "
+        "step, the last value observed at the same point of a period of 7 "
+        "steps. 2 of 3 configurations beat the "
         "baseline 'Baseline (seasonal naive)' (7.0000); 'Strategy plan' does "
         "not. The best, 'ForecasterDirect', beats it by 95.5%."
     )
@@ -4443,7 +4583,8 @@ def test_build_comparison_explanation_names_the_row_of_the_strategy_plan():
         "(ForecasterRecursive / LGBMRegressor), ranked 3 of 3 (3.0000); the "
         "rows named after a forecaster run the configurations the profile "
         "recommends, not that plan. Shared cross-validation strategy: Folds. "
-        "Best: 'model' (ForecasterRecursive) = 1.0000. 1 of 2 configurations "
+        "Best: 'model' (ForecasterRecursive) = 1.0000. The baseline repeats "
+        "the last observed value. 1 of 2 configurations "
         "beats the baseline 'Baseline (naive)' (2.0000): 'model', by 50.0%. "
         "Edited values."
     )
@@ -4657,3 +4798,75 @@ def test_compare_default_candidates_leave_out_exog_when_the_user_did(monkeypatch
         "Baseline (seasonal naive)": False,
     }
     assert result.strategy_plan_name == "ForecasterRecursive"
+
+
+def test_compare_output_when_statistical_candidate_gives_arima_order():
+    """
+    Test that a ForecasterStats candidate with only `order` runs the model it
+    asks for next to the automatic one (same forecaster, so the same folds):
+    its plan keeps the `order` as given, its script writes
+    `seasonal_order=(0, 0, 0)` and its first fold equals the model fitted by
+    hand.
+    """
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+
+    result = assistant.compare(
+        data=df_h2o, target="x", cv=cv, show_progress=False,
+        candidates=[
+            ("ar1", {
+                "forecaster": "ForecasterStats",
+                "estimator_kwargs": {"order": [1, 0, 0]},
+            }),
+            ("auto", {"forecaster": "ForecasterStats"}),
+        ],
+    )
+
+    ar1 = result.candidates["ar1"]
+    assert result.failures == {}
+    assert ar1.plan.estimator_kwargs == {"order": [1, 0, 0]}
+    assert (
+        "    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=12),\n"
+        in ar1.code
+    )
+    assert (
+        "    estimator = Arima(order=None, seasonal_order=None, m=12),\n"
+        in result.candidates["auto"].code
+    )
+    np.testing.assert_allclose(
+        ar1.predictions.loc[ar1.predictions["fold"] == 0, "pred"].to_numpy(),
+        np.array([1.083051, 1.010886, 0.95521]),
+        rtol=1e-5,
+    )
+
+
+def test_compare_records_failure_when_statistical_candidate_gives_unfittable_orders():
+    """
+    Test that a ForecasterStats candidate whose orders skforecast cannot
+    fit fails when its plan is made, with the error of the plan and not the
+    one of skforecast from inside its script, and is ranked last without
+    stopping the others.
+    """
+    assistant = ForecastingAssistant()
+    cv = TimeSeriesFold(steps=3, initial_train_size=198, refit=False, verbose=False)
+
+    with pytest.warns(CandidateFailedWarning, match="Candidate 'bad' failed"):
+        result = assistant.compare(
+            data=df_h2o, target="x", cv=cv, show_progress=False, baseline=False,
+            candidates=[
+                ("auto", {"forecaster": "ForecasterStats"}),
+                ("bad", {
+                    "forecaster": "ForecasterStats",
+                    "estimator_kwargs": {"order": [1, 0, 0], "seasonal_order": None},
+                }),
+            ],
+        )
+
+    assert list(result.failures) == ["bad"]
+    failure = result.failures["bad"]
+    assert failure.error_type == "InvalidInputError"
+    assert failure.message.startswith(
+        "`estimator_kwargs` gives `order`=(1, 0, 0) with `seasonal_order=None`, "
+        "which selects the model automatically and cannot keep `order`."
+    )
+    assert list(result.results["name"]) == ["auto", "bad"]

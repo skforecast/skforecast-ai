@@ -435,16 +435,22 @@ class ForecastResult(SingleRunResult):
         Generated Python script equivalent to the execution.
     metrics : pandas DataFrame, None
         Evaluation metrics, with the metric columns of a backtest of the
-        same plan (without its `n_evaluated`): one column per metric of
-        `plan.metrics_to_compute`, named as the metric (by default
-        `mean_absolute_error`, `root_mean_squared_error` and
-        `mean_absolute_scaled_error`, plus `mean_absolute_percentage_error`
-        when the target of no series takes values at or around zero). For
-        single-series tasks this contains one row; for multi-series tasks
-        one row per series, named in a `levels` column, which
-        ForecasterDirectMultiVariate also has for its one row. None in
-        prediction mode (`test_size=None`), where there is no ground truth
-        to evaluate against.
+        same plan: one column per metric of `plan.metrics_to_compute`,
+        named as the metric (by default `mean_absolute_error`,
+        `root_mean_squared_error` and `mean_absolute_scaled_error`, plus
+        `mean_absolute_percentage_error` when the target of no series takes
+        values at or around zero). For single-series tasks this contains
+        one row; for multi-series tasks one row per series, named in a
+        `levels` column, which ForecasterDirectMultiVariate also has for
+        its one row. When the target has missing values or missing
+        timestamps, or the series do not all cover the same dates, the
+        metrics leave out the test dates without an observed value, as a
+        backtest does, and the last column is `n_evaluated`, which is not a
+        metric: the number of test dates each row is measured on (0, with
+        missing metrics, for a series without an observed value on any test
+        date). Without missing values there is no `n_evaluated` column.
+        None in prediction mode (`test_size=None`), where there is no
+        ground truth to evaluate against.
     predictions : pandas DataFrame
         Forecasted values for the requested steps. When prediction
         intervals (or quantiles) are requested, the corresponding
@@ -454,10 +460,16 @@ class ForecastResult(SingleRunResult):
     def _rich_body(
         self, console: Console, options: ConsoleOptions
     ) -> RenderResult:
+        # Deferred import: `execution` imports this package.
+        from ..execution.forecast_runner import describe_holdout_evaluation
+
         yield render_profile(self.profile)
         yield render_plan(self.plan)
         if self.metrics is not None:
             yield render_metrics(self.metrics, title="Forecast Metrics")
+            note = describe_holdout_evaluation(self.metrics, self.plan.steps)
+            if note is not None:
+                yield render_explanation(note, title="Hold-out Evaluation")
         yield render_dataframe(self.predictions, title="Predictions")
 
 
@@ -486,8 +498,17 @@ class BacktestResult(SingleRunResult):
         Full backtest predictions across all folds, with the columns of
         skforecast: `level` (several series), `fold`, `step` (the step of
         the horizon of each prediction), `y_true` (the observed value, from
-        the data), `pred` and the interval bounds. `y_true` reaches the
-        LLM of `ask()` only with `send_data_to_llm=True`.
+        the data), `pred` and the interval bounds (`lower_bound` and
+        `upper_bound`, or for a foundation model the quantiles of the
+        bounds, such as `q_0.1` and `q_0.9`). `y_true` reaches the LLM of
+        `ask()` only with `send_data_to_llm=True`.
+    error_by_step : pandas DataFrame, None
+        Mean absolute error by step of the horizon, computed by the script
+        from `predictions` (column `mean_absolute_error`, one row per
+        `step`, and per `level` and step with several series). Every
+        prediction with an observed value counts, also a date that
+        overlapping folds predict at two steps. None for a result saved
+        with an earlier version.
     code : str
         Generated Python script reproducing the backtesting workflow.
     explanation : str
@@ -513,6 +534,7 @@ class BacktestResult(SingleRunResult):
 
     cv_config: dict
     explanation: str
+    error_by_step: OptionalJSONFrame = None
     cv_overridden_fields: list[CVOverrideName] | None = None
     cv_fields_without_effect: list[CVOverrideName] = Field(default_factory=list)
     cv_llm_configured: bool = False
@@ -533,6 +555,8 @@ class BacktestResult(SingleRunResult):
         )
         yield render_cv_config(self.cv_config)
         yield render_metrics(self.metrics, title="Backtest Metrics")
+        if self.error_by_step is not None:
+            yield render_dataframe(self.error_by_step, title="Error by Step")
         yield render_dataframe(self.predictions, title="Backtest Predictions")
         yield render_profile(self.profile)
         yield render_plan(self.plan)
@@ -716,7 +740,8 @@ class AskResult(DisplayMixin, BaseModel):
     skills : list of str, default []
         Names of the skill documents sent to the model, after any
         trimming to fit the context budget; a skill sent without its
-        references ends with `'/SKILL.md'`. Recorded because the budget
+        references ends with `'/SKILL.md'`, and one sent with some of
+        them names them after it, joined by `'+'`. Recorded because the budget
         depends on the profile and context size at call time, so the
         selection cannot be re-derived from the question alone.
     """

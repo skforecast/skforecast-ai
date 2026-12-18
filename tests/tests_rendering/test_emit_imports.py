@@ -363,7 +363,7 @@ def test_emit_imports_foundation_output_when_include_metrics():
         task_type="foundation",
         forecaster="ForecasterFoundation",
         forecaster_kwargs={},
-        estimator="autogluon/chronos-2-small",
+        estimator="amazon/chronos-3-small",
         estimator_kwargs={},
         steps=10,
         frequency="D",

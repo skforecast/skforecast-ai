@@ -21,16 +21,16 @@ def test_check_foundation_backend_InvalidInputError_when_backend_not_installed(
     )
 
     err_msg = re.escape(
-        "'autogluon/chronos-2-small' needs the 'chronos-forecasting' package, "
-        "which is not installed (pip install \"chronos-forecasting\")."
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed (pip install \"chronos-forecasting>=3.0\")."
     )
     with pytest.raises(InvalidInputError, match=err_msg) as exc_info:
-        check_foundation_backend("autogluon/chronos-2-small")
+        check_foundation_backend("amazon/chronos-3-small")
 
     assert exc_info.value.code == "missing_dependency"
     assert exc_info.value.field == "estimator"
     assert exc_info.value.hint == (
-        'Install it where skforecast-ai runs: pip install "chronos-forecasting".'
+        'Install it where skforecast-ai runs: pip install "chronos-forecasting>=3.0".'
     )
 
 
@@ -57,4 +57,4 @@ def test_check_foundation_backend_output_when_backend_installed(monkeypatch):
         foundation_module, "foundation_backend_installed", lambda info: True
     )
 
-    assert check_foundation_backend("autogluon/chronos-2-small") is None
+    assert check_foundation_backend("amazon/chronos-3-small") is None

@@ -269,7 +269,7 @@ plan_multiseries_lgbm = _plan(
 # Forecasters without an estimator to choose.
 plan_stats = _plan("statistical", "ForecasterStats", "Arima", ["estimator"])
 plan_foundation = _plan(
-    "foundation", "ForecasterFoundation", "autogluon/chronos-2-small", ["estimator"]
+    "foundation", "ForecasterFoundation", "amazon/chronos-3-small", ["estimator"]
 )
 plan_baseline = _plan("baseline", "ForecasterEquivalentDate", None)
 

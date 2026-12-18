@@ -133,6 +133,10 @@ class DataProfile(PickleDefaultsMixin, BaseModel):
     span_start_date : str, None
         First date of the span of `span_index_length`: `start_date`, or in
         long format the earliest first date of the series.
+    dates_have_time : bool
+        Whether the dates are written with their time of day, also at
+        midnight: True when some date of the data has a time of day other
+        than midnight (data finer than a day).
     target : str, list
         Name(s) of the target column(s). A single string for single
         series and long format. A list of strings for wide format where
@@ -392,10 +396,49 @@ class DataProfile(PickleDefaultsMixin, BaseModel):
             return self.start_date
         if len(span) != self.span_index_length:
             return self.start_date
-        # Written as `start_date` is: the date alone at midnight.
-        if start == start.normalize():
+        # Written as `start_date` is: the date alone at midnight, unless the
+        # dates have a time of day.
+        if start == start.normalize() and not self.dates_have_time:
             return str(start.date())
         return str(start)
+
+    @property
+    def dates_have_time(self) -> bool:
+        """
+        Whether the dates of the data are written with their time of day.
+
+        True when some date has a time of day other than midnight, in local
+        time for dates with a time zone (data finer than a day): every date
+        the profile writes, and those derived from it (`span_start_date`,
+        the `initial_train_size` of a strategy), then carries its time,
+        also at midnight, where the date alone was read as a time that is
+        missing. Read from the dates the profile writes, and from two dates
+        rebuilt at `frequency` from `start_date` for a profile whose dates
+        were written without it.
+
+        Returns
+        -------
+        dates_have_time : bool
+            False for dates all at midnight (a day or coarser) or without
+            dates.
+        """
+        texts = [self.start_date] + [
+            text
+            for info in self.series_lengths.values()
+            for text in (info.start, info.end)
+        ]
+        if any(text is not None and ":" in text for text in texts):
+            return True
+        if self.start_date is None or self.frequency is None:
+            return False
+        try:
+            dates = pd.date_range(
+                start=self.start_date, periods=2, freq=self.frequency
+            )
+        except (ValueError, TypeError):
+            return False
+
+        return bool((dates != dates.normalize()).any())
 
     @property
     def n_observations_display(self) -> int:

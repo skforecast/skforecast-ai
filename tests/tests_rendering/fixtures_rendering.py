@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from skforecast_ai.schemas import DataProfile, ForecastPlan
+from skforecast_ai.schemas import DataProfile, ForecastPlan, SeriesLengthInfo
 
 
 # =============================================================================
@@ -110,6 +110,30 @@ profile_multi_long = DataProfile(
     exog_columns=[],
     categorical_exog=[],
     data_path="data.csv",
+)
+
+# Profiles of data whose test dates can lack an observed value, so the
+# script of an evaluation leaves them out of the metrics
+# (`holdout_masks_missing`): a missing value of the target, of the first of two
+# wide series, and two long series whose rows do not cover the same dates,
+# which the profile counts neither as missing values nor as gaps.
+profile_single_no_exog_missing = profile_single_no_exog.model_copy(
+    update={"missing_target": {"sales": 3}}
+)
+profile_multi_wide_missing = profile_multi_wide.model_copy(
+    update={"missing_target": {"series_a": 4}}
+)
+profile_multi_long_uneven = profile_multi_long.model_copy(
+    update={
+        "series_lengths": {
+            "store_a": SeriesLengthInfo(
+                start="2023-01-01", end="2023-04-10", length=100
+            ),
+            "store_b": SeriesLengthInfo(
+                start="2023-01-01", end="2023-04-05", length=95
+            ),
+        },
+    }
 )
 
 profile_multi_wide_exog = DataProfile(
@@ -454,24 +478,53 @@ plan_statistical_with_intervals = ForecastPlan(
     explanation="Auto-ARIMA with prediction intervals.",
 )
 
+# A given `order` (a list, as JSON gives it) without `seasonal_order`: the
+# script writes `seasonal_order=(0, 0, 0)`.
+plan_statistical_order = ForecastPlan(
+    task_type="statistical",
+    forecaster="ForecasterStats",
+    forecaster_kwargs={},
+    estimator=None,
+    estimator_kwargs={"order": [1, 0, 0]},
+    steps=10,
+    frequency="D",
+    use_exog=False,
+    end_train="2023-03-12",
+    explanation="ARIMA with the given order.",
+)
+
+# Both orders given, one as a tuple and one as a list.
+plan_statistical_orders = ForecastPlan(
+    task_type="statistical",
+    forecaster="ForecasterStats",
+    forecaster_kwargs={},
+    estimator=None,
+    estimator_kwargs={"order": (2, 1, 1), "seasonal_order": [1, 0, 0]},
+    steps=10,
+    frequency="D",
+    use_exog=False,
+    end_train="2023-03-12",
+    explanation="ARIMA with both orders given.",
+)
+
 plan_foundation = ForecastPlan(
     task_type="foundation",
     forecaster="ForecasterFoundation",
     forecaster_kwargs={},
-    estimator="autogluon/chronos-2-small",
+    estimator="amazon/chronos-3-small",
     estimator_kwargs={"context_length": 512},
     steps=10,
     frequency="D",
     use_exog=False,
     end_train="2023-03-12",
-    explanation="Foundation model forecasting with Chronos-2.",
+    explanation="Foundation model forecasting with Chronos-3.",
 )
 
 plan_foundation_with_intervals = ForecastPlan(
     task_type="foundation",
     forecaster="ForecasterFoundation",
     forecaster_kwargs={},
-    estimator="autogluon/chronos-2-small",
+    estimator="amazon/chronos-3-small",
     estimator_kwargs={"context_length": 512},
     steps=10,
     frequency="D",
@@ -480,6 +533,18 @@ plan_foundation_with_intervals = ForecastPlan(
     use_exog=False,
     end_train="2023-03-12",
     explanation="Foundation model with quantile predictions.",
+)
+
+# An interval with the median as its lower bound: `q_0.5` is a bound of the
+# backtest predictions, not the point forecast, which is `pred`.
+plan_foundation_with_median_bound = plan_foundation_with_intervals.model_copy(
+    update={"interval": [0.5, 0.9]}
+)
+
+# An `interval_method` without `interval` (a plan written by hand): the
+# scripts predict the interval [0.1, 0.9].
+plan_foundation_method_without_interval = plan_foundation_with_intervals.model_copy(
+    update={"interval": None}
 )
 
 plan_foundation_numeric_covariates = ForecastPlan(

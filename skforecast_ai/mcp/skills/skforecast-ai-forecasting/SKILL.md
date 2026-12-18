@@ -51,7 +51,7 @@ of your own can list it.
    `EstimatorNotRecommendedNotice`: say in your answer which estimator
    ran, which one the rules recommend and why it was changed.
 4. `create_cv(plan_id, ...)`: the backtesting strategy. Read `cost` before
-   running anything; above 50 estimator fits (2000 inference windows for a
+   running anything; above 50 estimator fits (500 inference windows for a
    foundation model) a `CostNotice` gives the number that `confirm_cost`
    of `backtest` (or of `compare` without `candidates`) needs once the user
    chose that run (see Cost). A notice says when a
@@ -115,7 +115,9 @@ From most to least reliable:
    then read the rows per series of `files.best_metrics` (`files.metrics`
    of a backtest). A `mean_absolute_scaled_error` below 1 beats the
    one-step naive forecast of that series, above 1 does worse. The summary
-   only gives the average, so the worst series is not in it: name it.
+   of a `compare` only gives the average, and that of a `backtest` the
+   first 5 series: name the worst series, from every row of the file
+   when there are more.
 2. A `backtest`: measured over the same folds, but without a reference.
 3. A `forecast` with `test_size`: one window of `steps` observations. It
    can be lucky or unlucky; do not present it as the accuracy of the model,
@@ -140,10 +142,17 @@ into a percentage against them.
 `n_evaluated`, the last column of the metrics of a backtest and of the
 leaderboard, is not a metric: it is the number of predictions with an
 observed value that each row is measured on (summed in the aggregated rows
-of several series). Never report it as an error nor rank by it. The
+of several series). Never report it as an error nor rank by it. A forecast
+with `test_size` has it too when a test date can lack a value: its metrics
+leave those dates out, a series without any test value has no metrics and
+0, and the summary names the dates and series left out. The
 predictions of a backtest have `fold`, `step` (the step of the horizon)
 and `y_true` (the observed value, from the data of the user) before
-`pred`; the summary never gives the values of `y_true`.
+`pred`; the summary never gives the values of `y_true`. `files.error_by_step`
+holds the mean absolute error of each step of the horizon (by series with
+several); the summary gives up to 12 steps, or the first and the last step
+of the first 5 series, and none when a step has a single prediction, so
+read the file for the others.
 
 Prediction intervals are estimates: report them as such, and only from the
 rows of `files.predictions` (the bounds of each step). If you have not read
@@ -193,7 +202,7 @@ upper bound: a series without data in a fold is not forecast in it.
 estimator fits, never the recommended forecaster nor the plan of the
 strategy.
 
-Above 50 estimator fits, or 2000 inference windows (for a `compare`, all
+Above 50 estimator fits, or 500 inference windows (for a `compare`, all
 its candidates together), a run is expensive and can take minutes on a
 CPU: `backtest` and `compare` refuse it, before anything runs, unless
 `confirm_cost` is the number of its cost (its estimator fits, or its
@@ -304,7 +313,7 @@ ask again before fixing a problem they have not agreed to.
 ## Foundation models
 
 `ForecasterFoundation` forecasts with a pre-trained model, without
-training. Its default model is Chronos-2 (`autogluon/chronos-2-small`).
+training. Its default model is Chronos-3 (`amazon/chronos-3-small`).
 Each of the others has its own license and size, so tell the user which
 model, its license and that it downloads its weights before you choose
 one; never switch models on your own. State a license only as a response
@@ -316,8 +325,8 @@ the `estimator_kwargs` `context_length`, `cross_learning`,
 `n_fourier_terms`. Models whose license
 restricts commercial use, whose weights are gated or whose provider
 requires an account (today the prefixes `google/timesfm-3.0`,
-`Salesforce/moirai-2`, `priorlabs/tabpfn`, `taharnbl/TS-ICL` and
-`mistralai/Timestral`), and any
+`Salesforce/moirai-2`, `priorlabs/tabpfn`, `taharnbl/TS-ICL`,
+`mistralai/Timestral`, `h2oai/timeh2o` and `yhatlabs/ChakraTS-OS`), and any
 model for which skforecast gives no license information, only run when
 the user started the server with `--allow-model PREFIX`; without it they
 are `model_not_allowed`. A model

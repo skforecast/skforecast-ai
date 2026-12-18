@@ -30,7 +30,7 @@ answer = assistant.ask(
     "Is the model good enough to deploy?",
     context=backtest,
 )</code></pre>
-  <div class="chat"><p class="a">Trained once and never refit, the model forecasts 17 folds of 36 hours with a MAE of 49.5 users per hour and a MASE of 0.65, so it beats the one-step naive forecast. Whether that error is small enough to deploy depends on what a miss costs you. The errors of each fold are not in the result, so I cannot say how stable it is over time.</p></div>
+  <div class="chat"><p class="a">Trained once and never refit, the model forecasts 17 folds of 36 hours with a MAE of 49.5 users per hour and a MASE of 0.62, so it beats the one-step naive forecast. Whether that error is small enough to deploy depends on what a miss costs you. The errors of each fold are not in the result, so I cannot say how stable it is over time.</p></div>
 </div>
 <div class="ask-panel" id="ask-2" role="tabpanel" aria-labelledby="ask-tab-2">
   <pre><code data-hl>candidates = [

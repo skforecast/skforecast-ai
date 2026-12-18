@@ -23,7 +23,10 @@ from .fixtures_rendering import (
     plan_baseline,
     plan_baseline_with_intervals,
     plan_foundation,
+    plan_foundation_method_without_interval,
     plan_foundation_numeric_covariates,
+    plan_foundation_with_intervals,
+    plan_foundation_with_median_bound,
     plan_multi_series,
     plan_multi_series_exog,
     plan_multivariate,
@@ -36,6 +39,7 @@ from .fixtures_rendering import (
     plan_single_recursive_no_exog,
     plan_statistical,
     plan_statistical_exog,
+    plan_statistical_order,
     profile_multi_long,
     profile_multi_long_exog,
     profile_multi_wide,
@@ -100,7 +104,17 @@ def test_render_backtesting_single_series_output_when_no_exog():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -158,7 +172,17 @@ def test_render_backtesting_multi_series_output_when_wide_format():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -218,7 +242,17 @@ def test_render_backtesting_multivariate_output_when_wide_format():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -278,7 +312,17 @@ def test_render_backtesting_statistical_output_when_auto_arima():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -332,9 +376,9 @@ def test_render_backtesting_foundation_output_when_chronos():
         "data = data.asfreq('D')\n"
         "data = data.sort_index()\n"
         "\n"
-        "# Create foundation model (chronos-2-small)\n"
+        "# Create foundation model (chronos-3-small)\n"
         "estimator = FoundationModel(\n"
-        "    model_id       = 'autogluon/chronos-2-small',\n"
+        "    model_id       = 'amazon/chronos-3-small',\n"
         "    context_length = 512,\n"
         ")\n"
         "\n"
@@ -360,7 +404,17 @@ def test_render_backtesting_foundation_output_when_chronos():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -420,7 +474,17 @@ def test_render_backtesting_foundation_output_when_model_only_accepts_numeric_co
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -451,9 +515,9 @@ def test_render_backtesting_foundation_output_when_multi_series():
         "# Reshape to dict format (one entry per series)\n"
         "series_dict = data[['series_a', 'series_b']].to_dict('series')\n"
         "\n"
-        "# Create foundation model (chronos-2-small)\n"
+        "# Create foundation model (chronos-3-small)\n"
         "estimator = FoundationModel(\n"
-        "    model_id       = 'autogluon/chronos-2-small',\n"
+        "    model_id       = 'amazon/chronos-3-small',\n"
         "    context_length = 512,\n"
         ")\n"
         "\n"
@@ -479,9 +543,188 @@ def test_render_backtesting_foundation_output_when_multi_series():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
+
+
+def test_render_backtesting_foundation_output_when_interval():
+    """
+    Test that render_backtesting_foundation asks `backtesting_foundation`
+    only for the two quantiles of the interval of the plan, without the
+    median, and computes the error by step from `pred`, the point forecast
+    that skforecast 0.28 returns with `quantiles` and uses in the metrics.
+    """
+    result = render_backtesting_foundation(
+        plan_foundation_with_intervals, profile_single_no_exog, cv_basic
+    )
+
+    expected = (
+        "import pandas as pd\n"
+        "from skforecast.foundation import FoundationModel, ForecasterFoundation\n"
+        "from skforecast.model_selection import TimeSeriesFold, backtesting_foundation\n"
+        "\n"
+        "# Load data\n"
+        "data = pd.read_csv('data.csv')\n"
+        "\n"
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        "data = data.sort_index()\n"
+        "\n"
+        "# Create foundation model (chronos-3-small)\n"
+        "estimator = FoundationModel(\n"
+        "    model_id       = 'amazon/chronos-3-small',\n"
+        "    context_length = 512,\n"
+        ")\n"
+        "\n"
+        "# Create forecaster\n"
+        "forecaster = ForecasterFoundation(estimator=estimator)\n"
+        "\n"
+        "# Time series cross-validation configuration\n"
+        "cv = TimeSeriesFold(\n"
+        "    steps              = 10,\n"
+        "    initial_train_size = 80,\n"
+        "    refit              = False,\n"
+        ")\n"
+        "\n"
+        "# Run backtesting\n"
+        "metrics, predictions = backtesting_foundation(\n"
+        "    forecaster        = forecaster,\n"
+        "    series            = data['sales'],\n"
+        "    cv                = cv,\n"
+        "    metric            = ['mean_absolute_error', 'root_mean_squared_error', 'mean_absolute_scaled_error'],\n"
+        "    quantiles         = [0.1, 0.9],\n"
+        "    verbose           = False,\n"
+        "    show_progress     = True,\n"
+        "    suppress_warnings = True,\n"
+        ")\n"
+        "\n"
+        "print(metrics)\n"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
+    )
+    assert result.full_script == expected
+
+
+def test_render_backtesting_foundation_output_when_interval_has_median_as_bound():
+    """
+    Test that render_backtesting_foundation passes an interval with 0.5 as
+    a bound as it is, and computes the error by step per series from
+    `pred`, not from `q_0.5`, which is a bound there.
+    """
+    result = render_backtesting_foundation(
+        plan_foundation_with_median_bound, profile_multi_wide, cv_basic
+    )
+
+    expected = (
+        "import pandas as pd\n"
+        "from skforecast.foundation import FoundationModel, ForecasterFoundation\n"
+        "from skforecast.model_selection import TimeSeriesFold, backtesting_foundation\n"
+        "\n"
+        "# Load data\n"
+        "data = pd.read_csv('data.csv')\n"
+        "\n"
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        "data = data.sort_index()\n"
+        "\n"
+        "# Reshape to dict format (one entry per series)\n"
+        "series_dict = data[['series_a', 'series_b']].to_dict('series')\n"
+        "\n"
+        "# Create foundation model (chronos-3-small)\n"
+        "estimator = FoundationModel(\n"
+        "    model_id       = 'amazon/chronos-3-small',\n"
+        "    context_length = 512,\n"
+        ")\n"
+        "\n"
+        "# Create forecaster\n"
+        "forecaster = ForecasterFoundation(estimator=estimator)\n"
+        "\n"
+        "# Time series cross-validation configuration\n"
+        "cv = TimeSeriesFold(\n"
+        "    steps              = 10,\n"
+        "    initial_train_size = 80,\n"
+        "    refit              = False,\n"
+        ")\n"
+        "\n"
+        "# Run backtesting\n"
+        "metrics, predictions = backtesting_foundation(\n"
+        "    forecaster        = forecaster,\n"
+        "    series            = series_dict,\n"
+        "    cv                = cv,\n"
+        "    metric            = ['mean_absolute_error', 'root_mean_squared_error', 'mean_absolute_scaled_error'],\n"
+        "    quantiles         = [0.5, 0.9],\n"
+        "    verbose           = False,\n"
+        "    show_progress     = True,\n"
+        "    suppress_warnings = True,\n"
+        ")\n"
+        "\n"
+        "print(metrics)\n"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
+    )
+    assert result.full_script == expected
+
+
+@pytest.mark.parametrize(
+    "plan, expected",
+    [
+        (plan_foundation, None),
+        (plan_foundation_with_intervals, "[0.1, 0.9]"),
+        (plan_foundation_with_median_bound, "[0.5, 0.9]"),
+        (plan_foundation_method_without_interval, "[0.1, 0.9]"),
+    ],
+    ids=["no interval", "interval", "median as bound", "method without interval"],
+)
+def test_render_backtesting_foundation_quantiles(plan, expected):
+    """
+    Test the quantiles that render_backtesting_foundation passes: none
+    without `interval_method`, the bounds of the interval of the plan as
+    they are, and [0.1, 0.9] for an `interval_method` without `interval`,
+    as the forecast script. The median is never added, and the error by
+    step always reads `pred`.
+    """
+    result = render_backtesting_foundation(plan, profile_single_no_exog, cv_basic)
+
+    quantile_lines = [
+        line for line in result.full_script.split("\n") if "quantiles" in line
+    ]
+    if expected is None:
+        assert quantile_lines == []
+    else:
+        assert quantile_lines == [f"    quantiles         = {expected},"]
+    assert "predictions['q_" not in result.full_script
+    assert "    (predictions['y_true'] - predictions['pred'])" in result.full_script
 
 
 def test_render_backtesting_foundation_output_when_multi_series_long_format_with_exog():
@@ -551,7 +794,17 @@ def test_render_backtesting_foundation_output_when_multi_series_long_format_with
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -616,7 +869,17 @@ def test_render_backtesting_multi_series_output_when_long_format():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -677,7 +940,17 @@ def test_render_backtesting_multi_series_output_when_wide_format_with_exog():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -750,7 +1023,17 @@ def test_render_backtesting_baseline_output_when_seasonal_naive():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -805,7 +1088,17 @@ def test_render_backtesting_baseline_output_when_intervals_requested():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -913,7 +1206,17 @@ def test_render_backtesting_multi_series_output_when_wide_format_with_intervals(
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -980,7 +1283,17 @@ def test_render_backtesting_multi_series_output_when_long_format_with_intervals(
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -1038,7 +1351,17 @@ def test_render_backtesting_multivariate_output_when_wide_format_with_intervals(
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon, per series\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby([predictions['level'], predictions['step']])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
     assert result.full_script == expected
 
@@ -1092,7 +1415,17 @@ def test_render_backtesting_single_series_output_when_metric_override():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
 
     assert result.full_script == expected
@@ -1147,7 +1480,17 @@ def test_render_backtesting_single_series_output_when_metric_is_rmse():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
 
     assert result.full_script == expected
@@ -1205,7 +1548,17 @@ def test_render_backtesting_single_series_output_when_differentiation():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
 
     assert result.full_script == expected
@@ -1268,7 +1621,84 @@ def test_render_backtesting_single_series_output_when_feature_overrides():
         ")\n"
         "\n"
         "print(metrics)\n"
-        "print(predictions.head())"
+        "print(predictions.head())\n"
+        "\n"
+        "# Mean absolute error by step of the horizon\n"
+        "error_by_step = (\n"
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        "    .abs()\n"
+        "    .groupby(predictions['step'])\n"
+        "    .mean()\n"
+        "    .reset_index(name='mean_absolute_error')\n"
+        ")\n"
+        "print(error_by_step)"
     )
 
+    assert result.full_script == expected
+
+
+def test_render_backtesting_statistical_output_when_order_given():
+    """
+    Test that render_backtesting_statistical writes the same model as the
+    forecast script when `estimator_kwargs` gives only `order`: a tuple,
+    `seasonal_order=(0, 0, 0)` and the comment that says so.
+    """
+    result = render_backtesting_statistical(
+        plan_statistical_order, profile_single_no_exog, cv_basic
+    )
+
+    expected = (
+        'import pandas as pd\n'
+        'from skforecast.stats import Arima\n'
+        'from skforecast.recursive import ForecasterStats\n'
+        'from skforecast.model_selection import TimeSeriesFold, backtesting_stats\n'
+        '\n'
+        '# Load data\n'
+        "data = pd.read_csv('data.csv')\n"
+        '\n'
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        'data = data.sort_index()\n'
+        '\n'
+        '# Create forecaster (ARIMA with the given order)\n'
+        '# `seasonal_order` was not given, so the model has no seasonal component\n'
+        'forecaster = ForecasterStats(\n'
+        '    estimator = Arima(order=(1, 0, 0), seasonal_order=(0, 0, 0), m=7),\n'
+        ')\n'
+        '\n'
+        '# Time series cross-validation configuration\n'
+        'cv = TimeSeriesFold(\n'
+        '    steps              = 10,\n'
+        '    initial_train_size = 80,\n'
+        '    refit              = True,\n'
+        '    fixed_train_size   = True,\n'
+        ')\n'
+        '\n'
+        '# Run backtesting\n'
+        'metrics, predictions = backtesting_stats(\n'
+        '    forecaster        = forecaster,\n'
+        "    y                 = data['sales'],\n"
+        '    cv                = cv,\n'
+        "    metric            = ['mean_absolute_error', 'root_mean_squared_error', 'mean_absolute_scaled_error'],\n"
+        '    freeze_params     = True,\n'
+        "    n_jobs            = 'auto',\n"
+        '    verbose           = False,\n'
+        '    show_progress     = True,\n'
+        '    suppress_warnings = True,\n'
+        ')\n'
+        '\n'
+        'print(metrics)\n'
+        'print(predictions.head())\n'
+        '\n'
+        '# Mean absolute error by step of the horizon\n'
+        'error_by_step = (\n'
+        "    (predictions['y_true'] - predictions['pred'])\n"
+        '    .abs()\n'
+        "    .groupby(predictions['step'])\n"
+        '    .mean()\n'
+        "    .reset_index(name='mean_absolute_error')\n"
+        ')\n'
+        'print(error_by_step)'
+    )
     assert result.full_script == expected

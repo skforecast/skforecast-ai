@@ -38,10 +38,10 @@ df_categorical_exog = df_single.assign(
 # exog columns carry the names the raw calendar columns would take.
 df_calendar_named_exog = df_single.assign(
     month=df_single["date"].dt.month,
-    weekend=(df_single["date"].dt.dayofweek >= 5).astype(int),
+    weekend=(df_single["date"].dt.day_of_week >= 5).astype(int),
 )
 df_all_calendar_named_exog = df_calendar_named_exog.assign(
-    day_of_week=df_single["date"].dt.dayofweek,
+    day_of_week=df_single["date"].dt.day_of_week,
 )
 
 # --- Single series without exog (100 daily observations) ---
@@ -49,6 +49,15 @@ df_no_exog = pd.DataFrame(
     {
         "date": _dates,
         "sales": np.arange(_n_obs, dtype=float),
+    }
+)
+
+# --- Single series every three days (60 observations): a frequency without
+# a seasonal period for the ARIMA script ---
+df_every_three_days = pd.DataFrame(
+    {
+        "date": pd.date_range("2023-01-01", periods=60, freq="3D"),
+        "y": np.sin(np.arange(60) / 4) + np.arange(60) / 30,
     }
 )
 
@@ -68,6 +77,33 @@ df_biweekly = pd.DataFrame(
     {
         "date": pd.date_range("2020-01-05", periods=120, freq="2W-SUN"),
         "sales": np.arange(120, dtype=float),
+    }
+)
+
+# --- Daily series at 01:00 in Europe/Madrid (150 observations) ---
+# It crosses the daylight saving time change of 2025-03-30. skforecast dates
+# the predictions of a backtest that follow the change at 02:00, one hour
+# after the dates of the data, so they have no observed value.
+df_daily_0100_madrid = pd.DataFrame(
+    {
+        "date": pd.date_range(
+            "2024-12-01 01:00", periods=150, freq="D", tz="Europe/Madrid"
+        ),
+        "y": 10.0 + np.arange(150) % 7,
+    }
+)
+
+# --- Hourly series in Europe/Madrid, from midnight to midnight (480 obs) ---
+# It crosses the daylight saving time change of 2024-03-31, so its first
+# date is at UTC+01:00 and its last one, 2024-04-09 00:00, at UTC+02:00. The
+# default `initial_train_size` (70%, 336 observations) is also at midnight:
+# 2024-04-03 00:00.
+df_hourly_madrid = pd.DataFrame(
+    {
+        "date": pd.date_range(
+            "2024-03-20 00:00", periods=480, freq="h", tz="Europe/Madrid"
+        ),
+        "load": 10.0 + np.arange(480) % 24,
     }
 )
 
@@ -254,12 +290,12 @@ df_day_first_exog = pd.DataFrame(
 # No ten days are in a row: the frequency is 'D', inferred on windows of three
 # days, with the 51 Sundays from 2023-01-02 to 2023-12-30 missing.
 _dates_no_sundays = pd.date_range("2023-01-02", periods=364, freq="D")
-_dates_no_sundays = _dates_no_sundays[_dates_no_sundays.dayofweek != 6]
+_dates_no_sundays = _dates_no_sundays[_dates_no_sundays.day_of_week != 6]
 df_no_sundays = pd.DataFrame(
     {
         "date": _dates_no_sundays,
         "sales": np.round(
-            100 + 8 * _dates_no_sundays.dayofweek + 0.05 * np.arange(312)
+            100 + 8 * _dates_no_sundays.day_of_week + 0.05 * np.arange(312)
             + 3 * np.sin(np.arange(312) / 5),
             2,
         ),

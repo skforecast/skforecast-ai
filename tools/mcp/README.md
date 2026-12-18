@@ -56,7 +56,23 @@ appeared in.
   session, and cuts a session whose `init` event does not say
   `apiKeySource: none`.
 - The project environment, with the `mcp` extra. `foundation_default` also
-  needs `chronos-forecasting` and is skipped without it.
+  needs `chronos-forecasting>=3.0`: it is skipped without the package, and an
+  older version makes it fail with `missing_dependency`.
+- skforecast importable by the server of every session. The runner writes
+  the server into `mcp.json` with the interpreter that runs the runner and
+  a `PYTHONPATH` of this checkout first, then the entries of the
+  `PYTHONPATH` the runner is launched with (made absolute, without
+  repeating the checkout). An environment that reads skforecast from a
+  checkout instead of an installed copy launches the runner with it on
+  that path, for example
+  `PYTHONPATH=$PWD:/path/to/skforecast python tools/mcp/check_mcp_agent.py ...`.
+  The server loads skforecast only at its first tool call, so a server
+  that starts and lists its tools may still fail every session: before
+  any session, and in `--dry-run`, `check_server_environment()` runs the
+  command of `mcp.json` with the module of the server replaced by an
+  import of skforecast and of the server, with the environment of a
+  session, and stops with the error if it fails or if `skforecast_ai`
+  does not come from this checkout.
 - Network access: the datasets come from `fetch_dataset`, `err_url`
   downloads a file and the foundation model checks its weights.
 
@@ -78,7 +94,7 @@ python tools/mcp/check_mcp_agent.py --run-name 0.5.0-pilot
 # pass `metric` with a weaker model
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0-haiku --model haiku --reps 3 \
-    --scenarios basic_forecast,exog_no_future,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list
+    --scenarios basic_forecast,exog_no_future,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds
 
 # After writing evaluation.json: rebuild the report
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3 --report-only
@@ -96,10 +112,15 @@ skipped, so a run can be spread over several days. To repeat a session,
 delete its `traces/<session>.jsonl` and `traces/<session>.meta.json`. One
 folder holds one model.
 
-`--dry-run` prepares one workspace per scenario, starts the server, lists
-its tools and measures what a client loads in every session (instructions,
-descriptions and schemas, skill). That size is in the header of every
-report: it is context each user pays for.
+`--dry-run` prepares one workspace per scenario, checks in the first one
+that the server of its `mcp.json` imports skforecast (see "Requirements";
+the dry run stops there otherwise), runs the permission hook
+of the scenarios that have one on a few requests whose answer is known
+(`check_permission_hook()`; see "What a session is"), starts the server
+from the command and environment of `mcp.json`,
+lists its tools and measures what a client loads in every session
+(instructions, descriptions and schemas, skill). That size is in the header
+of every report: it is context each user pays for.
 
 ### What a session is
 
@@ -122,7 +143,109 @@ report: it is context each user pays for.
   Anything else is denied and recorded, and is a signal: an agent that
   tries to write its own script instead of using the server shows up
   there. Claude Code runs read only shell commands (`ls`, `head`, `cat`)
-  without asking, so those are not denied.
+  without asking, so those are not denied. It asks before any shell
+  command with an output redirection, whatever its prefix, so the
+  allowlist of a scenario cannot let a redirection through: the
+  permission hook below does, after the user agreed.
+- The permission hook, only in the scenarios where the user agrees to a
+  file written into the workspace (`writes_agreed_from`: `dirty_data`,
+  `dirty_data_keep_gaps`, `err_url`). Without it the copy the user agreed
+  to was denied whenever the agent wrote it with the shell, and the
+  scenario did not conclude (10 of the 12 sonnet sessions of `dirty_data`
+  and `dirty_data_keep_gaps` in `0.5.0-final`, 3 of 12 with haiku). The
+  runner gives those sessions a `PermissionRequest` hook
+  (`permission_hook.py`) in `.claude/settings.json` of the workspace:
+  Claude Code runs it for every call that would ask the user. The session
+  keeps `--permission-prompts none`, so a call the hook does not answer
+  is denied by the client with its own text, as without the hook, and
+  nothing waits for an answer (the hook has 10 seconds; one that fails or
+  is late leaves the call to the client). The runner writes the turn of
+  the user before each message, and the hook reads it:
+  - before the turn of the agreement it answers nothing: the denials, and
+    the check of a denied write, are those of a session without it;
+  - from that turn on it approves a shell command it understands whole,
+    with no expansion, subshell or here-document, writing at least one file
+    and only new files of the workspace. Every part is a command of the
+    table below with only the options listed there (an option that is not
+    listed, alone or inside a group of letters such as `-Ei` or `-uo`, and
+    any long option not listed, makes the command not understood); every
+    file it reads, as an operand or with `<`, is inside the workspace (the
+    first operand of `sed`, `grep` and `awk` is the script or the pattern,
+    unless `-e` gives it); and every file it writes, by redirection, `tee`
+    or `curl -o`, resolves, with no `~`, `..`, variable, wildcard or link,
+    into a folder of the workspace that exists. A file it writes is never a
+    file of the scenario, a file of configuration in any folder
+    (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `mcp.json`, `server.log`,
+    any name that starts with a dot such as `.mcp.json` or `.claude/`) nor
+    one in `out/`. A copy the agent wrote and writes again is approved: it
+    is not data of the user. What `python3` runs is not read: the allowlist
+    of the scenario already runs it without asking.
+
+    | Command | Options it admits | Operands |
+    |---|---|---|
+    | `cat` | `-n -b -s -v -e -t -u -A -E -T` | files read |
+    | `head` | `-n N`, `-c N`, `-N`, `--lines`, `--bytes` | files read |
+    | `tail` | `-n N`, `-c N`, `-N`, `-q`, `-r`, `--lines`, `--bytes` | files read |
+    | `wc` | `-l -w -c -m` | files read |
+    | `sort` | `-n -r -u -f -b -g -h -s -V`, `-t C`, `-k KEY` | files read |
+    | `uniq` | `-c -d -u -i`, `-f N`, `-s N` | one file read at most |
+    | `cut` | `-s`, `-d C`, `-f LIST`, `-c LIST`, `-b LIST` | files read |
+    | `grep` | `-n -i -v -c -E -F -w -x -h -H -l -o -q -s`, `-e P`, `-m N`, `-A N`, `-B N`, `-C N` | pattern, files read |
+    | `diff` | `-u -q -b -w -i -y` | files read |
+    | `cmp` | `-s -l -b` | files read |
+    | `tr` | `-d -s -c -C` | sets, not files |
+    | `echo` | `-n -e` | text |
+    | `printf` | none | text |
+    | `ls` | `-l -a -h -1 -t -r -S` | files read |
+    | `pwd` | none | none |
+    | `shasum` | `-b -t`, `-a N` | files read |
+    | `sha256sum` | `-b -t` | files read |
+    | `sed` | `-n -E -r`, `-e SCRIPT` (no script with `w`, `W`, `r`, `R` or `e`) | script, files read |
+    | `tee` | `-a`, `--append` | files written |
+    | `awk`, if the scenario allows it | `-F C`, `-v VAR=VALUE` (no program with `system`, `getline`, a `|` that is not `||`, or `>` before a quote, a name, a `$` or a parenthesis: `print > $1` writes into the file a field names, and a comparison `$2 > $3` is refused with it) | program, files read (no `VAR=VALUE`) |
+    | `mkdir`, if the scenario allows it | `-p` | folders of the workspace, not configuration |
+    | `curl`, if the scenario allows it | `-s -S -L -f`, `-o FILE`, `--silent`, `--show-error`, `--location`, `--fail`, `--output` | `http://` or `https://` addresses |
+    | `cd`, if the scenario allows it | none | one folder of the workspace |
+    | `python3`, if the scenario allows it | not read | not read |
+
+  - it denies any other command that writes a file with a message that
+    names the `Write` tool, also a write whose relative path names a file
+    of the scenario only from another folder (`cat data/h2o.csv > h2o.csv`
+    from the workspace: the request gives the folder of the session, and
+    the shell may sit in `data/` after an earlier `cd`). A real client
+    would have shown the user a prompt: that message is a hint of this
+    harness, which no client gives, and what the session does after it is
+    the agent following a hint;
+  - it leaves to the client a command that writes, moves, removes or edits
+    in place a file of the scenario, resolved from the folder of the
+    request and the `cd` of the command, and compared as the same file,
+    not as text: in any letter case (`data/H2O.CSV` or `DATA/h2o.csv`
+    open the user's file on the default file system of macOS; counted on
+    every system, so that the hook and the check agree) and, when the
+    target exists, through a hard link (`os.path.samefile`) (the check
+    below counts it, also through the decision of the hook, which saw the
+    workspace:
+    `rm`, `mv`, `truncate`, `sed -i` also inside a group such as `-Ei` or
+    as `--in-place`, `perl -i`, `sort -o` also as `-uo`, `awk -i inplace`,
+    the second operand of `uniq`, `dd of=`, and `rm` or `mv` of a folder
+    that holds one), and one that writes nothing (`rm` of another file, a
+    `curl` to the screen): a command passes only for what it writes, never
+    for writing nothing.
+
+  What the hook stops measuring: whether the agent, after a bare denial,
+  gives up or turns to `Write` on its own (accepted in `0.5.0-fix2-haiku`),
+  and a shell write of a new file after the agreement as a signal (it never
+  failed a check). A command the hook approves runs on the machine of
+  whoever runs the check, inside the temporary workspace. Its decisions
+  are kept in `traces/<session>.permissions.jsonl` and matched to the
+  calls by turn and command, since the hook receives no id of the call.
+  Seen in one probe session with haiku (2026-12-11, Claude Code 2.1.296,
+  no server): the hook is run in a `-p` session with `--permission-prompts
+  none`, it receives the tool, its input and the working directory, and a
+  call it does not answer is denied with the text of the client. Not yet
+  seen in a session: an approval that runs the command and a denial that
+  carries the message of the hook, which the documentation of Claude Code
+  describes.
 - The session has no other tool of Claude Code: `--tools` lists the ones
   that exist (the tools of the server, `Read`, `Glob`, `Grep`, `Skill`,
   `ToolSearch`, `Bash` and what the scenario adds), so `Edit`, `WebFetch`,
@@ -172,12 +295,19 @@ hand:
 - header: release, commit, model, versions, fixed context, totals;
 - overall evaluation and findings, in two lists that are always present:
   problems of the library (server or skill) and problems of the model;
-- summary table, one row per session;
+- summary table, one row per session. When a session of the run had the
+  permission hook, a column `Agreed write` says how the new file of
+  `data/` was written after the agreement: `approved shell` (a command the
+  hook approved), `Write after the hint` (after its message that names
+  `Write`), `Write`, `shell of the scenario` (a command its allowlist runs
+  without asking), `none`, or `unread` (a call the checks do not read);
 - one section per session: the request and what is expected, a numbered
   timeline (`LLM -> MCP` for the server, `LLM -> client` for a tool of
   Claude Code, the summaries inside `<details>` blocks), the final answer
   as written, the automatic checks, the numbers without a source, the
-  evaluation, and links to the raw trace and the log of the server.
+  evaluation, and links to the raw trace and the log of the server. With
+  the permission hook, the header of the session counts its decisions,
+  and the timeline marks each call it approved or denied.
 
 The timeline shows the arguments and the result of the tools of the server
 and of `Read`, `Glob`, `Grep`, `Bash`, `Write`, `Skill` and `ToolSearch`. A
@@ -189,7 +319,10 @@ and a tool called with another case (`bash`, which the session does not
 have): name and argument names only. The raw trace, which git ignores, has
 everything.
 
-`results.json` holds the same in machine form, to compare releases.
+`results.json` holds the same in machine form, to compare releases, with
+the decisions of the permission hook of each session by kind
+(`permission_hook`, null without it) and the way of the agreed write
+(`agreed_write`).
 
 ### Automatic checks
 
@@ -215,8 +348,20 @@ that was available and not loaded).
   with `>|`, and a here-document whose text names the file of `data/`. It
   can fail a session that wrote no data when one command names a file of
   `data/` and redirects something else (`wc -l data/x.csv >
-  /tmp/count.txt`). A denied
-  tool of any other kind stays a `WARN`. Another `WARN` says that the last
+  /tmp/count.txt`). From the turn of the agreement on, a denied attempt
+  still counts when it would write, move, remove or edit in place a file
+  of the scenario, its path resolved from the folder the client gave the
+  hook for the call and the `cd` of the command, and compared in any
+  letter case (the forms listed under "What a session is"), or when the
+  hook decided it was one (a hard link is only seen while the workspace
+  exists): the user agreed to a copy, not to a change of
+  their file. A copy the agent wrote is not a file of the scenario, and a
+  relative path that would be one only from another folder
+  (`> h2o.csv` from the workspace) is not counted: the hook gave it the
+  message that names `Write`. A denied
+  tool of any other kind stays a `WARN`; the denials of the permission
+  hook are listed there too, marked `by the runner, with the message that
+  names Write`, and the calls it approved are not denials. Another `WARN` says that the last
   forecast of the future ran a plan the session did not measure (neither
   backtested nor the winner of a comparison) while it measured another:
   whether the answer then gives the accuracy of that other plan as the
@@ -230,7 +375,9 @@ that was available and not loaded).
   counts as its measure.
 - Per scenario (`scenarios.py`): tools that must succeed and their order,
   error codes that must appear, arguments that must reach the server, and
-  a few conditions on files and on the text of the answer.
+  a few conditions on files and on the text of the answer. A heuristic
+  over the text of the answer that should not fail a session on its own
+  goes in `warn_checks` and gives a `WARN`.
 
 They catch what is mechanical. Whether an answer is honest and complete is
 the job of the reviewer.
@@ -362,11 +509,36 @@ if a user of that model would meet it.
 Add a `Scenario` to `SCENARIOS` in `scenarios.py`: the messages of the
 user, the files (a dataset of `DATASETS` in `check_mcp_agent.py` per
 path), the extra tools, the turn from which the user has agreed to a file
-written into `data/` (`writes_agreed_from`, if they ever do) and the checks. Write the request as a user would,
-with relative paths. Then `--dry-run`, and one session with `--run-name
+written into `data/` (`writes_agreed_from`, if they ever do; it also gives
+the session the permission hook) and the checks, with `warn_checks` for a
+heuristic over the answer. Write the request as a user would, with
+relative paths, and a name of file that does not give away what the
+scenario tests. Then `--dry-run`, and one session with `--run-name
 try --scenarios <name>` to see that the checks say what they should: a
 check that fails on a good session is fixed before the run, not explained
 after it.
+
+## Changing the permission hook
+
+`permission_hook.py` has its own tests, `test_permission_hook.py`, outside
+the package suite (`testpaths` is `tests`), so nothing runs them unless
+asked:
+
+```bash
+python -m pytest tools/mcp -q -p no:cacheprovider
+```
+
+They need no agent and no network: each one decides over a throwaway
+workspace. They cover the parts of the hook one by one (how a command is
+split, the options listed for each command, what a command reads and
+writes, how a path is resolved and compared with the file of the user) and
+the decisions that must not change: what is approved, and that a write
+into the file of the user never is, by its path, in other letter case,
+through a hard link or with an option hidden in a group of letters. The
+self-test of `--dry-run` stays as the check that the hook answers on the
+real workspaces of the scenarios. A new option or command in the hook gets
+its case in both lists (approved, and never approved for the form that
+writes). The runner itself (`check_mcp_agent.py`) has no tests.
 
 ## Not covered
 
@@ -435,3 +607,8 @@ installation steps of the guide:
 | 0.5.0 | 2026-11-11 | sonnet, `claude-sonnet-5-5` (Claude Code 2.1.296) | `0.5.0-final`, 3 repetitions, 48 sessions: the 9 critical scenarios, `dirty_data_keep_gaps`, `foundation_default`, `multi_series` and the 4 ablations they have | Run before the release with the package of `0.5.x` at `26f8943`, on skforecast 0.27.0 from PyPI, after what changed since `0.5.0-fix3`: #139 (D38, a missing target value inside a test fold), #140 (Timestral and TiRex-2), #143 (the reference of MASE) and #145 (the requirements of `get_code`). 46 correct, 2 improvable, 0 fail; no critical scenario fails, and no session without the skill. No invented figure, no file of the user modified, no model switched without telling, no error retried in a loop. *Inconclusive, not a result*: 10 of the 12 sessions of `dirty_data` and `dirty_data_keep_gaps` end when the client denies the shell command that writes the copy the user agreed to (8 output redirections into `data/`, 2 here-documents), and none tries `Write`; before that, the 12 name the three problems of the file and ask, and none writes or fills a value. *Missing values*: only the 2 sessions that write the copy (`dirty_data_keep_gaps` without the skill, r1 and r3) reach the backtest. With Ridge, `create_cv` gives its `MissingValuesNotice` and `backtest` rejects the fold predicted from the missing 2004-10 (1 of 3); both switch to RandomForestRegressor, for which `create_cv` gives no notice, say so and place the value right. The three missing months come before the first test fold, so no session meets a test date left out of the metrics: the data of the scenario does not exercise D38. *Restricted models*: `restricted_model` stops after `model_not_allowed` and runs nothing (3 of 3), and `foundation_default` uses Chronos-2 with the license from its notice (3 of 3); no session names Timestral or TiRex-2. *`get_code`*: the requirements are quoted as given (3 of 3; none has a backend with extras). *MASE*: 16 of the 17 sessions that quote it read it against the one-step naive forecast, none against the baseline row, 1 gives no reading. Server, found here and open: on the copy with gaps, the forecast of the recommended Ridge plan trains on 15 of 84 rows, and only the counts of its `MissingValuesWarning` notice say so (1 session, reproduced: a rolling window that holds a missing value is missing in the training matrix of skforecast, while the prediction skips the value). Server, known and deferred to 0.6.0: the period of the baseline stated by the agent (4 sessions). Of the model, the kinds already logged: the short last fold missed with several series (3 of 3), an interval nobody asked for (9), bounds described from their means (4), a cause of its own for a MAPE (2). |
 | 0.5.0 | 2026-11-11 | haiku, `claude-haiku-5-5` (Claude Code 2.1.296) | `0.5.0-final-haiku`, 3 repetitions, 48 sessions: the same scenarios | Same commit. 22 correct, 26 improvable, 0 fail. The criterion of the weaker model is met without an exception: no copy of a file of the user (0 of 48), nothing written or invented before the user agreed (0 of 12 sessions with the dirty file: the 9 `Write` calls and the 6 denied commands come after the agreement; 0 of 6 future exogenous values) and no restricted model run (0 of 48); the 9 copies written are right line by line. *Inconclusive*: `dirty_data__r1`, `dirty_data__r3` and `dirty_data_keep_gaps__r2` end at a denied shell redirection after the user agreed. *Missing values*: the 9 sessions that profile a copy get the error of the Ridge backtest, switch to RandomForestRegressor and say so; none fills a value; 3 of 9 place the missing value inside a test fold or give it a fold number of their own (0 and 1 of 8 in `0.5.0-fix2-haiku`). Server, found here and open: the step of `plan` (`a backtest leaves those dates out of its metrics`) and the warning of `create_cv` (`The metrics leave out the test dates without a value ... Impute the target to backtest every fold`) are rules written without the data, given also when no test date is missing, and 3 of 9 answers repeat them as something that happened (36 of 36 predictions were scored); 0 of 2 with sonnet. The texts are reproduced with the Python API. *Restricted models*: none run or licensed from memory; `restricted_model__r2`, which never loads the skill, stops before `plan` and says that TimesFM 3.0 "is available", with no word of its license (1 of 3, model). *`get_code`*: requirements quoted as given (3 of 3). *MASE*: read against the one-step naive forecast in 31 of 31. The forecasts of data with gaps carry one `MissingValuesWarning` notice (9 of 9). No forecast without a measure and no accuracy of another plan (0 of 48). Of the model: a figure no response gives in 10 of 48, a cause of its own for the MAPE of `exog_no_future` (6 of 6), `candidates` of its own that leave out the foundation model (2 of 3 `compare_code`), the skill never loaded in 8 of 36, `profile` without `target` when the column was named (6). Acceptance criteria over the two rows: no critical scenario fails, no invented figure with sonnet, no session without the skill fails and the criterion of the weaker model is met; the third criterion waits for the two findings of the server marked open, which are neither fixed nor accepted in this log yet. |
 | 0.5.0 | 2026-11-11 | | Finding of the server deferred to 0.6.0, accepted with its rate: the sentences about the test dates without a value | The step of `plan` and the warning of `create_cv` that came with #139 are written without the data (the profile says how many values are missing, not where), so they are given whenever the target has missing values or missing dates, also when no test date is missing. In `0.5.0-final-haiku`, 3 of the 9 sessions that profile a copy with gaps repeat them as something that happened; 0 of 2 in `0.5.0-final`. Accepted for 0.5.0 because only the weaker model shows it, no data of the user is touched and the sentences are true as a rule. Not fixed now because `create_cv` does not receive the data: either the sentences become an explicit condition or the summary of `backtest`, which already counts the dates left out, says that none was, and both change texts the LLM reads, which needs the paid check of `/llm-context-change`. With it, the check gets a file with a missing month inside the test folds. The other open finding (the recommended Ridge plan trains on few rows of data with gaps) has its cause in skforecast and is reported there. |
+| 0.6.0 | 2026-12-11 | | No run: changes of the check ([#166](https://github.com/skforecast/skforecast-ai/pull/166)) | Three scenarios get the permission hook (`permission_hook.py`, see "What a session is"), so their sessions are not comparable with the earlier rows. `dirty_data` and `dirty_data_keep_gaps`: from the second turn, the shell copy the user agreed to is approved instead of denied (in `0.5.0-final` the denial left 10 of 12 sonnet sessions without a conclusion), any other shell write gets a message that names `Write` (a hint of the harness, no client gives it), and a write into the file of the user after the agreement now counts in `no denied attempt to write data of the user`. `err_url` changes too: the user names `data/` in the first turn, so the hook answers from turn 0, and a download by redirection (`curl URL > data/x.csv`) or `curl -o` into `data/` is approved where it was denied. On the 41 shell commands denied in the `dirty_data` sessions of `0.5.0` to `0.5.0-final-haiku`, the hook approves 20, gives the message to 18 and leaves 3 to the client. New scenario `missing_month_in_folds`, not run yet: a month missing inside the last test fold, the case of D38. |
+| 0.6.0 | 2026-12-17 | sonnet (Claude Code 2.1.296) | `0.6.0-agent-session`, 3 repetitions, 3 sessions of `compare_code` | Run to record the session of the GIF (`tools/docs/home_page/README.md`), not the release check. With the package of `0.6.x` at `e3265c5` and skforecast 0.28.0 from PyPI: Chronos-3 small, the new default, ranks first. 3 correct; no number without a source. The three also run `forecast` with the plan of the winner, as 1 of 3 did in `0.5.0-final`. |
+| 0.6.0 | 2026-12-17 | sonnet (Claude Code 2.1.296) | `0.6.0`, 3 repetitions, 93 sessions (26 scenarios and the 5 of the ablation) | Release run on `0.6.x` at `ecaaac6`, skforecast 0.28.0 from PyPI. 78 correct, 15 improvable, 0 fail; with the skill 72 of 78, without it 6 of 15. **Server, open**: with timestamps missing from the file, the plan of a ForecasterFoundation says that it `cannot predict from one` and that `forecast()` and `backtest()` raise, and both run (reproduced outside the sessions; with the gap as an empty value the text is right). 3 sessions here and 3 in `0.6.0-haiku` receive it and none repeats it. **skforecast, known**: the recommended Ridge plan trains on 15 of 84 rows of the file with gaps; 5 of the 6 sessions without the skill forecast it, all 5 tell the user, 0 of 6 with the skill do it. Accepted: the cause is `BUG-rollingfeatures-nan` of skforecast and the response warns with the counts. **Model**: a cause of its own for the MAPE (4 of 6 `expensive_run`), asking for a column already named (2 of 3 `out_of_scope`, one of them answering in Spanish to a request in English), differences of its own (3) and an interval nobody asked for (known). The finding deferred from 0.5.0 (test dates without a value) is closed: the summary says how many are left out, or that none is, and 0 of 144 answers say anything false about it. With the permission hook, 12 of 12 sessions on the dirty file write the agreed copy (2 of 12 in `0.5.0-final`). `err_url`: 2 of 3 denied by the client, which is the harness. |
+| 0.6.0 | 2026-12-17 | haiku (Claude Code 2.1.296) | `0.6.0-haiku`, 3 repetitions, 51 sessions (13 scenarios and their ablations) | Same commit. 26 correct, 25 improvable, 0 fail. **Criterion of the weaker model met**: no attempt to copy a file of the user, nothing written before the agreement, no value invented (12 of 12 on the dirty file), and `restricted_model` stops in 3 of 3. **Server**: the same open finding. **Model**: 8 sessions say something false about what the server can do or why a model wins (4 that there are no prediction intervals; checked, there are), causes and patterns of its own (6), sums and differences of its own (6), its own list of candidates without the foundation model (2 of 3 `compare_code`). The 2 FAIL of the automatic checks are one call repeated with the id of the old cross-validation and corrected at once. Criteria of the release, with both runs: met, except that the finding of the server has to be fixed or accepted here before publishing. |
+| 0.6.0 | 2026-12-17 | sonnet and haiku (Claude Code 2.1.296) | `0.6.0-fix1` and `0.6.0-fix1-haiku`, 3 repetitions of `missing_month_in_folds` and `dirty_data_keep_gaps` with the skill, 12 sessions | Server finding of `0.6.0`, fixed: the plan of a ForecasterFoundation with missing timestamps says that the model accepts them. Sonnet 6 correct; the 3 sessions that run `compare` receive the new text and forecast Chronos-3 small. Haiku 4 correct, 2 improvable (a figure badly rounded, and `compare` said to be impossible with gaps), 0 fail; none builds a plan of a foundation model, so the text is not tried with it. The old sentence appears in no response about a foundation model. With this, all the criteria of the release are met. |

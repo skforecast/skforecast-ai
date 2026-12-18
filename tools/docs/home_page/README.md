@@ -201,7 +201,7 @@ deterministic strategy the animation compares with.
 forecaster configurations" section of the Agentic forecasting user guide; the
 `compare()` section of the home page and the step-by-step guide link to it. It runs `compare()`
 without candidates, so the profile proposes them (ForecasterRecursive,
-ForecasterDirect and ForecasterFoundation with Chronos-2), with the strategy of
+ForecasterDirect and ForecasterFoundation with Chronos-3), with the strategy of
 the backtesting animation, and shows the seasonal naive baseline that
 `compare()` adds as a gray lane (it has no card: the profile does not propose
 it), one window moving over all the lanes at once while each one draws its
@@ -225,8 +225,8 @@ each hour with its latest forecast, so those are the predictions written and
 the hours each fold's error uses; the script checks that those errors average
 to the MAE of the leaderboard, and that every candidate is scored on the same
 hours. Its numbers differ from the comparison of the home
-page, which uses other candidates and another strategy. It needs Chronos-2
-(`chronos-forecasting`, with `torch`), downloads its checkpoint the first time
+page, which uses other candidates and another strategy. It needs Chronos-3
+(`chronos-forecasting>=3.0`, with `torch`), downloads its checkpoint the first time
 and adds about a minute to the script; its results are deterministic.
 
 ### The animation "Your agent asks, skforecast-ai decides"
@@ -345,18 +345,17 @@ answer come from the `report.md` of the run, read by
 the site) and imitates no product: the panel is labelled only with the
 project folder and the server.
 
-The session is `compare_code__r2` of `0.4.0-final2` (`RUN` and `SESSION` in
-the script): the user asks to compare models for the next 12 months of
-`data/h2o.csv` and for the script of the best one, and the agent calls
-`profile`, `plan`, `create_cv`, `compare` and `get_code`. It was
-chosen because it is the shortest way to the answer, five calls, one per tool
-(`compare_code__r3` also calls `forecast`, whose response adds nothing a
-viewer can see, and in `compare_code__r1` the agent asks `get_code` for the
-script of the comparison before that of the forecast), its verdict is
-`correct` and the
-report finds no number without a source in its answer; the script stops if
-the session it reads has one, since a caption of the animation says that
-every figure comes from a response of the server.
+The session is `compare_code__r3` of `0.6.0-agent-session` (`RUN` and
+`SESSION` in the script), a run of that scenario alone, made to record it: the
+user asks to compare models for the next 12 months of `data/h2o.csv` and for
+the script of the best one, and the agent calls `profile`, `plan`,
+`create_cv`, `compare`, `forecast` and `get_code`. The three sessions of the
+run make the same six calls, one per tool, give the same table and have the
+verdict `correct`; this one was chosen because it is the only one that says
+that the last fold has two steps. The report finds no number without a source
+in its answer; the script stops if the session it reads has one, since a
+caption of the animation says that every figure comes from a response of the
+server.
 
 What the script changes, and nothing else:
 
@@ -378,12 +377,12 @@ with more space between blocks. It only leaves out, never rewrites, and says
 so in its footer:
 
 - The calls of the client (`Skill`, `ToolSearch`) are not shown, and of the
-  messages of the agent between calls only the two of `SHORT_TEXTS` stay:
-  the one before `compare` and the one that names the winner.
+  messages of the agent between calls only the one of `SHORT_TEXTS` stays:
+  the one before `compare`.
 - `profile`, `plan` and `create_cv` share one row (`SHORT_GROUP`): the names
   of the three tools, without arguments, and one line with a fragment of
   each response. They are still three calls; no call is invented.
-- `compare` and `get_code` show one line of fragments (`SHORT_EXCERPTS`).
+- `compare`, `forecast` and `get_code` show one line of fragments (`SHORT_EXCERPTS`).
 - The paragraphs of the final answer in `SHORT_ANSWER_OMITS` become a line
   `⋯ N paragraphs trimmed ⋯`; the table, the requirements and the script stay.
 
@@ -405,8 +404,8 @@ in `home.js`.
 ### Regenerate the data
 
 Needed when the profile, the plan, the rendered script or the dataset change.
-It needs `lightgbm`, `chronos-forecasting` (for the comparison animation) and
-network access for the dataset and the Chronos-2 checkpoint.
+It needs `lightgbm`, `chronos-forecasting>=3.0` (for the comparison animation) and
+network access for the dataset and the Chronos-3 checkpoint.
 
 ```bash
 python tools/docs/home_page/generate_home_data.py
@@ -419,7 +418,7 @@ the new results, and update `QUOTED` or `QUOTED_LAGS`. No LLM is needed.
 ### Regenerate the MCP overview
 
 Needed when the tools, their summaries or the rules change what the workflow
-on `h2o` returns. It needs the `foundation` extra (Chronos-2 runs in
+on `h2o` returns. It needs the `foundation` extra (Chronos-3 runs in
 `compare`) and network access the first time, for the dataset and the
 weights; no LLM.
 

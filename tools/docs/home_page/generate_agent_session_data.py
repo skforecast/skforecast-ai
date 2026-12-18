@@ -50,8 +50,8 @@ import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-RUN = "0.5.0-fix1"
-SESSION = "compare_code__r2"
+RUN = "0.6.0-agent-session"
+SESSION = "compare_code__r3"
 REPORT = REPO_ROOT / "tools" / "mcp" / "agent_reports" / RUN / "report.md"
 OUTPUT = REPO_ROOT / "docs" / "animations" / "agent-session-data.js"
 
@@ -85,14 +85,18 @@ EXCERPTS = {
     6: [
         ["Candidates evaluated: 5", "Winner: ForecasterFoundation"],
         ["Best: 'ForecasterFoundation' (ForecasterFoundation / "
-         "autogluon/chronos-2-small) = 0.0570, 6.0% ahead of "
+         "amazon/chronos-3-small) = 0.0588, 3.2% ahead of "
          "'ForecasterStats' (0.0607)."],
         ["3 of 4 configurations beat the baseline 'Baseline (seasonal naive)' "
          "(0.0661); 'ForecasterDirect' does not.",
-         "The best, 'ForecasterFoundation', beats it by 13.7%."],
+         "The best, 'ForecasterFoundation', beats it by 11.1%."],
         ["ModelLicenseNotice", "its license is Apache-2.0"],
     ],
     7: [
+        ["Shape: 12 rows x 2 columns",
+         "Index range: 2008-07-01 00:00:00 to 2009-06-01 00:00:00"],
+    ],
+    8: [
         ["forecaster.fit(series=series)",
          "predictions = forecaster.predict(steps=steps)"],
     ],
@@ -116,16 +120,17 @@ SHORT_EXCERPTS = {
     6: [
         ["3 of 4 configurations beat the baseline 'Baseline (seasonal naive)' "
          "(0.0661); 'ForecasterDirect' does not.",
-         "The best, 'ForecasterFoundation', beats it by 13.7%."],
+         "The best, 'ForecasterFoundation', beats it by 11.1%."],
     ],
     7: EXCERPTS[7],
+    8: EXCERPTS[8],
 }
 
 # Lines of the final answer trimmed: those strictly between the two anchors.
 ANSWER_TRIMS = [
     (
         "from skforecast.foundation import FoundationModel, ForecasterFoundation",
-        "steps = 12",
+        "predictions = forecaster.predict(steps=steps)",
         "lines of the script",
     ),
 ]
@@ -134,14 +139,12 @@ ANSWER_TRIMS = [
 # one starts with: the table, the baseline, the script and its requirements
 # stay.
 SHORT_ANSWER_OMITS = [
-    "I compared five",
-    "**Setup:**",
-    "**Chronos-2 notes:**",
-    "- It uses no training",
-    "- The first run downloads",
-    "- I haven't produced",
-    "I left the script",
-    "I can also run",
+    "**Setup.**",
+    "- **Close race:**",
+    "- **MASE:**",
+    "- **Licence:**",
+    "**Forecast, 2008-07",
+    "Change the `read_csv` path",
 ]
 
 # Paths of a home directory, or the placeholder of the workspace, left over.

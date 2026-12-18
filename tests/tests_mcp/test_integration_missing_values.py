@@ -123,14 +123,17 @@ def test_server_workflow_when_target_and_exog_have_missing_values(tmp_path):
         line for line in plan["summary"].splitlines() if "[informational]" in line
     ]
     assert advice == [
-        "  - [informational] The target has missing values: ForecasterRecursive "
-        "with Ridge cannot predict from them, and `dropna_from_series` only "
-        "drops the training rows that read one. An estimator that accepts "
-        "missing values (such as 'RandomForestRegressor') predicts from them. A "
-        "missing value on a date that `test_size` scores fails with any "
-        "estimator; a backtest leaves those dates out of its metrics. Imputing "
-        "the target, after asking the user, avoids these errors. The exogenous "
-        "column 'promo' has missing values: "
+        "  - [informational] The target has missing values: `dropna_from_series` "
+        "drops the training rows that read one, but ForecasterRecursive with "
+        "Ridge cannot predict from one. `forecast()` and `backtest()` raise, "
+        "naming the dates, if one is among the last values before the dates "
+        "they predict, those that the lags read (at the end of the data, of "
+        "the training dates of `test_size` or before a test fold). The plan "
+        "does not know where they are. An estimator that accepts "
+        "missing values (such as 'RandomForestRegressor') predicts from them. "
+        "Imputing the target, after asking the user, avoids these errors. If a "
+        "test date has no value, the metrics of a backtest or of `test_size` "
+        "leave it out. The exogenous column 'promo' has missing values: "
         "ForecasterRecursive with Ridge cannot predict from them, and "
         "`dropna_from_series` only drops the training rows that have one. An "
         "estimator that accepts missing values (such as 'RandomForestRegressor') "
@@ -464,7 +467,7 @@ def test_server_create_cv_names_closed_days_of_the_profile(tmp_path):
     """
     dates = pd.date_range("2023-01-02", periods=140, freq="D")
     data = pd.DataFrame({"date": dates, "y": 10 + np.sin(np.arange(140))})
-    data = data.loc[data["date"].dt.dayofweek != 6]
+    data = data.loc[data["date"].dt.day_of_week != 6]
     path = write_csv(tmp_path, "shop.csv", data)
     server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
 

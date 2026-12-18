@@ -1,7 +1,7 @@
 # Unit test SKILL.md of the MCP server
 
 import re
-import sys
+import tomllib
 from importlib.resources import files
 from pathlib import Path
 
@@ -34,11 +34,6 @@ from skforecast_ai.mcp.server import (
 )
 
 from .fixtures_mcp import tool_schemas
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_PATH = (
@@ -192,10 +187,10 @@ def test_skill_md_and_guide_name_the_foundation_models_that_need_allow_model():
         "There is no baseline with several series",
         "`files.best_metrics`",
         "A `mean_absolute_scaled_error` below 1",
-        "the worst series is not in it",
+        "that of a `backtest` the first 5 series: name the worst series",
         "Never change their file",
         "Only if they agree, write a corrected copy inside the allowed directory",
-        f"Its default model is Chronos-2 (`{DEFAULT_FOUNDATION_MODEL_ID}`)",
+        f"Its default model is Chronos-3 (`{DEFAULT_FOUNDATION_MODEL_ID}`)",
         "tell the user which model, its license",
         "A fraction only works when it gives exactly `steps` observations",
         "Without `candidates` it runs the forecasters the profile recommends",

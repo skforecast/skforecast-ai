@@ -11,7 +11,7 @@ LLM full:  https://skforecast.org/latest/llms-full.txt
 Examples:  https://skforecast.org/latest/examples/examples_english.html
 """
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 # Aliased so they do not show up as public names of the package.
 import importlib as _importlib
@@ -33,6 +33,7 @@ from .exceptions import (
     LLMRequiredError,
     MissingBackendWarning,
     PlanEditsDiscardedWarning,
+    PredictionDatesWarning,
     SkforecastAIError,
     UnrecommendedForecasterWarning,
 )
@@ -133,6 +134,7 @@ __all__ = [
     "LLMRequiredError",
     "MissingBackendWarning",
     "PlanEditsDiscardedWarning",
+    "PredictionDatesWarning",
     "PreprocessingStep",
     "ForecastResult",
     "SeriesPacf",

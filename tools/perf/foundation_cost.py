@@ -10,7 +10,7 @@ once per backtest, and one inference per series and fold. The script runs
 series of `store_sales` (horizon 7, the default model unless `--model`),
 for several numbers of series and folds, and fits `seconds = fixed +
 per_window * windows` by least squares. It needs the backend of the model
-(`chronos-forecasting` for Chronos-2) and downloads its weights the first
+(`chronos-forecasting` for Chronos-3 and Chronos-2) and downloads its weights the first
 time.
 
 Usage (from the repository root):

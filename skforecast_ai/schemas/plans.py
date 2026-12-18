@@ -45,8 +45,9 @@ class CVParams(BaseModel):
     ----------
     initial_train_size : int, float, str
         Number of observations (int), fraction of data (float in
-        (0, 1)), or ISO date string marking the end of the initial
-        training set (only when the dataset has a datetime index).
+        (0, 1)), or ISO date string of the last date of the initial
+        training set, which is included (only when the dataset has a
+        datetime index).
     refit : bool, int
         Whether to refit every fold (True), never (False), or every
         n folds (int).
@@ -73,8 +74,9 @@ class CVParams(BaseModel):
             "Number of observations (int), fraction of the data (float in "
             "(0, 1)), or, only when the dataset context lists a date range, "
             "an ISO date string ('YYYY-MM-DD' or 'YYYY-MM-DD HH:MM:SS') "
-            "strictly inside that range marking the end of the initial "
-            "training set."
+            "strictly inside that range: the last date of the initial "
+            "training set, which is included. Give the date when the user "
+            "states the end of the initial training as one."
         ),
     )
     refit: bool | int = Field(
@@ -390,7 +392,7 @@ class CandidateConfig(TypedDict, total=False):
         Forecaster class name, e.g. `'ForecasterRecursive'`.
     estimator : str
         Estimator class name, e.g. `'LGBMRegressor'`, or the Hugging Face
-        model ID of a foundation model, e.g. `'autogluon/chronos-2-small'`.
+        model ID of a foundation model, e.g. `'amazon/chronos-3-small'`.
     estimator_kwargs : dict, None
         Keyword arguments for the estimator constructor.
     lags : int, list of int, None
@@ -465,7 +467,7 @@ class ForecastPlan(PickleDefaultsMixin, DisplayMixin, BaseModel):
     estimator : str, default None
         Name of the scikit-learn compatible estimator. For `'foundation'`
         plans it is the Hugging Face model ID of the foundation model
-        (e.g. `'autogluon/chronos-2-small'`), and it must be a model
+        (e.g. `'amazon/chronos-3-small'`), and it must be a model
         supported by skforecast.
     estimator_kwargs : dict, default {}
         Keyword arguments for the estimator constructor (e.g.
