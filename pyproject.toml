@@ -112,18 +112,17 @@ docs = [
     "mike==2.2.0",
     "mkdocs==1.6.1",
     "mkdocs-jupyter==0.26.3",
-    "mkdocs-material==9.7.7",
-    "mkdocstrings==1.0.7",
-    "mkdocstrings-python==2.0.9",
-    # Pinned like the rest: Material only requires >=10.2, and a new major
+    "mkdocs-material==9.8.2",
+    "mkdocstrings==1.0.8",
+    # 2.0.11 drops some links between the API pages
+    "mkdocstrings-python==2.0.10",
+    # Pinned like the rest: Material only requires >=11.0.1, and a new major
     # version can break mkdocstrings (12.x needs mkdocstrings>=1.0.7)
-    "pymdown-extensions==12.2",
-    "black==26.10.1",
-    "mkdocs-typer2[mkdocs]==0.4.1",
-    # mkdocs-typer2 0.4.1 (its latest) fails with typer 0.29 when it builds
-    # the CLI page (`'TyperOption' object has no attribute 'type'`). Only the
-    # docs build is capped: the CLI works with typer 0.29.
-    "typer<0.29",
+    "pymdown-extensions==14.0",
+    "black==26.12.0",
+    # 0.4.1 fails with typer 0.29 when it builds the CLI page
+    # (`'TyperOption' object has no attribute 'type'`)
+    "mkdocs-typer2[mkdocs]==0.4.2",
 ]
 
 test = [
