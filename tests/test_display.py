@@ -1038,7 +1038,9 @@ def test_forecast_result_display_says_which_test_dates_it_leaves_out(
         predictions=sample_dataframe,
     )
 
-    shown = " ".join(re.sub("[│╭╮╰╯─]", " ", str(result)).split())
+    # Every box drawing character: rich draws the panel with square
+    # corners on a legacy Windows console, and with round ones elsewhere.
+    shown = " ".join(re.sub("[\u2500-\u257f]", " ", str(result)).split())
 
     if expected is None:
         assert "Hold-out Evaluation" not in shown

@@ -818,7 +818,9 @@ class TestForecast:
             )
         assert result.exit_code == 0, result.output
         assert "n_evaluated" in result.output
-        output = " ".join(re.sub("[│╭╮╰╯─]", " ", result.output).split())
+        # Every box drawing character: rich draws the panel with square
+        # corners on a legacy Windows console, and with round ones elsewhere.
+        output = " ".join(re.sub("[\u2500-\u257f]", " ", result.output).split())
         assert (
             "Hold-out Evaluation The metrics leave out 2 of the 5 test dates, "
             "without an observed value of the target, and are measured on the "

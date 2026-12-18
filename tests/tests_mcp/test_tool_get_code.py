@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 
 from skforecast_ai import ForecastingAssistant
+from skforecast_ai._foundation import backend_distribution
 from skforecast_ai.mcp import create_server, server as server_module
 
 from ..fixtures_csv_dialect import (
@@ -91,14 +92,17 @@ def test_tool_get_code_cut_with_full_code_in_a_file(tmp_path, monkeypatch):
 def test_tool_get_code_requirements_of_a_foundation_plan(tmp_path):
     """
     Test that the script of a plan with a foundation model lists the backend
-    of the model among its requirements, after the packages it imports.
+    of the model among its requirements, after the packages it imports. The
+    backend comes with the version installed, or as skforecast requires it
+    (`chronos-forecasting>=3.0`) where it is not installed, so only its
+    distribution name is compared (`test_requirements.py` covers both).
     """
     server, path = h2o_server(tmp_path)
     _, plan_id = profile_and_plan(server, path, forecaster="ForecasterFoundation")
 
     result = content_of(call(server, "get_code", {"object_id": plan_id}))
 
-    assert [name.split("==")[0] for name in result["requirements"]] == [
+    assert [backend_distribution(name) for name in result["requirements"]] == [
         "pandas",
         "skforecast",
         "chronos-forecasting",
@@ -123,7 +127,7 @@ def test_tool_get_code_requirements_of_a_strategy_of_a_foundation_plan(tmp_path)
     plan = content_of(call(server, "get_code", {"object_id": plan_id}))
 
     assert strategy["requirements"] == [f"skforecast=={version('skforecast')}"]
-    assert plan["requirements"][-1].split("==")[0] == "chronos-forecasting"
+    assert backend_distribution(plan["requirements"][-1]) == "chronos-forecasting"
 
 
 def test_tool_get_code_reads_the_file_with_its_dialect(tmp_path):
