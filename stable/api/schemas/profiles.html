@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1650,6 +1650,17 @@ Every forecast of skforecast-ai runs on
 </li>
         
           <li class="md-nav__item">
+  <a href="#skforecast_ai.schemas.profiles.DataProfile.dates_have_time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dates_have_time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#skforecast_ai.schemas.profiles.DataProfile.n_observations_display" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2848,6 +2859,24 @@ repeat an hour at a daylight saving change.</p>
               <div class="doc-md-description">
                 <p>First date of the span of <code>span_index_length</code>: <code>start_date</code>, or in
 long format the earliest first date of the series.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;dates_have_time&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-property&quot;&gt;&lt;code&gt;property&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;skforecast_ai.schemas.profiles.DataProfile.dates_have_time&lt;/code&gt;)" href="#skforecast_ai.schemas.profiles.DataProfile.dates_have_time">dates_have_time</a></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether the dates are written with their time of day, also at
+midnight: True when some date of the data has a time of day other
+than midnight (data finer than a day).</p>
               </div>
             </td>
           </tr>
@@ -4084,6 +4113,62 @@ counted as the longest series, dates that mix time zones) it is
             <td>
               <div class="doc-md-description">
                 <p>First date of the span, or None without dates.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h6 id="skforecast_ai.schemas.profiles.DataProfile.dates_have_time" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">dates_have_time</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#skforecast_ai.schemas.profiles.DataProfile.dates_have_time" class="headerlink" title="Permanent link">&para;</a></h6>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">dates_have_time</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether the dates of the data are written with their time of day.</p>
+<p>True when some date has a time of day other than midnight, in local
+time for dates with a time zone (data finer than a day): every date
+the profile writes, and those derived from it (<code>span_start_date</code>,
+the <code>initial_train_size</code> of a strategy), then carries its time,
+also at midnight, where the date alone was read as a time that is
+missing. Read from the dates the profile writes, and from two dates
+rebuilt at <code>frequency</code> from <code>start_date</code> for a profile whose dates
+were written without it.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>dates_have_time</code></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>False for dates all at midnight (a day or coarser) or without
+dates.</p>
               </div>
             </td>
           </tr>
@@ -5567,10 +5652,10 @@ combination was chosen.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../javascripts/version-switcher.js"></script>
       

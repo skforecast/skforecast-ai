@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2852,8 +2852,9 @@ parameters it wants to override from the deterministic baseline.</p>
             <td>
               <div class="doc-md-description">
                 <p>Number of observations (int), fraction of data (float in
-(0, 1)), or ISO date string marking the end of the initial
-training set (only when the dataset has a datetime index).</p>
+(0, 1)), or ISO date string of the last date of the initial
+training set, which is included (only when the dataset has a
+datetime index).</p>
               </div>
             </td>
           </tr>
@@ -3022,7 +3023,7 @@ user for transparency.</p>
 
 <a href="#skforecast_ai.schemas.plans.CVParams.initial_train_size" class="headerlink" title="Permanent link">&para;</a></h6>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">initial_train_size</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span>
-    <span class="n">description</span><span class="o">=</span><span class="s2">"Number of observations (int), fraction of the data (float in (0, 1)), or, only when the dataset context lists a date range, an ISO date string ('YYYY-MM-DD' or 'YYYY-MM-DD HH:MM:SS') strictly inside that range marking the end of the initial training set."</span>
+    <span class="n">description</span><span class="o">=</span><span class="s2">"Number of observations (int), fraction of the data (float in (0, 1)), or, only when the dataset context lists a date range, an ISO date string ('YYYY-MM-DD' or 'YYYY-MM-DD HH:MM:SS') strictly inside that range: the last date of the initial training set, which is included. Give the date when the user states the end of the initial training as one."</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -4487,7 +4488,7 @@ as well.</p>
             <td>
               <div class="doc-md-description">
                 <p>Estimator class name, e.g. <code>'LGBMRegressor'</code>, or the Hugging Face
-model ID of a foundation model, e.g. <code>'autogluon/chronos-2-small'</code>.</p>
+model ID of a foundation model, e.g. <code>'amazon/chronos-3-small'</code>.</p>
               </div>
             </td>
           </tr>
@@ -4992,7 +4993,7 @@ scripts support (<code>categorical_features</code> only <code>'auto'</code> or N
               <div class="doc-md-description">
                 <p>Name of the scikit-learn compatible estimator. For <code>'foundation'</code>
 plans it is the Hugging Face model ID of the foundation model
-(e.g. <code>'autogluon/chronos-2-small'</code>), and it must be a model
+(e.g. <code>'amazon/chronos-3-small'</code>), and it must be a model
 supported by skforecast.</p>
               </div>
             </td>
@@ -5993,10 +5994,10 @@ left no column out: the data are then profiled with every column.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../javascripts/version-switcher.js"></script>
       

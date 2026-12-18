@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1850,7 +1850,7 @@ skforecast-ai<span class="w"> </span>compare<span class="w"> </span><span class=
 skforecast-ai<span class="w"> </span>compare<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA</span><span class="s2">"</span><span class="w"> </span>--target<span class="w"> </span>y<span class="w"> </span>--date-column<span class="w"> </span>fecha<span class="w"> </span>--steps<span class="w"> </span><span class="m">12</span><span class="w"> </span>--no-baseline
 </code></pre></div>
 <p><code>compare</code> also takes the cross-validation options of <code>backtest</code>.</p>
-<p>An expensive run stops before it starts: a <code>backtest</code> that fits more than 50 estimators (a direct forecaster fits one per step in every training, so <code>--refit</code> multiplies them by the folds), or a foundation model that forecasts more than 2000 inference windows (one per series and fold), exits with code 1 and an error that states the cost and the cheaper strategies. For <code>compare</code>, the thresholds apply to all its candidates together, the baseline included. <code>--confirm-cost</code> runs it as it is; below the thresholds it changes nothing.</p>
+<p>An expensive run stops before it starts: a <code>backtest</code> that fits more than 50 estimators (a direct forecaster fits one per step in every training, so <code>--refit</code> multiplies them by the folds), or a foundation model that forecasts more than 500 inference windows (one per series and fold), exits with code 1 and an error that states the cost and the cheaper strategies. For <code>compare</code>, the thresholds apply to all its candidates together, the baseline included. <code>--confirm-cost</code> runs it as it is; below the thresholds it changes nothing.</p>
 <div class="language-bash highlight"><pre><span></span><code><span class="c1"># A direct forecaster refitted in every fold: 12 estimators per training</span>
 skforecast-ai<span class="w"> </span>backtest<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA</span><span class="s2">"</span><span class="w"> </span>--target<span class="w"> </span>y<span class="w"> </span>--date-column<span class="w"> </span>fecha<span class="w"> </span>--steps<span class="w"> </span><span class="m">12</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--forecaster<span class="w"> </span>ForecasterDirect<span class="w"> </span>--refit<span class="w"> </span>--confirm-cost
@@ -2222,10 +2222,10 @@ skforecast-ai<span class="w"> </span>config<span class="w"> </span>path<span cla
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/version-switcher.js"></script>
       

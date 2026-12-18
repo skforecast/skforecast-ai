@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1668,7 +1668,7 @@ Every forecast of skforecast-ai runs on
 <li><em>"Compare the candidate models for <code>data/demand.csv</code> and show me the leaderboard."</em></li>
 <li><em>"Give me the script that produced that forecast."</em></li>
 </ul>
-<p>The server needs Python 3.10 or newer. Most of the setups below start it with <a href="https://docs.astral.sh/uv/">uv</a> (<code>uvx</code>), which installs the package for you, so install uv first.</p>
+<p>The server needs Python 3.11 or newer. Most of the setups below start it with <a href="https://docs.astral.sh/uv/">uv</a> (<code>uvx</code>), which installs the package for you, so install uv first.</p>
 <hr />
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <p>Pick the tab of your agent. Every setup gives the server one directory, <code>--allow-dir</code>: it only reads CSV files inside it, so give it the narrowest directory that holds your data.</p>
@@ -1829,7 +1829,7 @@ uvx<span class="w"> </span>--from<span class="w"> </span><span class="s2">"skfor
 <li><code>forecast(plan_id=...)</code>: the forecast of the next 12 months.</li>
 </ol>
 <p>Each of these tools returns an id for the next ones, a plain-text summary (the one <code>describe()</code> gives in Python) and the warnings of the call. The summary of a backtest or a forecast carries its metrics and statistics of the predictions, and that of a comparison its leaderboard; the predictions themselves, row by row, go to CSV files in the output directory, listed in <code>files</code>. <code>get_code</code> returns the script that ran, which you can run yourself without the server. The <a href="../api/mcp.html">API reference</a> lists every tool, its arguments and its errors.</p>
-<p>To see it with a real agent, watch <a href="../img/agent-session.gif">a recorded session</a> of the agent check of skforecast-ai 0.5.0: Claude Code with the server and its skill, asked to compare models for the next 12 months of a monthly series and to hand over the script of the best one. It is the session <code>compare_code__r2</code> of the run <code>0.5.0-fix1</code>, in <a href="https://github.com/skforecast/skforecast-ai/tree/main/tools/mcp/agent_reports"><code>tools/mcp/agent_reports/</code></a>; the responses of the server and the script are trimmed where an ellipsis marks it, and nothing else is edited.</p>
+<p>To see it with a real agent, watch <a href="../img/agent-session.gif">a recorded session</a> of the agent check of skforecast-ai 0.6.0: Claude Code with the server and its skill, asked to compare models for the next 12 months of a monthly series and to hand over the script of the best one. It is the session <code>compare_code__r3</code> of the run <code>0.6.0-agent-session</code>, in <a href="https://github.com/skforecast/skforecast-ai/tree/main/tools/mcp/agent_reports"><code>tools/mcp/agent_reports/</code></a>; the responses of the server and the script are trimmed where an ellipsis marks it, and nothing else is edited.</p>
 <p><strong>Long calls.</strong> <code>compare</code> sends a progress notification when each candidate starts and ends. Any long call (a backtest, a forecast, a candidate of <code>compare</code>) also sends one every 5 seconds while it runs, naming what runs and for how long ("ForecasterStats: running (35 s)"), so a client does not give up on a request that is still working, as long as it asked for progress. Cancelling a call waits for the candidate or the backtest in progress to end: a cancelled <code>compare</code> skips its remaining candidates, and a cancelled call registers nothing. Until it ends, only the read tools (<code>get_code</code>, <code>get_failure</code>, <code>list_objects</code>, <code>describe_object</code>) answer; the others wait their turn.</p>
 <hr />
 <h2 id="server-options">Server options<a class="headerlink" href="#server-options" title="Permanent link">&para;</a></h2>
@@ -1936,7 +1936,13 @@ uvx<span class="w"> </span>--from<span class="w"> </span><span class="s2">"skfor
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">Chronos-2 (the default model)</td>
+<td style="text-align: left;">Chronos-3 (the default model)</td>
+<td style="text-align: left;"><code>amazon/chronos-3</code></td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Chronos-2</td>
 <td style="text-align: left;"><code>autogluon/chronos-2</code>, <code>amazon/chronos-2</code></td>
 <td style="text-align: left;">Yes</td>
 <td style="text-align: left;"></td>
@@ -1972,6 +1978,12 @@ uvx<span class="w"> </span>--from<span class="w"> </span><span class="s2">"skfor
 <td style="text-align: left;"></td>
 </tr>
 <tr>
+<td style="text-align: left;">ci-proto</td>
+<td style="text-align: left;"><code>ContinuousIntelligence/ci-proto</code></td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
 <td style="text-align: left;">TimesFM 3.0</td>
 <td style="text-align: left;"><code>google/timesfm-3.0</code></td>
 <td style="text-align: left;">With <code>--allow-model</code></td>
@@ -2000,6 +2012,18 @@ uvx<span class="w"> </span>--from<span class="w"> </span><span class="s2">"skfor
 <td style="text-align: left;"><code>mistralai/Timestral</code></td>
 <td style="text-align: left;">With <code>--allow-model</code></td>
 <td style="text-align: left;">Modified MIT: no rights for companies above USD 20 million of monthly revenue</td>
+</tr>
+<tr>
+<td style="text-align: left;">TimeH2O</td>
+<td style="text-align: left;"><code>h2oai/timeh2o</code></td>
+<td style="text-align: left;">With <code>--allow-model</code></td>
+<td style="text-align: left;">Non-commercial; the weights are gated on the Hugging Face Hub</td>
+</tr>
+<tr>
+<td style="text-align: left;">ChakraTS</td>
+<td style="text-align: left;"><code>yhatlabs/ChakraTS-OS</code></td>
+<td style="text-align: left;">With <code>--allow-model</code></td>
+<td style="text-align: left;">Non-commercial; YHat Labs requires an account and accepting its license</td>
 </tr>
 </tbody>
 </table>
@@ -2092,7 +2116,7 @@ uvx<span class="w"> </span>--from<span class="w"> </span><span class="s2">"skfor
 <li>The server reads files of at most <code>--max-file-mb</code> (256 MB by default), counted also on the content of a <code>.gz</code> file, and a horizon (<code>steps</code>) longer than the longest series is rejected when the plan is built.</li>
 <li>Ids live while the server runs. An id of a previous run, or of an object removed to stay within <code>--max-objects</code> and <code>--max-memory-mb</code>, gives <code>unknown_id</code> saying which.</li>
 <li>A summary, a script or a failure longer than 20,000 characters is cut in the response; the full text is written to the output directory.</li>
-<li>Foundation models (<code>ForecasterFoundation</code>) need their backend package where the server runs: Chronos-2, the default, needs <code>chronos-forecasting</code> (the <code>foundation</code> extra). Without it, <code>backtest</code> and <code>forecast</code> answer <code>missing_dependency</code>, whose hint gives the <code>pip install</code> command and the <code>--with</code> option of <code>uvx</code>.</li>
+<li>Foundation models (<code>ForecasterFoundation</code>) need their backend package where the server runs: Chronos-3, the default, needs <code>chronos-forecasting</code> 3.0 or later (the <code>foundation</code> extra). Without it, <code>backtest</code> and <code>forecast</code> answer <code>missing_dependency</code>, whose hint gives the <code>pip install</code> command and the <code>--with</code> option of <code>uvx</code>.</li>
 <li>The script of a forecast with future exogenous values reads them from the file of <code>exog_path</code>, by its path, as it reads the data: with its separator, decimal mark, thousands separator, encoding and date format, as <code>forecast</code> read it. For data without dates, the rows of the file are the steps of the horizon, in order; a first column without a name (the index that <code>to_csv()</code> writes) holds their positions, which must follow the last row of the data.</li>
 </ul>
 <hr />
@@ -2153,7 +2177,7 @@ of your own can list it.
    <span class="sb">`EstimatorNotRecommendedNotice`</span>: say in your answer which estimator
    ran, which one the rules recommend and why it was changed.
 <span class="k">4.</span> <span class="sb">`create_cv(plan_id, ...)`</span>: the backtesting strategy. Read <span class="sb">`cost`</span> before
-   running anything; above 50 estimator fits (2000 inference windows for a
+   running anything; above 50 estimator fits (500 inference windows for a
    foundation model) a <span class="sb">`CostNotice`</span> gives the number that <span class="sb">`confirm_cost`</span>
    of <span class="sb">`backtest`</span> (or of <span class="sb">`compare`</span> without <span class="sb">`candidates`</span>) needs once the user
    chose that run (see Cost). A notice says when a
@@ -2217,7 +2241,9 @@ From most to least reliable:
    then read the rows per series of <span class="sb">`files.best_metrics`</span> (<span class="sb">`files.metrics`</span>
    of a backtest). A <span class="sb">`mean_absolute_scaled_error`</span> below 1 beats the
    one-step naive forecast of that series, above 1 does worse. The summary
-   only gives the average, so the worst series is not in it: name it.
+   of a <span class="sb">`compare`</span> only gives the average, and that of a <span class="sb">`backtest`</span> the
+   first 5 series: name the worst series, from every row of the file
+   when there are more.
 <span class="k">2.</span> A <span class="sb">`backtest`</span>: measured over the same folds, but without a reference.
 <span class="k">3.</span> A <span class="sb">`forecast`</span> with <span class="sb">`test_size`</span>: one window of <span class="sb">`steps`</span> observations. It
    can be lucky or unlucky; do not present it as the accuracy of the model,
@@ -2242,10 +2268,17 @@ into a percentage against them.
 <span class="sb">`n_evaluated`</span>, the last column of the metrics of a backtest and of the
 leaderboard, is not a metric: it is the number of predictions with an
 observed value that each row is measured on (summed in the aggregated rows
-of several series). Never report it as an error nor rank by it. The
+of several series). Never report it as an error nor rank by it. A forecast
+with <span class="sb">`test_size`</span> has it too when a test date can lack a value: its metrics
+leave those dates out, a series without any test value has no metrics and
+0, and the summary names the dates and series left out. The
 predictions of a backtest have <span class="sb">`fold`</span>, <span class="sb">`step`</span> (the step of the horizon)
 and <span class="sb">`y_true`</span> (the observed value, from the data of the user) before
-<span class="sb">`pred`</span>; the summary never gives the values of <span class="sb">`y_true`</span>.
+<span class="sb">`pred`</span>; the summary never gives the values of <span class="sb">`y_true`</span>. <span class="sb">`files.error_by_step`</span>
+holds the mean absolute error of each step of the horizon (by series with
+several); the summary gives up to 12 steps, or the first and the last step
+of the first 5 series, and none when a step has a single prediction, so
+read the file for the others.
 
 Prediction intervals are estimates: report them as such, and only from the
 rows of <span class="sb">`files.predictions`</span> (the bounds of each step). If you have not read
@@ -2295,7 +2328,7 @@ upper bound: a series without data in a fold is not forecast in it.
 estimator fits, never the recommended forecaster nor the plan of the
 strategy.
 
-Above 50 estimator fits, or 2000 inference windows (for a <span class="sb">`compare`</span>, all
+Above 50 estimator fits, or 500 inference windows (for a <span class="sb">`compare`</span>, all
 its candidates together), a run is expensive and can take minutes on a
 CPU: <span class="sb">`backtest`</span> and <span class="sb">`compare`</span> refuse it, before anything runs, unless
 <span class="sb">`confirm_cost`</span> is the number of its cost (its estimator fits, or its
@@ -2406,7 +2439,7 @@ ask again before fixing a problem they have not agreed to.
 <span class="gu">## Foundation models</span>
 
 <span class="sb">`ForecasterFoundation`</span> forecasts with a pre-trained model, without
-training. Its default model is Chronos-2 (<span class="sb">`autogluon/chronos-2-small`</span>).
+training. Its default model is Chronos-3 (<span class="sb">`amazon/chronos-3-small`</span>).
 Each of the others has its own license and size, so tell the user which
 model, its license and that it downloads its weights before you choose
 one; never switch models on your own. State a license only as a response
@@ -2418,8 +2451,8 @@ the <span class="sb">`estimator_kwargs`</span> <span class="sb">`context_length`
 <span class="sb">`n_fourier_terms`</span>. Models whose license
 restricts commercial use, whose weights are gated or whose provider
 requires an account (today the prefixes <span class="sb">`google/timesfm-3.0`</span>,
-<span class="sb">`Salesforce/moirai-2`</span>, <span class="sb">`priorlabs/tabpfn`</span>, <span class="sb">`taharnbl/TS-ICL`</span> and
-<span class="sb">`mistralai/Timestral`</span>), and any
+<span class="sb">`Salesforce/moirai-2`</span>, <span class="sb">`priorlabs/tabpfn`</span>, <span class="sb">`taharnbl/TS-ICL`</span>,
+<span class="sb">`mistralai/Timestral`</span>, <span class="sb">`h2oai/timeh2o`</span> and <span class="sb">`yhatlabs/ChakraTS-OS`</span>), and any
 model for which skforecast gives no license information, only run when
 the user started the server with <span class="sb">`--allow-model PREFIX`</span>; without it they
 are <span class="sb">`model_not_allowed`</span>. A model
@@ -2722,10 +2755,10 @@ user can forbid any connection to it by starting the server with
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/version-switcher.js"></script>
       

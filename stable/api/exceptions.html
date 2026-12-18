@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1893,6 +1893,17 @@ Every forecast of skforecast-ai runs on
 </li>
         
           <li class="md-nav__item">
+  <a href="#skforecast_ai.exceptions.PredictionDatesWarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PredictionDatesWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#skforecast_ai.exceptions.UnrecommendedForecasterWarning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2350,12 +2361,12 @@ Every forecast of skforecast-ai runs on
 <tr>
 <td><code>DataContentError</code></td>
 <td><code>forecast()</code>, <code>backtest()</code>, <code>compare()</code> and the CLI</td>
-<td>Every argument is valid and the content of the data, or of the future exogenous variables, cannot be used for what was asked: a missing value of the target that a prediction or a metric reads, a training window whose rows all read one, a missing exogenous value of the data that a prediction of <code>backtest()</code> reads, final rows without a target value, or future exogenous variables whose columns, dates or values do not fit the data and the plan. An <code>InvalidInputError</code> and therefore a <code>ValueError</code>, with the same <code>code</code> and <code>field</code>.</td>
+<td>Every argument is valid and the content of the data, or of the future exogenous variables, cannot be used for what was asked: a missing value of the target that a prediction reads, a test split of <code>forecast()</code> (<code>test_size</code>) without any value of the target, a training window whose rows all read one, a missing exogenous value of the data that a prediction of <code>backtest()</code> reads, final rows without a target value, or future exogenous variables whose columns, dates or values do not fit the data and the plan. An <code>InvalidInputError</code> and therefore a <code>ValueError</code>, with the same <code>code</code> and <code>field</code>.</td>
 </tr>
 <tr>
 <td><code>CostNotConfirmedError</code></td>
 <td><code>backtest()</code>, <code>compare()</code> and the CLI</td>
-<td>The run is expensive (above 50 estimator fits, or 2000 inference windows of a foundation model; for <code>compare()</code>, all its candidates together) and <code>confirm_cost</code> does not confirm it. Raised before anything runs: in <code>backtest()</code> after its other checks, in <code>compare()</code> once the plans of the candidates are built; the message states the cost and the changes that lower it. Pass <code>confirm_cost=True</code> (<code>--confirm-cost</code> in the CLI) to run it as it is. <code>figure</code>, <code>cost</code> and <code>comparison_cost</code> hold the cost. An <code>InvalidInputError</code> with the field <code>confirm_cost</code>.</td>
+<td>The run is expensive (above 50 estimator fits, or 500 inference windows of a foundation model; for <code>compare()</code>, all its candidates together) and <code>confirm_cost</code> does not confirm it. Raised before anything runs: in <code>backtest()</code> after its other checks, in <code>compare()</code> once the plans of the candidates are built; the message states the cost and the changes that lower it. Pass <code>confirm_cost=True</code> (<code>--confirm-cost</code> in the CLI) to run it as it is. <code>figure</code>, <code>cost</code> and <code>comparison_cost</code> hold the cost. An <code>InvalidInputError</code> with the field <code>confirm_cost</code>.</td>
 </tr>
 <tr>
 <td><code>DataNotFoundError</code></td>
@@ -2390,7 +2401,7 @@ Every forecast of skforecast-ai runs on
 <tr>
 <td><code>MissingBackendWarning</code></td>
 <td><code>compare()</code> without <code>candidates</code>, <code>plan()</code></td>
-<td>The backend of the default foundation model (<code>chronos-forecasting</code> for Chronos-2) is not installed, so <code>ForecasterFoundation</code> is left out of the comparison instead of failing; install it with <code>pip install skforecast-ai[foundation]</code>. With several series, <code>XGBRegressor</code> is left out the same way when <code>xgboost</code>, which no extra installs, is missing. <code>plan()</code> warns when the estimator of the plan (XGBoost, CatBoost) is not installed: the plan is made, since its script may run elsewhere, and running it here fails with <code>missing_dependency</code>.</td>
+<td>The backend of the default foundation model (<code>chronos-forecasting</code> 3.0 or later for Chronos-3) is not installed, so <code>ForecasterFoundation</code> is left out of the comparison instead of failing; install it with <code>pip install skforecast-ai[foundation]</code>. With several series, <code>XGBRegressor</code> is left out the same way when <code>xgboost</code>, which no extra installs, is missing. <code>plan()</code> warns when the estimator of the plan (XGBoost, CatBoost) is not installed: the plan is made, since its script may run elsewhere, and running it here fails with <code>missing_dependency</code>.</td>
 </tr>
 <tr>
 <td><code>IntervalCoverageWarning</code></td>
@@ -2401,6 +2412,11 @@ Every forecast of skforecast-ai runs on
 <td><code>FoldsLeftOutWarning</code></td>
 <td><code>backtest()</code>, <code>compare()</code> of several series</td>
 <td>The backtest did not forecast a series in some test folds where it has values to evaluate (one that starts late, with <code>refit</code>, say), so its metrics, and the average across series, use fewer folds than the others. Read from the <code>level</code> and <code>fold</code> of the predictions; it names the series (in <code>compare()</code>, the candidates) with those folds, as the explanation does. A series that no fold forecasts raises <code>InvalidInputError</code> before running instead.</td>
+</tr>
+<tr>
+<td><code>PredictionDatesWarning</code></td>
+<td><code>backtest()</code>, <code>compare()</code></td>
+<td>skforecast dated some predictions of the backtest at times that are not in the data, so they have no observed value (<code>step</code> and <code>y_true</code> are missing in their rows) and the metrics leave them out. It happens with daily data in a time zone whose time of day is not midnight in UTC all year (01:00 in <code>Europe/Madrid</code>), in a test fold that crosses a daylight saving time change. Read from the <code>step</code> of the predictions; it says how many there are and the first date (in <code>compare()</code>, the candidates with how many each), as the explanation does. If the dates follow the local calendar, pass them without the time zone (<code>.dt.tz_localize(None)</code>) to evaluate every prediction.</td>
 </tr>
 <tr>
 <td><code>DataSentToLLMWarning</code></td>
@@ -2642,6 +2658,14 @@ Every forecast of skforecast-ai runs on
             <td>
               <div class="doc-md-description">
                 <p>Warned by <code>refine_plan()</code> when edits made to the plan are discarded.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PredictionDatesWarning&lt;/span&gt; (&lt;code&gt;skforecast_ai.exceptions.PredictionDatesWarning&lt;/code&gt;)" href="#skforecast_ai.exceptions.PredictionDatesWarning">PredictionDatesWarning</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>Warned by <code>backtest()</code> and <code>compare()</code> when the backtest has predictions</p>
               </div>
             </td>
           </tr>
@@ -3481,7 +3505,7 @@ values, which is solved in the data, from an argument to correct.</p>
 
         <p>Raised by <code>backtest()</code> and <code>compare()</code> before anything runs when the
 run is above the thresholds of an expensive run (50 estimator fits or
-2000 inference windows of a foundation model; for a comparison, all
+500 inference windows of a foundation model; for a comparison, all
 its candidates together) and <code>confirm_cost</code> does not confirm it.</p>
 <p>The message states the cost, what makes it and the changes that lower
 it; <code>hint</code> says how to run it as it is. A subclass of
@@ -5213,7 +5237,7 @@ their coverage: such an interval must not be read at its nominal level.</p>
 <code>compare()</code> when it leaves a candidate out, and by <code>plan()</code> when the
 estimator of the plan is one of them.</p>
 <p><code>compare()</code> without <code>candidates</code> includes <code>ForecasterFoundation</code>, whose
-default model needs a backend package (for Chronos-2,
+default model needs a backend package (for Chronos-3,
 <code>chronos-forecasting</code>) that skforecast-ai does not install by default,
 and, with several series, <code>XGBRegressor</code>, whose package no extra of
 skforecast-ai installs. When that package is missing, the candidate is
@@ -5277,6 +5301,53 @@ warning.</p>
 <p><code>compare()</code> without <code>candidates</code> warns it too when the plan of its
 <code>CVResult</code> runs as the row <code>'Strategy plan'</code>, which <code>plan()</code> rebuilds
 in the same way: the edits it would not build do not run.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h4 id="skforecast_ai.exceptions.PredictionDatesWarning" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">PredictionDatesWarning</span>
+
+
+<a href="#skforecast_ai.exceptions.PredictionDatesWarning" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="UserWarning">UserWarning</span></code></p>
+
+
+
+        <p>Warned by <code>backtest()</code> and <code>compare()</code> when the backtest has predictions
+dated at times that are not in the data.</p>
+<p>skforecast generates the dates of the predictions from the index of the
+series. With dates in a time zone, those after a daylight saving time
+change can fall one hour away from the dates of the data (daily data
+at 01:00 in <code>Europe/Madrid</code>, say). skforecast (0.28 or later) leaves
+the <code>step</code> and the <code>y_true</code> of those predictions missing and their
+error out of the metrics, with a warning that the generated scripts
+silence. The predictions are read after the run: the warning says how
+many they are (in <code>compare()</code>, by candidate), the first of their dates
+and what to do, as the explanation does. Dates that follow the local
+calendar are evaluated in full without their time zone.</p>
 
 
 
@@ -6043,10 +6114,10 @@ fault, when the error is tied to one.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/version-switcher.js"></script>
       

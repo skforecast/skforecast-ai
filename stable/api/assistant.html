@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2170,13 +2170,7 @@ credentials, endpoint, installed extras) before any workflow runs.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">806</span>
-<span class="normal">807</span>
-<span class="normal">808</span>
-<span class="normal">809</span>
-<span class="normal">810</span>
-<span class="normal">811</span>
-<span class="normal">812</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">812</span>
 <span class="normal">813</span>
 <span class="normal">814</span>
 <span class="normal">815</span>
@@ -2189,7 +2183,13 @@ credentials, endpoint, installed extras) before any workflow runs.</p>
 <span class="normal">822</span>
 <span class="normal">823</span>
 <span class="normal">824</span>
-<span class="normal">825</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal">825</span>
+<span class="normal">826</span>
+<span class="normal">827</span>
+<span class="normal">828</span>
+<span class="normal">829</span>
+<span class="normal">830</span>
+<span class="normal">831</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">llm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">base_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2612,13 +2612,7 @@ with a level without a name or not named with text, raises
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 827</span>
-<span class="normal"> 828</span>
-<span class="normal"> 829</span>
-<span class="normal"> 830</span>
-<span class="normal"> 831</span>
-<span class="normal"> 832</span>
-<span class="normal"> 833</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 833</span>
 <span class="normal"> 834</span>
 <span class="normal"> 835</span>
 <span class="normal"> 836</span>
@@ -2835,7 +2829,13 @@ with a level without a name or not named with text, raises
 <span class="normal">1047</span>
 <span class="normal">1048</span>
 <span class="normal">1049</span>
-<span class="normal">1050</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">profile</span><span class="p">(</span>
+<span class="normal">1050</span>
+<span class="normal">1051</span>
+<span class="normal">1052</span>
+<span class="normal">1053</span>
+<span class="normal">1054</span>
+<span class="normal">1055</span>
+<span class="normal">1056</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">profile</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -3203,7 +3203,7 @@ recommendation (e.g. <code>'HistGradientBoostingRegressor'</code>). For
 <code>ForecasterFoundation</code> it is the Hugging Face model ID of a
 foundation model supported by skforecast (e.g.
 <code>'google/timesfm-3.0-pytorch'</code>); the default is
-<code>'autogluon/chronos-2-small'</code>.</p>
+<code>'amazon/chronos-3-small'</code>.</p>
               </div>
             </td>
             <td>
@@ -3527,13 +3527,7 @@ regression metrics of skforecast, or includes
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1052</span>
-<span class="normal">1053</span>
-<span class="normal">1054</span>
-<span class="normal">1055</span>
-<span class="normal">1056</span>
-<span class="normal">1057</span>
-<span class="normal">1058</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1058</span>
 <span class="normal">1059</span>
 <span class="normal">1060</span>
 <span class="normal">1061</span>
@@ -4319,7 +4313,30 @@ regression metrics of skforecast, or includes
 <span class="normal">1841</span>
 <span class="normal">1842</span>
 <span class="normal">1843</span>
-<span class="normal">1844</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span>
+<span class="normal">1844</span>
+<span class="normal">1845</span>
+<span class="normal">1846</span>
+<span class="normal">1847</span>
+<span class="normal">1848</span>
+<span class="normal">1849</span>
+<span class="normal">1850</span>
+<span class="normal">1851</span>
+<span class="normal">1852</span>
+<span class="normal">1853</span>
+<span class="normal">1854</span>
+<span class="normal">1855</span>
+<span class="normal">1856</span>
+<span class="normal">1857</span>
+<span class="normal">1858</span>
+<span class="normal">1859</span>
+<span class="normal">1860</span>
+<span class="normal">1861</span>
+<span class="normal">1862</span>
+<span class="normal">1863</span>
+<span class="normal">1864</span>
+<span class="normal">1865</span>
+<span class="normal">1866</span>
+<span class="normal">1867</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">profile</span><span class="p">:</span> <span class="n">ForecastingProfile</span><span class="p">,</span>
     <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
@@ -4374,7 +4391,7 @@ regression metrics of skforecast, or includes
 <span class="sd">        `ForecasterFoundation` it is the Hugging Face model ID of a</span>
 <span class="sd">        foundation model supported by skforecast (e.g.</span>
 <span class="sd">        `'google/timesfm-3.0-pytorch'`); the default is</span>
-<span class="sd">        `'autogluon/chronos-2-small'`.</span>
+<span class="sd">        `'amazon/chronos-3-small'`.</span>
 <span class="sd">    estimator_kwargs : dict, default None</span>
 <span class="sd">        Keyword arguments for the estimator constructor (e.g.</span>
 <span class="sd">        `{'n_estimators': 200, 'learning_rate': 0.05}`). Merged</span>
@@ -4667,7 +4684,11 @@ regression metrics of skforecast, or includes
         <span class="n">estimator_kwargs</span> <span class="o">=</span> <span class="n">estimator_kwargs</span><span class="p">,</span>
         <span class="n">task_type</span>        <span class="o">=</span> <span class="n">task_type</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">plan_warnings</span> <span class="o">+=</span> <span class="n">validate_estimator_kwargs</span><span class="p">(</span><span class="n">est</span><span class="p">,</span> <span class="n">estimator_kwargs</span><span class="p">)</span>
+    <span class="n">plan_warnings</span> <span class="o">+=</span> <span class="n">validate_estimator_kwargs</span><span class="p">(</span>
+        <span class="n">est</span><span class="p">,</span>
+        <span class="n">estimator_kwargs</span><span class="p">,</span>
+        <span class="n">seasonal_period</span> <span class="o">=</span> <span class="n">arima_seasonal_period</span><span class="p">(</span><span class="n">data_profile</span><span class="o">.</span><span class="n">frequency</span><span class="p">),</span>
+    <span class="p">)</span>
 
     <span class="c1"># The foundation model is validated before anything else is derived,</span>
     <span class="c1"># so an unsupported model ID or interval fails with its own message.</span>
@@ -4940,6 +4961,18 @@ regression metrics of skforecast, or includes
         <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span><span class="n">planned_profile</span><span class="o">.</span><span class="n">missing_exog</span><span class="p">)</span>
         <span class="ow">or</span> <span class="n">data_profile</span><span class="o">.</span><span class="n">has_gaps</span>
     <span class="p">)</span>
+    <span class="n">given_arima_orders</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">task_type</span> <span class="o">==</span> <span class="s2">"statistical"</span><span class="p">:</span>
+        <span class="n">arima_kwargs</span><span class="p">,</span> <span class="n">seasonal_order_defaulted</span> <span class="o">=</span> <span class="n">resolve_arima_kwargs</span><span class="p">(</span>
+            <span class="n">estimator_kwargs</span><span class="p">,</span>
+            <span class="n">arima_seasonal_period</span><span class="p">(</span><span class="n">data_profile</span><span class="o">.</span><span class="n">frequency</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">arima_kwargs</span><span class="p">[</span><span class="s2">"order"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">given_arima_orders</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">arima_kwargs</span><span class="p">[</span><span class="s2">"order"</span><span class="p">],</span>
+                <span class="n">arima_kwargs</span><span class="p">[</span><span class="s2">"seasonal_order"</span><span class="p">],</span>
+                <span class="n">seasonal_order_defaulted</span><span class="p">,</span>
+            <span class="p">)</span>
     <span class="n">explanation</span> <span class="o">=</span> <span class="n">build_plan_explanation</span><span class="p">(</span>
         <span class="n">forecaster</span>                <span class="o">=</span> <span class="n">fc</span><span class="p">,</span>
         <span class="n">estimator</span>                 <span class="o">=</span> <span class="n">est</span><span class="p">,</span>
@@ -4952,6 +4985,7 @@ regression metrics of skforecast, or includes
         <span class="n">calendar_features</span>         <span class="o">=</span> <span class="n">calendar_features</span><span class="p">,</span>
         <span class="n">task_type</span>                 <span class="o">=</span> <span class="n">task_type</span><span class="p">,</span>
         <span class="n">skipped_calendar_features</span> <span class="o">=</span> <span class="n">skipped_calendar_features</span><span class="p">,</span>
+        <span class="n">given_arima_orders</span>        <span class="o">=</span> <span class="n">given_arima_orders</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="n">estimator_explanation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">explanation</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">explanation</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">estimator_explanation</span><span class="si">}</span><span class="s2">"</span>
@@ -5353,30 +5387,7 @@ estimator the rules chose. Both are said in a single warning.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1846</span>
-<span class="normal">1847</span>
-<span class="normal">1848</span>
-<span class="normal">1849</span>
-<span class="normal">1850</span>
-<span class="normal">1851</span>
-<span class="normal">1852</span>
-<span class="normal">1853</span>
-<span class="normal">1854</span>
-<span class="normal">1855</span>
-<span class="normal">1856</span>
-<span class="normal">1857</span>
-<span class="normal">1858</span>
-<span class="normal">1859</span>
-<span class="normal">1860</span>
-<span class="normal">1861</span>
-<span class="normal">1862</span>
-<span class="normal">1863</span>
-<span class="normal">1864</span>
-<span class="normal">1865</span>
-<span class="normal">1866</span>
-<span class="normal">1867</span>
-<span class="normal">1868</span>
-<span class="normal">1869</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1869</span>
 <span class="normal">1870</span>
 <span class="normal">1871</span>
 <span class="normal">1872</span>
@@ -5748,7 +5759,30 @@ estimator the rules chose. Both are said in a single warning.</p>
 <span class="normal">2238</span>
 <span class="normal">2239</span>
 <span class="normal">2240</span>
-<span class="normal">2241</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">refine_plan</span><span class="p">(</span>
+<span class="normal">2241</span>
+<span class="normal">2242</span>
+<span class="normal">2243</span>
+<span class="normal">2244</span>
+<span class="normal">2245</span>
+<span class="normal">2246</span>
+<span class="normal">2247</span>
+<span class="normal">2248</span>
+<span class="normal">2249</span>
+<span class="normal">2250</span>
+<span class="normal">2251</span>
+<span class="normal">2252</span>
+<span class="normal">2253</span>
+<span class="normal">2254</span>
+<span class="normal">2255</span>
+<span class="normal">2256</span>
+<span class="normal">2257</span>
+<span class="normal">2258</span>
+<span class="normal">2259</span>
+<span class="normal">2260</span>
+<span class="normal">2261</span>
+<span class="normal">2262</span>
+<span class="normal">2263</span>
+<span class="normal">2264</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">refine_plan</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">profile</span><span class="p">:</span> <span class="n">ForecastingProfile</span><span class="p">,</span>
     <span class="n">plan</span><span class="p">:</span> <span class="n">ForecastPlan</span><span class="p">,</span>
@@ -6008,7 +6042,7 @@ estimator the rules chose. Both are said in a single warning.</p>
 
     <span class="n">estimator</span> <span class="o">=</span> <span class="n">overrides</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"estimator"</span><span class="p">,</span> <span class="n">inherited_estimator</span><span class="p">)</span>
     <span class="c1"># Keyword arguments belong to the estimator they were written for</span>
-    <span class="c1"># (`alpha` of Ridge, `cross_learning` of Chronos-2), so a different</span>
+    <span class="c1"># (`alpha` of Ridge, `cross_learning` of Chronos-3), so a different</span>
     <span class="c1"># estimator starts from its own defaults unless new ones are passed.</span>
     <span class="k">if</span> <span class="n">estimator</span> <span class="o">!=</span> <span class="n">inherited_estimator</span><span class="p">:</span>
         <span class="n">carried</span><span class="p">[</span><span class="s2">"estimator_kwargs"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
@@ -6686,30 +6720,7 @@ modeling decisions.</li>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2243</span>
-<span class="normal">2244</span>
-<span class="normal">2245</span>
-<span class="normal">2246</span>
-<span class="normal">2247</span>
-<span class="normal">2248</span>
-<span class="normal">2249</span>
-<span class="normal">2250</span>
-<span class="normal">2251</span>
-<span class="normal">2252</span>
-<span class="normal">2253</span>
-<span class="normal">2254</span>
-<span class="normal">2255</span>
-<span class="normal">2256</span>
-<span class="normal">2257</span>
-<span class="normal">2258</span>
-<span class="normal">2259</span>
-<span class="normal">2260</span>
-<span class="normal">2261</span>
-<span class="normal">2262</span>
-<span class="normal">2263</span>
-<span class="normal">2264</span>
-<span class="normal">2265</span>
-<span class="normal">2266</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2266</span>
 <span class="normal">2267</span>
 <span class="normal">2268</span>
 <span class="normal">2269</span>
@@ -6948,7 +6959,30 @@ modeling decisions.</li>
 <span class="normal">2502</span>
 <span class="normal">2503</span>
 <span class="normal">2504</span>
-<span class="normal">2505</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">forecast_code</span><span class="p">(</span>
+<span class="normal">2505</span>
+<span class="normal">2506</span>
+<span class="normal">2507</span>
+<span class="normal">2508</span>
+<span class="normal">2509</span>
+<span class="normal">2510</span>
+<span class="normal">2511</span>
+<span class="normal">2512</span>
+<span class="normal">2513</span>
+<span class="normal">2514</span>
+<span class="normal">2515</span>
+<span class="normal">2516</span>
+<span class="normal">2517</span>
+<span class="normal">2518</span>
+<span class="normal">2519</span>
+<span class="normal">2520</span>
+<span class="normal">2521</span>
+<span class="normal">2522</span>
+<span class="normal">2523</span>
+<span class="normal">2524</span>
+<span class="normal">2525</span>
+<span class="normal">2526</span>
+<span class="normal">2527</span>
+<span class="normal">2528</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">forecast_code</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -7797,30 +7831,7 @@ script (<code>ForecastResult.code</code>) and the actual execution.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2507</span>
-<span class="normal">2508</span>
-<span class="normal">2509</span>
-<span class="normal">2510</span>
-<span class="normal">2511</span>
-<span class="normal">2512</span>
-<span class="normal">2513</span>
-<span class="normal">2514</span>
-<span class="normal">2515</span>
-<span class="normal">2516</span>
-<span class="normal">2517</span>
-<span class="normal">2518</span>
-<span class="normal">2519</span>
-<span class="normal">2520</span>
-<span class="normal">2521</span>
-<span class="normal">2522</span>
-<span class="normal">2523</span>
-<span class="normal">2524</span>
-<span class="normal">2525</span>
-<span class="normal">2526</span>
-<span class="normal">2527</span>
-<span class="normal">2528</span>
-<span class="normal">2529</span>
-<span class="normal">2530</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2530</span>
 <span class="normal">2531</span>
 <span class="normal">2532</span>
 <span class="normal">2533</span>
@@ -8163,7 +8174,20 @@ script (<code>ForecastResult.code</code>) and the actual execution.</p>
 <span class="normal">2870</span>
 <span class="normal">2871</span>
 <span class="normal">2872</span>
-<span class="normal">2873</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">forecast</span><span class="p">(</span>
+<span class="normal">2873</span>
+<span class="normal">2874</span>
+<span class="normal">2875</span>
+<span class="normal">2876</span>
+<span class="normal">2877</span>
+<span class="normal">2878</span>
+<span class="normal">2879</span>
+<span class="normal">2880</span>
+<span class="normal">2881</span>
+<span class="normal">2882</span>
+<span class="normal">2883</span>
+<span class="normal">2884</span>
+<span class="normal">2885</span>
+<span class="normal">2886</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">forecast</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -8448,20 +8472,10 @@ script (<code>ForecastResult.code</code>) and the actual execution.</p>
 
     <span class="n">exog_file</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">end_train</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">_check_evaluated_target</span><span class="p">(</span>
+        <span class="n">_check_holdout_target</span><span class="p">(</span>
             <span class="n">data</span>         <span class="o">=</span> <span class="n">data_df</span><span class="p">,</span>
             <span class="n">data_profile</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">data_profile</span><span class="p">,</span>
-            <span class="n">end_train</span>    <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">end_train</span><span class="p">,</span>
-            <span class="n">steps</span>        <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">steps</span><span class="p">,</span>
-            <span class="c1"># ForecasterDirectMultiVariate is scored on its level, the</span>
-            <span class="c1"># first target column, as the script writes it.</span>
-            <span class="n">level</span>        <span class="o">=</span> <span class="p">(</span>
-                <span class="n">profile</span><span class="o">.</span><span class="n">data_profile</span><span class="o">.</span><span class="n">target</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-                <span class="k">if</span> <span class="n">plan</span><span class="o">.</span><span class="n">forecaster</span> <span class="o">==</span> <span class="s2">"ForecasterDirectMultiVariate"</span>
-                <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">profile</span><span class="o">.</span><span class="n">data_profile</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span>
-                <span class="k">else</span> <span class="kc">None</span>
-            <span class="p">),</span>
-            <span class="n">forecaster</span>   <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">forecaster</span><span class="p">,</span>
+            <span class="n">plan</span>         <span class="o">=</span> <span class="n">plan</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">elif</span> <span class="n">exog</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># The future values are read from their own file, with its</span>
@@ -8855,20 +8869,7 @@ have their value, and which ones were passed.</li>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2875</span>
-<span class="normal">2876</span>
-<span class="normal">2877</span>
-<span class="normal">2878</span>
-<span class="normal">2879</span>
-<span class="normal">2880</span>
-<span class="normal">2881</span>
-<span class="normal">2882</span>
-<span class="normal">2883</span>
-<span class="normal">2884</span>
-<span class="normal">2885</span>
-<span class="normal">2886</span>
-<span class="normal">2887</span>
-<span class="normal">2888</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2888</span>
 <span class="normal">2889</span>
 <span class="normal">2890</span>
 <span class="normal">2891</span>
@@ -9184,7 +9185,20 @@ have their value, and which ones were passed.</li>
 <span class="normal">3201</span>
 <span class="normal">3202</span>
 <span class="normal">3203</span>
-<span class="normal">3204</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_cv</span><span class="p">(</span>
+<span class="normal">3204</span>
+<span class="normal">3205</span>
+<span class="normal">3206</span>
+<span class="normal">3207</span>
+<span class="normal">3208</span>
+<span class="normal">3209</span>
+<span class="normal">3210</span>
+<span class="normal">3211</span>
+<span class="normal">3212</span>
+<span class="normal">3213</span>
+<span class="normal">3214</span>
+<span class="normal">3215</span>
+<span class="normal">3216</span>
+<span class="normal">3217</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_cv</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">profile</span><span class="p">:</span> <span class="n">ForecastingProfile</span><span class="p">,</span>
     <span class="n">plan</span><span class="p">:</span> <span class="n">ForecastPlan</span><span class="p">,</span>
@@ -10002,20 +10016,7 @@ forecaster raises (see <code>cv</code>).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3206</span>
-<span class="normal">3207</span>
-<span class="normal">3208</span>
-<span class="normal">3209</span>
-<span class="normal">3210</span>
-<span class="normal">3211</span>
-<span class="normal">3212</span>
-<span class="normal">3213</span>
-<span class="normal">3214</span>
-<span class="normal">3215</span>
-<span class="normal">3216</span>
-<span class="normal">3217</span>
-<span class="normal">3218</span>
-<span class="normal">3219</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3219</span>
 <span class="normal">3220</span>
 <span class="normal">3221</span>
 <span class="normal">3222</span>
@@ -10228,7 +10229,20 @@ forecaster raises (see <code>cv</code>).</p>
 <span class="normal">3429</span>
 <span class="normal">3430</span>
 <span class="normal">3431</span>
-<span class="normal">3432</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">backtest_code</span><span class="p">(</span>
+<span class="normal">3432</span>
+<span class="normal">3433</span>
+<span class="normal">3434</span>
+<span class="normal">3435</span>
+<span class="normal">3436</span>
+<span class="normal">3437</span>
+<span class="normal">3438</span>
+<span class="normal">3439</span>
+<span class="normal">3440</span>
+<span class="normal">3441</span>
+<span class="normal">3442</span>
+<span class="normal">3443</span>
+<span class="normal">3444</span>
+<span class="normal">3445</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">backtest_code</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cv</span><span class="p">:</span> <span class="n">TimeSeriesFold</span> <span class="o">|</span> <span class="n">CVResult</span><span class="p">,</span>
@@ -10919,7 +10933,7 @@ When None, the rule decides. With <code>plan</code>, it must match
               <div class="doc-md-description">
                 <p>Confirmation of an expensive run: a backtest that fits more than
 50 estimators (a direct forecaster fits one per step in every
-training) or, for a foundation model, forecasts more than 2000
+training) or, for a foundation model, forecasts more than 500
 inference windows (one per series and fold) raises
 <code>CostNotConfirmedError</code> before anything runs, with its cost and
 the changes that lower it, unless it is confirmed: pass True to
@@ -10971,6 +10985,9 @@ points each row is measured on, summed in the aggregated rows.</li>
 <li>predictions: full backtest predictions across all folds, with
 the <code>fold</code>, the <code>step</code> of the horizon and the observed value
 (<code>y_true</code>) of each prediction.</li>
+<li>error_by_step: mean absolute error by step of the horizon
+(<code>mean_absolute_error</code> by <code>step</code>, and by <code>level</code> with several
+series), computed by the script from the predictions.</li>
 <li>code: generated Python script reproducing the workflow.</li>
 <li>explanation: human-readable summary of the configuration
 and results, with the coverage and the width of the interval
@@ -11042,6 +11059,14 @@ forecast in some test fold where it has a value to evaluate, its
 metrics, and the average across series, use fewer folds than the
 others, and a <code>FoldsLeftOutWarning</code> and the explanation name it with
 those folds. A series that no fold forecasts raises before running.</p>
+<p>With dates in a time zone, skforecast can date the predictions that
+follow a daylight saving time change one hour away from the dates of
+the data (daily data at 01:00 in <code>Europe/Madrid</code>, say). Those
+predictions have no observed value: their <code>step</code> and <code>y_true</code> are
+missing in <code>predictions</code>, the metrics leave them out, and a
+<code>PredictionDatesWarning</code> and the explanation say how many they are
+and what to do (pass the dates without their time zone when they
+follow the local calendar).</p>
 </details>
 
 <details class="references" open>
@@ -11052,20 +11077,7 @@ those folds. A series that no fold forecasts raises before running.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3434</span>
-<span class="normal">3435</span>
-<span class="normal">3436</span>
-<span class="normal">3437</span>
-<span class="normal">3438</span>
-<span class="normal">3439</span>
-<span class="normal">3440</span>
-<span class="normal">3441</span>
-<span class="normal">3442</span>
-<span class="normal">3443</span>
-<span class="normal">3444</span>
-<span class="normal">3445</span>
-<span class="normal">3446</span>
-<span class="normal">3447</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3447</span>
 <span class="normal">3448</span>
 <span class="normal">3449</span>
 <span class="normal">3450</span>
@@ -11389,7 +11401,37 @@ those folds. A series that no fold forecasts raises before running.</p>
 <span class="normal">3768</span>
 <span class="normal">3769</span>
 <span class="normal">3770</span>
-<span class="normal">3771</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">backtest</span><span class="p">(</span>
+<span class="normal">3771</span>
+<span class="normal">3772</span>
+<span class="normal">3773</span>
+<span class="normal">3774</span>
+<span class="normal">3775</span>
+<span class="normal">3776</span>
+<span class="normal">3777</span>
+<span class="normal">3778</span>
+<span class="normal">3779</span>
+<span class="normal">3780</span>
+<span class="normal">3781</span>
+<span class="normal">3782</span>
+<span class="normal">3783</span>
+<span class="normal">3784</span>
+<span class="normal">3785</span>
+<span class="normal">3786</span>
+<span class="normal">3787</span>
+<span class="normal">3788</span>
+<span class="normal">3789</span>
+<span class="normal">3790</span>
+<span class="normal">3791</span>
+<span class="normal">3792</span>
+<span class="normal">3793</span>
+<span class="normal">3794</span>
+<span class="normal">3795</span>
+<span class="normal">3796</span>
+<span class="normal">3797</span>
+<span class="normal">3798</span>
+<span class="normal">3799</span>
+<span class="normal">3800</span>
+<span class="normal">3801</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">backtest</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">cv</span><span class="p">:</span> <span class="n">TimeSeriesFold</span> <span class="o">|</span> <span class="n">CVResult</span><span class="p">,</span>
@@ -11540,7 +11582,7 @@ those folds. A series that no fold forecasts raises before running.</p>
 <span class="sd">    confirm_cost : bool, int, default False</span>
 <span class="sd">        Confirmation of an expensive run: a backtest that fits more than</span>
 <span class="sd">        50 estimators (a direct forecaster fits one per step in every</span>
-<span class="sd">        training) or, for a foundation model, forecasts more than 2000</span>
+<span class="sd">        training) or, for a foundation model, forecasts more than 500</span>
 <span class="sd">        inference windows (one per series and fold) raises</span>
 <span class="sd">        `CostNotConfirmedError` before anything runs, with its cost and</span>
 <span class="sd">        the changes that lower it, unless it is confirmed: pass True to</span>
@@ -11571,6 +11613,9 @@ those folds. A series that no fold forecasts raises before running.</p>
 <span class="sd">        - predictions: full backtest predictions across all folds, with</span>
 <span class="sd">        the `fold`, the `step` of the horizon and the observed value</span>
 <span class="sd">        (`y_true`) of each prediction.</span>
+<span class="sd">        - error_by_step: mean absolute error by step of the horizon</span>
+<span class="sd">        (`mean_absolute_error` by `step`, and by `level` with several</span>
+<span class="sd">        series), computed by the script from the predictions.</span>
 <span class="sd">        - code: generated Python script reproducing the workflow.</span>
 <span class="sd">        - explanation: human-readable summary of the configuration</span>
 <span class="sd">        and results, with the coverage and the width of the interval</span>
@@ -11621,6 +11666,15 @@ those folds. A series that no fold forecasts raises before running.</p>
 <span class="sd">    metrics, and the average across series, use fewer folds than the</span>
 <span class="sd">    others, and a `FoldsLeftOutWarning` and the explanation name it with</span>
 <span class="sd">    those folds. A series that no fold forecasts raises before running.</span>
+
+<span class="sd">    With dates in a time zone, skforecast can date the predictions that</span>
+<span class="sd">    follow a daylight saving time change one hour away from the dates of</span>
+<span class="sd">    the data (daily data at 01:00 in `Europe/Madrid`, say). Those</span>
+<span class="sd">    predictions have no observed value: their `step` and `y_true` are</span>
+<span class="sd">    missing in `predictions`, the metrics leave them out, and a</span>
+<span class="sd">    `PredictionDatesWarning` and the explanation say how many they are</span>
+<span class="sd">    and what to do (pass the dates without their time zone when they</span>
+<span class="sd">    follow the local calendar).</span>
 
 <span class="sd">    References</span>
 <span class="sd">    ----------</span>
@@ -11716,15 +11770,20 @@ those folds. A series that no fold forecasts raises before running.</p>
         <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
             <span class="n">result</span><span class="p">[</span><span class="s2">"left_out_of_folds"</span><span class="p">],</span> <span class="n">FoldsLeftOutWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span>
         <span class="p">)</span>
+    <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">"not_in_data"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"not_in_data"</span><span class="p">],</span> <span class="n">PredictionDatesWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span>
+        <span class="p">)</span>
 
     <span class="k">return</span> <span class="n">BacktestResult</span><span class="p">(</span>
-        <span class="n">profile</span>     <span class="o">=</span> <span class="n">profile</span><span class="p">,</span>
-        <span class="n">plan</span>        <span class="o">=</span> <span class="n">plan</span><span class="p">,</span>
-        <span class="n">cv_config</span>   <span class="o">=</span> <span class="n">cv_config</span><span class="p">,</span>
-        <span class="n">metrics</span>     <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"metrics"</span><span class="p">],</span>
-        <span class="n">predictions</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"predictions"</span><span class="p">],</span>
-        <span class="n">code</span>        <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"rendered_code"</span><span class="p">]</span><span class="o">.</span><span class="n">full_script</span><span class="p">,</span>
-        <span class="n">explanation</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"explanation"</span><span class="p">],</span>
+        <span class="n">profile</span>       <span class="o">=</span> <span class="n">profile</span><span class="p">,</span>
+        <span class="n">plan</span>          <span class="o">=</span> <span class="n">plan</span><span class="p">,</span>
+        <span class="n">cv_config</span>     <span class="o">=</span> <span class="n">cv_config</span><span class="p">,</span>
+        <span class="n">metrics</span>       <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"metrics"</span><span class="p">],</span>
+        <span class="n">predictions</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"predictions"</span><span class="p">],</span>
+        <span class="n">error_by_step</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"error_by_step"</span><span class="p">],</span>
+        <span class="n">code</span>          <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"rendered_code"</span><span class="p">]</span><span class="o">.</span><span class="n">full_script</span><span class="p">,</span>
+        <span class="n">explanation</span>   <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"explanation"</span><span class="p">],</span>
         <span class="o">**</span><span class="n">_cv_provenance_fields</span><span class="p">(</span><span class="n">cv_result</span><span class="p">,</span> <span class="n">cv</span><span class="p">,</span> <span class="n">cv_config</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">profile</span><span class="p">),</span>
     <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -12080,7 +12139,7 @@ candidates. When None, no events are sent.</p>
                 <p>Confirmation of an expensive run: a comparison whose candidates
 together (the baseline included) fit more than 50 estimators,
 or whose <code>ForecasterFoundation</code> candidates forecast more than
-2000 inference windows, raises <code>CostNotConfirmedError</code> before
+500 inference windows, raises <code>CostNotConfirmedError</code> before
 any candidate runs, with the total, what each candidate adds and
 the changes that lower it, unless it is confirmed: pass True to
 run it once you have read that cost. An integer confirms it only
@@ -12283,6 +12342,19 @@ those series; the explanation says it too.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PredictionDatesWarning&lt;/span&gt; (&lt;code&gt;skforecast_ai.exceptions.PredictionDatesWarning&lt;/code&gt;)" href="exceptions.html#skforecast_ai.exceptions.PredictionDatesWarning">PredictionDatesWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Once for the comparison, naming the candidates whose backtest
+has predictions dated at times that are not in the data (see
+<code>backtest()</code>), which their metrics leave out; the explanation
+says it too.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MissingBackendWarning&lt;/span&gt; (&lt;code&gt;skforecast_ai.exceptions.MissingBackendWarning&lt;/code&gt;)" href="exceptions.html#skforecast_ai.exceptions.MissingBackendWarning">MissingBackendWarning</a></code>
             </td>
             <td>
@@ -12339,37 +12411,7 @@ be fed directly into <code>forecast()</code>, <code>backtest()</code>, or
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3773</span>
-<span class="normal">3774</span>
-<span class="normal">3775</span>
-<span class="normal">3776</span>
-<span class="normal">3777</span>
-<span class="normal">3778</span>
-<span class="normal">3779</span>
-<span class="normal">3780</span>
-<span class="normal">3781</span>
-<span class="normal">3782</span>
-<span class="normal">3783</span>
-<span class="normal">3784</span>
-<span class="normal">3785</span>
-<span class="normal">3786</span>
-<span class="normal">3787</span>
-<span class="normal">3788</span>
-<span class="normal">3789</span>
-<span class="normal">3790</span>
-<span class="normal">3791</span>
-<span class="normal">3792</span>
-<span class="normal">3793</span>
-<span class="normal">3794</span>
-<span class="normal">3795</span>
-<span class="normal">3796</span>
-<span class="normal">3797</span>
-<span class="normal">3798</span>
-<span class="normal">3799</span>
-<span class="normal">3800</span>
-<span class="normal">3801</span>
-<span class="normal">3802</span>
-<span class="normal">3803</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3803</span>
 <span class="normal">3804</span>
 <span class="normal">3805</span>
 <span class="normal">3806</span>
@@ -13087,7 +13129,53 @@ be fed directly into <code>forecast()</code>, <code>backtest()</code>, or
 <span class="normal">4518</span>
 <span class="normal">4519</span>
 <span class="normal">4520</span>
-<span class="normal">4521</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compare</span><span class="p">(</span>
+<span class="normal">4521</span>
+<span class="normal">4522</span>
+<span class="normal">4523</span>
+<span class="normal">4524</span>
+<span class="normal">4525</span>
+<span class="normal">4526</span>
+<span class="normal">4527</span>
+<span class="normal">4528</span>
+<span class="normal">4529</span>
+<span class="normal">4530</span>
+<span class="normal">4531</span>
+<span class="normal">4532</span>
+<span class="normal">4533</span>
+<span class="normal">4534</span>
+<span class="normal">4535</span>
+<span class="normal">4536</span>
+<span class="normal">4537</span>
+<span class="normal">4538</span>
+<span class="normal">4539</span>
+<span class="normal">4540</span>
+<span class="normal">4541</span>
+<span class="normal">4542</span>
+<span class="normal">4543</span>
+<span class="normal">4544</span>
+<span class="normal">4545</span>
+<span class="normal">4546</span>
+<span class="normal">4547</span>
+<span class="normal">4548</span>
+<span class="normal">4549</span>
+<span class="normal">4550</span>
+<span class="normal">4551</span>
+<span class="normal">4552</span>
+<span class="normal">4553</span>
+<span class="normal">4554</span>
+<span class="normal">4555</span>
+<span class="normal">4556</span>
+<span class="normal">4557</span>
+<span class="normal">4558</span>
+<span class="normal">4559</span>
+<span class="normal">4560</span>
+<span class="normal">4561</span>
+<span class="normal">4562</span>
+<span class="normal">4563</span>
+<span class="normal">4564</span>
+<span class="normal">4565</span>
+<span class="normal">4566</span>
+<span class="normal">4567</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compare</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span> <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">cv</span><span class="p">:</span> <span class="n">TimeSeriesFold</span> <span class="o">|</span> <span class="n">CVResult</span><span class="p">,</span>
@@ -13240,7 +13328,7 @@ be fed directly into <code>forecast()</code>, <code>backtest()</code>, or
 <span class="sd">        Confirmation of an expensive run: a comparison whose candidates</span>
 <span class="sd">        together (the baseline included) fit more than 50 estimators,</span>
 <span class="sd">        or whose `ForecasterFoundation` candidates forecast more than</span>
-<span class="sd">        2000 inference windows, raises `CostNotConfirmedError` before</span>
+<span class="sd">        500 inference windows, raises `CostNotConfirmedError` before</span>
 <span class="sd">        any candidate runs, with the total, what each candidate adds and</span>
 <span class="sd">        the changes that lower it, unless it is confirmed: pass True to</span>
 <span class="sd">        run it once you have read that cost. An integer confirms it only</span>
@@ -13332,6 +13420,11 @@ be fed directly into <code>forecast()</code>, <code>backtest()</code>, or
 <span class="sd">        left series out of some test folds where they have values to</span>
 <span class="sd">        evaluate (see `backtest()`), whose metrics use fewer folds of</span>
 <span class="sd">        those series; the explanation says it too.</span>
+<span class="sd">    PredictionDatesWarning</span>
+<span class="sd">        Once for the comparison, naming the candidates whose backtest</span>
+<span class="sd">        has predictions dated at times that are not in the data (see</span>
+<span class="sd">        `backtest()`), which their metrics leave out; the explanation</span>
+<span class="sd">        says it too.</span>
 <span class="sd">    MissingBackendWarning</span>
 <span class="sd">        When `candidates` is None and a candidate needs a package that</span>
 <span class="sd">        is not installed, so it is left out of the comparison: the</span>
@@ -13416,6 +13509,8 @@ be fed directly into <code>forecast()</code>, <code>backtest()</code>, or
     <span class="n">validate_interval</span><span class="p">(</span><span class="n">interval</span><span class="p">)</span>
 
     <span class="c1"># Checked once here: every candidate would fail on the same dates.</span>
+    <span class="c1"># The dates ForecasterStats trains on are checked per candidate</span>
+    <span class="c1"># (`_check_backtest_run`).</span>
     <span class="n">_check_evaluated_target</span><span class="p">(</span>
         <span class="n">data</span>         <span class="o">=</span> <span class="n">data_df</span><span class="p">,</span>
         <span class="n">data_profile</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">data_profile</span><span class="p">,</span>
@@ -13719,6 +13814,11 @@ be fed directly into <code>forecast()</code>, <code>backtest()</code>, or
                     <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span>
                         <span class="s2">"ignore"</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">FoldsLeftOutWarning</span>
                     <span class="p">)</span>
+                    <span class="c1"># And the predictions dated at times that are not</span>
+                    <span class="c1"># in the data.</span>
+                    <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span>
+                        <span class="s2">"ignore"</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">PredictionDatesWarning</span>
+                    <span class="p">)</span>
                     <span class="c1"># The candidate runs on the DataFrame already read;</span>
                     <span class="c1"># its script loads the file the comparison read.</span>
                     <span class="k">with</span> <span class="n">_data_path_of_run</span><span class="p">(</span><span class="n">run_data_path</span><span class="p">):</span>
@@ -13801,22 +13901,26 @@ be fed directly into <code>forecast()</code>, <code>backtest()</code>, or
     <span class="p">)</span>
     <span class="k">if</span> <span class="n">left_out_note</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="n">left_out_note</span><span class="p">,</span> <span class="n">FoldsLeftOutWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">not_in_data_note</span> <span class="o">=</span> <span class="n">describe_candidates_not_in_data</span><span class="p">(</span><span class="n">candidate_results</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">not_in_data_note</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="n">not_in_data_note</span><span class="p">,</span> <span class="n">PredictionDatesWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 
     <span class="n">explanation</span> <span class="o">=</span> <span class="n">build_comparison_explanation</span><span class="p">(</span>
-        <span class="n">n_candidates</span>    <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidate_configs</span><span class="p">),</span>
-        <span class="n">ranked</span>          <span class="o">=</span> <span class="n">ranked_sorted</span><span class="p">,</span>
-        <span class="n">ranking_metric</span>  <span class="o">=</span> <span class="n">ranking_metric</span><span class="p">,</span>
-        <span class="n">any_error</span>       <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">failures</span><span class="p">),</span>
-        <span class="n">cv_explanation</span>  <span class="o">=</span> <span class="n">cv_explanation</span><span class="p">,</span>
-        <span class="n">baseline_name</span>   <span class="o">=</span> <span class="n">baseline_name</span><span class="p">,</span>
-        <span class="n">baseline_note</span>   <span class="o">=</span> <span class="n">baseline_note</span><span class="p">,</span>
-        <span class="n">backend_note</span>    <span class="o">=</span> <span class="n">backend_note</span><span class="p">,</span>
-        <span class="n">budget_note</span>     <span class="o">=</span> <span class="n">budget_note</span><span class="p">,</span>
-        <span class="n">strategy_row</span>    <span class="o">=</span> <span class="n">strategy_row</span><span class="p">,</span>
-        <span class="n">strategy_note</span>   <span class="o">=</span> <span class="n">strategy_note</span><span class="p">,</span>
-        <span class="n">interval</span>        <span class="o">=</span> <span class="n">interval</span><span class="p">,</span>
-        <span class="n">skip_folds_note</span> <span class="o">=</span> <span class="n">skip_folds_note</span><span class="p">,</span>
-        <span class="n">left_out_note</span>   <span class="o">=</span> <span class="n">left_out_note</span><span class="p">,</span>
+        <span class="n">n_candidates</span>     <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidate_configs</span><span class="p">),</span>
+        <span class="n">ranked</span>           <span class="o">=</span> <span class="n">ranked_sorted</span><span class="p">,</span>
+        <span class="n">ranking_metric</span>   <span class="o">=</span> <span class="n">ranking_metric</span><span class="p">,</span>
+        <span class="n">any_error</span>        <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">failures</span><span class="p">),</span>
+        <span class="n">cv_explanation</span>   <span class="o">=</span> <span class="n">cv_explanation</span><span class="p">,</span>
+        <span class="n">baseline_name</span>    <span class="o">=</span> <span class="n">baseline_name</span><span class="p">,</span>
+        <span class="n">baseline_note</span>    <span class="o">=</span> <span class="n">baseline_note</span><span class="p">,</span>
+        <span class="n">backend_note</span>     <span class="o">=</span> <span class="n">backend_note</span><span class="p">,</span>
+        <span class="n">budget_note</span>      <span class="o">=</span> <span class="n">budget_note</span><span class="p">,</span>
+        <span class="n">strategy_row</span>     <span class="o">=</span> <span class="n">strategy_row</span><span class="p">,</span>
+        <span class="n">strategy_note</span>    <span class="o">=</span> <span class="n">strategy_note</span><span class="p">,</span>
+        <span class="n">interval</span>         <span class="o">=</span> <span class="n">interval</span><span class="p">,</span>
+        <span class="n">skip_folds_note</span>  <span class="o">=</span> <span class="n">skip_folds_note</span><span class="p">,</span>
+        <span class="n">left_out_note</span>    <span class="o">=</span> <span class="n">left_out_note</span><span class="p">,</span>
+        <span class="n">not_in_data_note</span> <span class="o">=</span> <span class="n">not_in_data_note</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">return</span> <span class="n">ComparisonResult</span><span class="p">(</span>
@@ -13966,7 +14070,9 @@ raises <code>ValidationError</code> unless it is still a valid
 If None, skills are selected automatically based on the
 task type and question content. See <code>skforecast_ai.ALL_SKILLS</code>
 for valid names; append <code>'/SKILL.md'</code> to a name to send it
-without its references.</p>
+without its references. A name sends the whole skill: only the
+automatic selection sends <code>'foundation-forecasting'</code> with the
+reference files of the models of the question alone.</p>
               </div>
             </td>
             <td>
@@ -14121,53 +14227,7 @@ this method cannot operate and raises <code>LLMRequiredError</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4523</span>
-<span class="normal">4524</span>
-<span class="normal">4525</span>
-<span class="normal">4526</span>
-<span class="normal">4527</span>
-<span class="normal">4528</span>
-<span class="normal">4529</span>
-<span class="normal">4530</span>
-<span class="normal">4531</span>
-<span class="normal">4532</span>
-<span class="normal">4533</span>
-<span class="normal">4534</span>
-<span class="normal">4535</span>
-<span class="normal">4536</span>
-<span class="normal">4537</span>
-<span class="normal">4538</span>
-<span class="normal">4539</span>
-<span class="normal">4540</span>
-<span class="normal">4541</span>
-<span class="normal">4542</span>
-<span class="normal">4543</span>
-<span class="normal">4544</span>
-<span class="normal">4545</span>
-<span class="normal">4546</span>
-<span class="normal">4547</span>
-<span class="normal">4548</span>
-<span class="normal">4549</span>
-<span class="normal">4550</span>
-<span class="normal">4551</span>
-<span class="normal">4552</span>
-<span class="normal">4553</span>
-<span class="normal">4554</span>
-<span class="normal">4555</span>
-<span class="normal">4556</span>
-<span class="normal">4557</span>
-<span class="normal">4558</span>
-<span class="normal">4559</span>
-<span class="normal">4560</span>
-<span class="normal">4561</span>
-<span class="normal">4562</span>
-<span class="normal">4563</span>
-<span class="normal">4564</span>
-<span class="normal">4565</span>
-<span class="normal">4566</span>
-<span class="normal">4567</span>
-<span class="normal">4568</span>
-<span class="normal">4569</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4569</span>
 <span class="normal">4570</span>
 <span class="normal">4571</span>
 <span class="normal">4572</span>
@@ -14401,7 +14461,70 @@ this method cannot operate and raises <code>LLMRequiredError</code>.</p>
 <span class="normal">4800</span>
 <span class="normal">4801</span>
 <span class="normal">4802</span>
-<span class="normal">4803</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span>
+<span class="normal">4803</span>
+<span class="normal">4804</span>
+<span class="normal">4805</span>
+<span class="normal">4806</span>
+<span class="normal">4807</span>
+<span class="normal">4808</span>
+<span class="normal">4809</span>
+<span class="normal">4810</span>
+<span class="normal">4811</span>
+<span class="normal">4812</span>
+<span class="normal">4813</span>
+<span class="normal">4814</span>
+<span class="normal">4815</span>
+<span class="normal">4816</span>
+<span class="normal">4817</span>
+<span class="normal">4818</span>
+<span class="normal">4819</span>
+<span class="normal">4820</span>
+<span class="normal">4821</span>
+<span class="normal">4822</span>
+<span class="normal">4823</span>
+<span class="normal">4824</span>
+<span class="normal">4825</span>
+<span class="normal">4826</span>
+<span class="normal">4827</span>
+<span class="normal">4828</span>
+<span class="normal">4829</span>
+<span class="normal">4830</span>
+<span class="normal">4831</span>
+<span class="normal">4832</span>
+<span class="normal">4833</span>
+<span class="normal">4834</span>
+<span class="normal">4835</span>
+<span class="normal">4836</span>
+<span class="normal">4837</span>
+<span class="normal">4838</span>
+<span class="normal">4839</span>
+<span class="normal">4840</span>
+<span class="normal">4841</span>
+<span class="normal">4842</span>
+<span class="normal">4843</span>
+<span class="normal">4844</span>
+<span class="normal">4845</span>
+<span class="normal">4846</span>
+<span class="normal">4847</span>
+<span class="normal">4848</span>
+<span class="normal">4849</span>
+<span class="normal">4850</span>
+<span class="normal">4851</span>
+<span class="normal">4852</span>
+<span class="normal">4853</span>
+<span class="normal">4854</span>
+<span class="normal">4855</span>
+<span class="normal">4856</span>
+<span class="normal">4857</span>
+<span class="normal">4858</span>
+<span class="normal">4859</span>
+<span class="normal">4860</span>
+<span class="normal">4861</span>
+<span class="normal">4862</span>
+<span class="normal">4863</span>
+<span class="normal">4864</span>
+<span class="normal">4865</span>
+<span class="normal">4866</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">ExplainableResult</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -14456,7 +14579,9 @@ this method cannot operate and raises <code>LLMRequiredError</code>.</p>
 <span class="sd">        If None, skills are selected automatically based on the</span>
 <span class="sd">        task type and question content. See `skforecast_ai.ALL_SKILLS`</span>
 <span class="sd">        for valid names; append `'/SKILL.md'` to a name to send it</span>
-<span class="sd">        without its references.</span>
+<span class="sd">        without its references. A name sends the whole skill: only the</span>
+<span class="sd">        automatic selection sends `'foundation-forecasting'` with the</span>
+<span class="sd">        reference files of the models of the question alone.</span>
 <span class="sd">    include_reference : bool, default False</span>
 <span class="sd">        Whether to include the skforecast API reference in the</span>
 <span class="sd">        prompt.</span>
@@ -14615,6 +14740,20 @@ this method cannot operate and raises <code>LLMRequiredError</code>.</p>
             <span class="ow">and</span> <span class="s2">"baseline"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">task_types</span>
         <span class="p">):</span>
             <span class="n">task_types</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"baseline"</span><span class="p">)</span>
+        <span class="c1"># The foundation models the context is about say which adapter</span>
+        <span class="c1"># references of `foundation-forecasting` are sent: the model of</span>
+        <span class="c1"># the plan, and those of the candidates of a comparison, where</span>
+        <span class="c1"># a foundation model that did not win is not in the plan.</span>
+        <span class="n">plans</span> <span class="o">=</span> <span class="p">[</span><span class="n">plan</span><span class="p">]</span> <span class="k">if</span> <span class="n">plan</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">ComparisonResult</span><span class="p">):</span>
+            <span class="n">plans</span> <span class="o">+=</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">plan</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">candidates</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
+        <span class="n">foundation_models</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">candidate_plan</span> <span class="ow">in</span> <span class="n">plans</span><span class="p">:</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">candidate_plan</span><span class="o">.</span><span class="n">task_type</span> <span class="o">==</span> <span class="s2">"foundation"</span>
+                <span class="ow">and</span> <span class="n">candidate_plan</span><span class="o">.</span><span class="n">estimator</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">foundation_models</span>
+            <span class="p">):</span>
+                <span class="n">foundation_models</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">candidate_plan</span><span class="o">.</span><span class="n">estimator</span><span class="p">)</span>
         <span class="c1"># Budget the skills against what the request actually sends: the</span>
         <span class="c1"># context block, and the API reference only when it goes. The</span>
         <span class="c1"># window is the smallest one `ask()` supports, the `num_ctx` of</span>
@@ -14626,9 +14765,10 @@ this method cannot operate and raises <code>LLMRequiredError</code>.</p>
             <span class="n">include_reference</span>  <span class="o">=</span> <span class="n">include_reference</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">resolved_skills</span> <span class="o">=</span> <span class="n">select_skills</span><span class="p">(</span>
-            <span class="n">task_type</span>    <span class="o">=</span> <span class="n">task_types</span><span class="p">,</span>
-            <span class="n">question</span>     <span class="o">=</span> <span class="n">prompt</span><span class="p">,</span>
-            <span class="n">token_budget</span> <span class="o">=</span> <span class="n">token_budget</span><span class="p">,</span>
+            <span class="n">task_type</span>        <span class="o">=</span> <span class="n">task_types</span><span class="p">,</span>
+            <span class="n">question</span>         <span class="o">=</span> <span class="n">prompt</span><span class="p">,</span>
+            <span class="n">token_budget</span>     <span class="o">=</span> <span class="n">token_budget</span><span class="p">,</span>
+            <span class="n">foundation_model</span> <span class="o">=</span> <span class="n">foundation_models</span><span class="p">,</span>
         <span class="p">)</span>
 
     <span class="c1"># --- LLM call ---</span>
@@ -14816,70 +14956,7 @@ that installs them.</li>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/assistant.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4805</span>
-<span class="normal">4806</span>
-<span class="normal">4807</span>
-<span class="normal">4808</span>
-<span class="normal">4809</span>
-<span class="normal">4810</span>
-<span class="normal">4811</span>
-<span class="normal">4812</span>
-<span class="normal">4813</span>
-<span class="normal">4814</span>
-<span class="normal">4815</span>
-<span class="normal">4816</span>
-<span class="normal">4817</span>
-<span class="normal">4818</span>
-<span class="normal">4819</span>
-<span class="normal">4820</span>
-<span class="normal">4821</span>
-<span class="normal">4822</span>
-<span class="normal">4823</span>
-<span class="normal">4824</span>
-<span class="normal">4825</span>
-<span class="normal">4826</span>
-<span class="normal">4827</span>
-<span class="normal">4828</span>
-<span class="normal">4829</span>
-<span class="normal">4830</span>
-<span class="normal">4831</span>
-<span class="normal">4832</span>
-<span class="normal">4833</span>
-<span class="normal">4834</span>
-<span class="normal">4835</span>
-<span class="normal">4836</span>
-<span class="normal">4837</span>
-<span class="normal">4838</span>
-<span class="normal">4839</span>
-<span class="normal">4840</span>
-<span class="normal">4841</span>
-<span class="normal">4842</span>
-<span class="normal">4843</span>
-<span class="normal">4844</span>
-<span class="normal">4845</span>
-<span class="normal">4846</span>
-<span class="normal">4847</span>
-<span class="normal">4848</span>
-<span class="normal">4849</span>
-<span class="normal">4850</span>
-<span class="normal">4851</span>
-<span class="normal">4852</span>
-<span class="normal">4853</span>
-<span class="normal">4854</span>
-<span class="normal">4855</span>
-<span class="normal">4856</span>
-<span class="normal">4857</span>
-<span class="normal">4858</span>
-<span class="normal">4859</span>
-<span class="normal">4860</span>
-<span class="normal">4861</span>
-<span class="normal">4862</span>
-<span class="normal">4863</span>
-<span class="normal">4864</span>
-<span class="normal">4865</span>
-<span class="normal">4866</span>
-<span class="normal">4867</span>
-<span class="normal">4868</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">4868</span>
 <span class="normal">4869</span>
 <span class="normal">4870</span>
 <span class="normal">4871</span>
@@ -14901,7 +14978,70 @@ that installs them.</li>
 <span class="normal">4887</span>
 <span class="normal">4888</span>
 <span class="normal">4889</span>
-<span class="normal">4890</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_llm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">test_call</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LLMCheckResult</span><span class="p">:</span>
+<span class="normal">4890</span>
+<span class="normal">4891</span>
+<span class="normal">4892</span>
+<span class="normal">4893</span>
+<span class="normal">4894</span>
+<span class="normal">4895</span>
+<span class="normal">4896</span>
+<span class="normal">4897</span>
+<span class="normal">4898</span>
+<span class="normal">4899</span>
+<span class="normal">4900</span>
+<span class="normal">4901</span>
+<span class="normal">4902</span>
+<span class="normal">4903</span>
+<span class="normal">4904</span>
+<span class="normal">4905</span>
+<span class="normal">4906</span>
+<span class="normal">4907</span>
+<span class="normal">4908</span>
+<span class="normal">4909</span>
+<span class="normal">4910</span>
+<span class="normal">4911</span>
+<span class="normal">4912</span>
+<span class="normal">4913</span>
+<span class="normal">4914</span>
+<span class="normal">4915</span>
+<span class="normal">4916</span>
+<span class="normal">4917</span>
+<span class="normal">4918</span>
+<span class="normal">4919</span>
+<span class="normal">4920</span>
+<span class="normal">4921</span>
+<span class="normal">4922</span>
+<span class="normal">4923</span>
+<span class="normal">4924</span>
+<span class="normal">4925</span>
+<span class="normal">4926</span>
+<span class="normal">4927</span>
+<span class="normal">4928</span>
+<span class="normal">4929</span>
+<span class="normal">4930</span>
+<span class="normal">4931</span>
+<span class="normal">4932</span>
+<span class="normal">4933</span>
+<span class="normal">4934</span>
+<span class="normal">4935</span>
+<span class="normal">4936</span>
+<span class="normal">4937</span>
+<span class="normal">4938</span>
+<span class="normal">4939</span>
+<span class="normal">4940</span>
+<span class="normal">4941</span>
+<span class="normal">4942</span>
+<span class="normal">4943</span>
+<span class="normal">4944</span>
+<span class="normal">4945</span>
+<span class="normal">4946</span>
+<span class="normal">4947</span>
+<span class="normal">4948</span>
+<span class="normal">4949</span>
+<span class="normal">4950</span>
+<span class="normal">4951</span>
+<span class="normal">4952</span>
+<span class="normal">4953</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_llm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">test_call</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LLMCheckResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Check whether the configured LLM can be used, and report why not.</span>
 
@@ -15219,10 +15359,10 @@ that installs them.</li>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/version-switcher.js"></script>
       

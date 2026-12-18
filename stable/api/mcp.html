@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2279,7 +2279,7 @@ skforecast-ai<span class="w"> </span>mcp<span class="w"> </span>--allow-dir<span
 <tr>
 <td style="text-align: left;"><code>backtest</code></td>
 <td style="text-align: left;"><code>cv_id</code>, <code>plan_id</code> (another plan of the same profile; null for the plan of the strategy), <code>confirm_cost</code> (the number of the cost of an expensive run, once the user chose it)</td>
-<td style="text-align: left;">a backtest id; predictions and metrics in CSV files (the predictions carry the <code>fold</code>, the <code>step</code> of the horizon and the observed value <code>y_true</code>, whose values the summary never gives; with an interval, the metrics carry its <code>coverage</code> and <code>interval_width</code> by series, which the summary gives next to the nominal coverage; the metrics end with <code>n_evaluated</code>, the number of points each row is measured on, which is not a metric)</td>
+<td style="text-align: left;">a backtest id; predictions and metrics in CSV files (the predictions carry the <code>fold</code>, the <code>step</code> of the horizon and the observed value <code>y_true</code>, whose values the summary never gives; with an interval, the metrics carry its <code>coverage</code> and <code>interval_width</code> by series, which the summary gives next to the nominal coverage; the metrics end with <code>n_evaluated</code>, the number of points each row is measured on, which is not a metric), and the mean absolute error by step of the horizon, by series with several, in <code>error_by_step</code>, which the summary gives for up to 12 steps or, with several series, for the first and the last step of the first 5 series (not when a step has a single prediction, whose error would give its observed value)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>compare</code></td>
@@ -2316,8 +2316,8 @@ skforecast-ai<span class="w"> </span>mcp<span class="w"> </span>--allow-dir<span
 <p><code>compare</code> ranks the candidates by its <code>metric</code>; without one, by the metric chosen for the plan of the strategy (<code>metric</code> of <code>plan</code> or <code>refine_plan</code>), and otherwise by the metric selected from the data (<code>compare()</code> in Python, which takes no plan, uses the metric selected from the data). A candidate whose arguments do not match the schema of the tool (an unknown key, a forecaster that does not exist) or that names a foundation model the server does not run is rejected with the whole call, before anything runs. A candidate that passes those checks and whose configuration is not valid (an unknown estimator, arguments the forecaster cannot use) is ranked last with its error, as in Python, and <code>get_failure</code> returns why it failed. <code>compare</code> sends a progress notification when each candidate starts and ends (<code>2 * completed + started</code> over <code>2 * total</code>). Every tool that runs the core also sends one every 5 seconds while its worker thread is busy, to a client that asked for progress: <code>k</code> notifications after an event of progress <code>p</code> send <code>p + k / (k + 1)</code> (from 0, with no total, for a call without events), so the values grow without reaching the next event, and the message names what runs and for how long ("ForecasterStats: running (35 s)"). A cancelled <code>compare</code> stops before its next candidate; any other cancelled call waits for its work to end. A cancelled call registers nothing. While a call runs, only <code>get_code</code>, <code>get_failure</code>, <code>list_objects</code> and <code>describe_object</code> answer; the other tools wait their turn.</p>
 <p>Foundation models only take the <code>estimator_kwargs</code> <code>context_length</code>, <code>cross_learning</code>, <code>point_estimate</code>, <code>max_horizon</code>, <code>add_calendar_features</code> and <code>n_fourier_terms</code> through the server: other arguments of the adapters of skforecast can send the data to a remote service or download files. The server decides from the <code>FoundationModelInfo</code> of skforecast: a foundation model whose license restricts commercial use (<code>commercial_use_restricted</code>), whose weights are gated (<code>requires_hf_auth</code>) or whose provider requires its own account (<code>requires_provider_auth</code>), or for which skforecast does not give these facts, only runs when the server was started with <code>--allow-model</code> and a prefix of its model ID; otherwise <code>plan</code>, <code>refine_plan</code> and <code>compare</code> raise <code>model_not_allowed</code>. The weights of a foundation model are downloaded the first time it runs: the first time a plan or a candidate uses a model whose weights are not in the local Hugging Face cache (looked up under <code>weights_repo_id</code>), the response carries a <code>ModelDownloadNotice</code> (source <code>plan</code>) with its license. Every other plan with a foundation model, and every comparison that ran one, carries a <code>ModelLicenseNotice</code> with that license, so the agent never has to state it from memory. A model whose backend keeps its weights outside that cache (<code>weights_in_hf_cache</code> is false, as for TabPFN) gets the notice the first time it is used, saying that the server cannot tell whether they are downloaded. Set <code>HF_HUB_OFFLINE=1</code> in the environment of the server to forbid downloads from the Hugging Face Hub.</p>
 <p>Arguments are checked strictly: an unknown argument, a number written as text or a float for an integer is an error, and so is a key of an entry of <code>window_features</code> other than <code>stats</code> and <code>window_size</code>. The values of <code>estimator_kwargs</code> are checked when the plan is made by building the estimator with them: a value that a scikit-learn estimator or the <code>Arima</code> of ForecasterStats rejects is <code>invalid_argument</code> on <code>estimator_kwargs</code> (LightGBM, XGBoost and CatBoost check theirs only when they fit, so a wrong value of theirs is an <code>execution_failed</code>). Dates are ISO 8601 text; a <code>test_size</code> with a time zone is placed on the dates of the data in their zone, and is <code>invalid_argument</code> when the data has none.</p>
-<p>The files of a response are CSV files with the index of the data: <code>predictions</code> and <code>metrics</code> of a backtest or a forecast, <code>leaderboard</code>, <code>best_predictions</code> and <code>best_metrics</code> of a comparison. The <code>metrics</code> of a forecast with <code>test_size</code> have the columns of those of a backtest of the same plan: one per metric, named as the metric (<code>mean_absolute_error</code>, <code>root_mean_squared_error</code>...), and <code>levels</code> with the series when skforecast gives it (several series, and ForecasterDirectMultiVariate). A summary, a script or a failure too long for a response is written to a file as well.</p>
-<p>The <code>notices</code> of a response are the warnings the call emitted, deduplicated, with their source: <code>data</code> (reading or profiling the data), <code>plan</code> (a warning the plan carries in <code>plan.warnings</code>) or <code>runtime</code>. Deprecation warnings go to the log of the server (stderr) instead. Besides those, a profile carries <code>data_profile.warnings</code> (category <code>DataProfileWarning</code>, source <code>data</code>), a plan carries them too (without those about the exogenous columns when it has <code>use_exog: false</code>, and with the rate of missing values computed on the target alone), with any text of <code>plan.warnings</code> not emitted in the call (category <code>PlanWarning</code>), and <code>create_cv</code> carries a <code>LongTrainingWarning</code> with the cost of a backtest of the strategy when it is an expensive run (above 50 estimator fits, or 2000 inference windows of a foundation model, one per series and fold). The server adds notices of its own, besides the <code>ModelDownloadNotice</code> and the <code>ModelLicenseNotice</code> of a foundation model: <code>create_cv</code> carries a <code>CostNotice</code> (source <code>runtime</code>) when the backtest of the strategy, or a <code>compare</code> without <code>candidates</code> on it, is above those thresholds, next to the warning of the library that states the cost: the notice tells the agent to stop, to tell the user the numbers and the cheaper strategies, and to run the expensive one only if they choose it, passing the number of its cost as <code>confirm_cost</code> (see the errors below). It names only the changes that lower that cost: an integer <code>refit</code> or <code>refit=false</code> only when the strategy trains more than once, and never for ForecasterStats (refitted in every fold) nor for a foundation model (never trained); fewer folds (<code>skip_folds</code> among them, except when ForecasterStats runs, which rejects it); a shorter horizon for a direct forecaster trained once; fewer series for a foundation model. The thresholds of a <code>compare</code> apply to all its candidates together, also with <code>candidates</code>: above them, the error of a call without <code>confirm_cost</code> gives the total and what each candidate adds; <code>create_cv</code> also carries a <code>CompareCostNotice</code> (source <code>runtime</code>) when a <code>compare</code> without <code>candidates</code> on the strategy would cost more than its plan; <code>create_cv</code> also carries a <code>MissingValuesNotice</code> (source <code>data</code>) when the backtest of its plan can fail on missing values of the target or of its exogenous columns, next to the warnings of the library that say when: the notice tells the agent that those values are the user's (ask before filling, dropping or writing any, also in a copy), that <code>backtest</code> checks every test fold of the target and of the exogenous columns before running and names the dates, that an estimator that accepts missing values (the one the rules choose for the data) avoids the error of a test fold predicted from a missing value but not that of a test fold that holds one, and to say it when it switches or when it forecasts without a backtest; a backtest or a forecast of a plan whose estimator was passed to <code>plan</code>, <code>refine_plan</code> or the <code>candidates</code> of <code>compare</code> instead of the one the rules recommend for its forecaster on the data (the one <code>plan</code> chooses, for ForecasterDirectMultiVariate sized by the dates the series share) carries an <code>EstimatorNotRecommendedNotice</code> (source <code>plan</code>) with both estimators and, when it is so, that it is the estimator that accepts missing values that the advice on the missing values names, and tells the agent to say in its answer that the estimator is not the recommended one, which one is and why it was changed; the plan of the winner of a <code>compare</code> without <code>candidates</code> (chosen and measured among candidates of the rules), ForecasterStats, a foundation model and the baseline never carry it, and the Python API does not warn about it (whoever chose the estimator there knows it); a plan (from <code>plan</code> or <code>refine_plan</code>) whose estimator needs a package that is not installed where the server runs (XGBoost, CatBoost) is still made, since its script may run elsewhere, and carries a <code>MissingDependencyNotice</code> (source <code>plan</code>) in place of the <code>MissingBackendWarning</code> of the library: it says that, until the package is installed, <code>backtest</code> and <code>forecast</code> fail on it with <code>missing_dependency</code> and its row of <code>compare</code> fails and is ranked last, with the advice of that error (pip, the <code>--with</code> of uvx, the restart); a backtest or a forecast whose metrics include MASE or RMSSE carries a <code>MetricReferenceNotice</code> (source <code>runtime</code>) saying that they are scaled by the one-step naive forecast over the observations known when each prediction is made, not by a seasonal naive forecast nor by the baseline of <code>compare</code>; a backtest, a forecast or a comparison that computes MAPE, sMAPE, MSE or RMSE carries a <code>MetricUnitNotice</code> with the unit of each one: MAPE is a fraction (1.245 is 124.5 %), sMAPE is already a percentage, from 0 to 200, MSE is in the squared units of the target and RMSE in its units; when the target of a series takes values at or around zero, MAPE gets a <code>MetricUndefinedNotice</code> instead, saying that its value means nothing there and is not to be reported nor converted (the default panel leaves MAPE out on such a target, and a plan that asks for it carries a warning); a backtest or a comparison with an interval whose coverage, measured by skforecast (<code>coverage</code> in the metrics and the leaderboard, next to the mean width <code>interval_width</code>), is clearly below its nominal level in a series (more than two binomial standard errors for the number of predictions, and at least 5 percentage points) carries an <code>IntervalCoverageNotice</code> (source <code>runtime</code>) in place of the <code>IntervalCoverageWarning</code> of the library: it names the series, or the candidates, with their coverage, and tells the agent to give the measured coverage, also in a <code>forecast</code> of the same plan, and never to present the interval at its nominal level; a backtest of several series (ForecasterRecursiveMultiSeries, or a foundation model) that did not forecast a series in some test fold where it has values carries a <code>FoldsLeftOutWarning</code> (source <code>runtime</code>), also in its summary, that names the series and those folds, since its metrics and the average across series use fewer folds, and a comparison carries one that names the candidates; a backtest with an estimator that accepts missing values carries one (category <code>UserWarning</code>) naming the missing exogenous values that a test fold reads, as <code>forecast</code> does with the future values; a forecast run with <code>test_size</code> carries a <code>HoldoutEvaluationNotice</code> (source <code>runtime</code>) with the dates it predicts, which are already in the data, so it is not presented as the forecast of the future; a forecast of the future carries an <code>UnmeasuredPlanNotice</code> (source <code>runtime</code>) when no <code>backtest</code>, <code>compare</code> or <code>forecast</code> with <code>test_size</code> of the server measured its plan, that is, the same decisions on the same profile with any interval or metric (any candidate of a comparison that ran counts, not only the winner), so it is not presented as reliable nor given the accuracy of another plan; a plan that uses exogenous variables carries a <code>FutureExogNotice</code> (source <code>plan</code>) saying that <code>forecast</code> needs their future values from the user, naming only the columns its model reads (ForecasterStats and a foundation model without categorical covariates leave the categorical ones out), and a forecast of a plan that leaves the exogenous columns of the data out carries an <code>ExogLeftOutNotice</code>. An error of the library about the content of a file (a problem of the CSV in <code>profile</code>; missing values that a prediction reads, or final rows without a target, in <code>backtest</code>, <code>compare</code> and <code>forecast</code>; the file of future exogenous values, or its absence, in <code>forecast</code>) has a hint of the server that leaves the values to the user: the agent tells them and asks, and never writes, fills in or drops values on its own.</p>
+<p>The files of a response are CSV files with the index of the data: <code>predictions</code> and <code>metrics</code> of a backtest or a forecast, <code>error_by_step</code> of a backtest (one row per step, and per series and step, numbered from 0 instead of dated), <code>leaderboard</code>, <code>best_predictions</code> and <code>best_metrics</code> of a comparison. The <code>metrics</code> of a forecast with <code>test_size</code> have the columns of those of a backtest of the same plan: one per metric, named as the metric (<code>mean_absolute_error</code>, <code>root_mean_squared_error</code>...), and <code>levels</code> with the series when skforecast gives it (several series, and ForecasterDirectMultiVariate). A summary, a script or a failure too long for a response is written to a file as well.</p>
+<p>The <code>notices</code> of a response are the warnings the call emitted, deduplicated, with their source: <code>data</code> (reading or profiling the data), <code>plan</code> (a warning the plan carries in <code>plan.warnings</code>) or <code>runtime</code>. Deprecation warnings go to the log of the server (stderr) instead. Besides those, a profile carries <code>data_profile.warnings</code> (category <code>DataProfileWarning</code>, source <code>data</code>), a plan carries them too (without those about the exogenous columns when it has <code>use_exog: false</code>, and with the rate of missing values computed on the target alone), with any text of <code>plan.warnings</code> not emitted in the call (category <code>PlanWarning</code>), and <code>create_cv</code> carries a <code>LongTrainingWarning</code> with the cost of a backtest of the strategy when it is an expensive run (above 50 estimator fits, or 500 inference windows of a foundation model, one per series and fold). The server adds notices of its own, besides the <code>ModelDownloadNotice</code> and the <code>ModelLicenseNotice</code> of a foundation model: <code>create_cv</code> carries a <code>CostNotice</code> (source <code>runtime</code>) when the backtest of the strategy, or a <code>compare</code> without <code>candidates</code> on it, is above those thresholds, next to the warning of the library that states the cost: the notice tells the agent to stop, to tell the user the numbers and the cheaper strategies, and to run the expensive one only if they choose it, passing the number of its cost as <code>confirm_cost</code> (see the errors below). It names only the changes that lower that cost: an integer <code>refit</code> or <code>refit=false</code> only when the strategy trains more than once, and never for ForecasterStats (refitted in every fold) nor for a foundation model (never trained); fewer folds (<code>skip_folds</code> among them, except when ForecasterStats runs, which rejects it); a shorter horizon for a direct forecaster trained once; fewer series for a foundation model. The thresholds of a <code>compare</code> apply to all its candidates together, also with <code>candidates</code>: above them, the error of a call without <code>confirm_cost</code> gives the total and what each candidate adds; <code>create_cv</code> also carries a <code>CompareCostNotice</code> (source <code>runtime</code>) when a <code>compare</code> without <code>candidates</code> on the strategy would cost more than its plan; <code>create_cv</code> also carries a <code>MissingValuesNotice</code> (source <code>data</code>) when the backtest of its plan can fail on missing values of the target or of its exogenous columns, next to the warnings of the library that say when: the notice tells the agent that those values are the user's (ask before filling, dropping or writing any, also in a copy), that <code>backtest</code> checks every test fold of the target and of the exogenous columns before running and names the dates, that an estimator that accepts missing values (the one the rules choose for the data) avoids the error of a test fold predicted from a missing value but not that of a test fold that holds one, and to say it when it switches or when it forecasts without a backtest; a backtest or a forecast of a plan whose estimator was passed to <code>plan</code>, <code>refine_plan</code> or the <code>candidates</code> of <code>compare</code> instead of the one the rules recommend for its forecaster on the data (the one <code>plan</code> chooses, for ForecasterDirectMultiVariate sized by the dates the series share) carries an <code>EstimatorNotRecommendedNotice</code> (source <code>plan</code>) with both estimators and, when it is so, that it is the estimator that accepts missing values that the advice on the missing values names, and tells the agent to say in its answer that the estimator is not the recommended one, which one is and why it was changed; the plan of the winner of a <code>compare</code> without <code>candidates</code> (chosen and measured among candidates of the rules), ForecasterStats, a foundation model and the baseline never carry it, and the Python API does not warn about it (whoever chose the estimator there knows it); a plan (from <code>plan</code> or <code>refine_plan</code>) whose estimator needs a package that is not installed where the server runs (XGBoost, CatBoost) is still made, since its script may run elsewhere, and carries a <code>MissingDependencyNotice</code> (source <code>plan</code>) in place of the <code>MissingBackendWarning</code> of the library: it says that, until the package is installed, <code>backtest</code> and <code>forecast</code> fail on it with <code>missing_dependency</code> and its row of <code>compare</code> fails and is ranked last, with the advice of that error (pip, the <code>--with</code> of uvx, the restart); a backtest or a forecast whose metrics include MASE or RMSSE carries a <code>MetricReferenceNotice</code> (source <code>runtime</code>) saying that they are scaled by the one-step naive forecast over the observations known when each prediction is made, not by a seasonal naive forecast nor by the baseline of <code>compare</code>; a backtest, a forecast or a comparison that computes MAPE, sMAPE, MSE or RMSE carries a <code>MetricUnitNotice</code> with the unit of each one: MAPE is a fraction (1.245 is 124.5 %), sMAPE is already a percentage, from 0 to 200, MSE is in the squared units of the target and RMSE in its units; when the target of a series takes values at or around zero, MAPE gets a <code>MetricUndefinedNotice</code> instead, saying that its value means nothing there and is not to be reported nor converted (the default panel leaves MAPE out on such a target, and a plan that asks for it carries a warning); a backtest or a comparison with an interval whose coverage, measured by skforecast (<code>coverage</code> in the metrics and the leaderboard, next to the mean width <code>interval_width</code>), is clearly below its nominal level in a series (more than two binomial standard errors for the number of predictions, and at least 5 percentage points) carries an <code>IntervalCoverageNotice</code> (source <code>runtime</code>) in place of the <code>IntervalCoverageWarning</code> of the library: it names the series, or the candidates, with their coverage, and tells the agent to give the measured coverage, also in a <code>forecast</code> of the same plan, and never to present the interval at its nominal level; a backtest of several series (ForecasterRecursiveMultiSeries, or a foundation model) that did not forecast a series in some test fold where it has values carries a <code>FoldsLeftOutWarning</code> (source <code>runtime</code>), also in its summary, that names the series and those folds, since its metrics and the average across series use fewer folds, and a comparison carries one that names the candidates; a backtest with an estimator that accepts missing values carries one (category <code>UserWarning</code>) naming the missing exogenous values that a test fold reads, as <code>forecast</code> does with the future values; a forecast run with <code>test_size</code> carries a <code>HoldoutEvaluationNotice</code> (source <code>runtime</code>) with the dates it predicts, which are already in the data, so it is not presented as the forecast of the future; a forecast of the future carries an <code>UnmeasuredPlanNotice</code> (source <code>runtime</code>) when no <code>backtest</code>, <code>compare</code> or <code>forecast</code> with <code>test_size</code> of the server measured its plan, that is, the same decisions on the same profile with any interval or metric (any candidate of a comparison that ran counts, not only the winner), so it is not presented as reliable nor given the accuracy of another plan; a plan that uses exogenous variables carries a <code>FutureExogNotice</code> (source <code>plan</code>) saying that <code>forecast</code> needs their future values from the user, naming only the columns its model reads (ForecasterStats and a foundation model without categorical covariates leave the categorical ones out), and a forecast of a plan that leaves the exogenous columns of the data out carries an <code>ExogLeftOutNotice</code>. An error of the library about the content of a file (a problem of the CSV in <code>profile</code>; missing values that a prediction reads, or final rows without a target, in <code>backtest</code>, <code>compare</code> and <code>forecast</code>; the file of future exogenous values, or its absence, in <code>forecast</code>) has a hint of the server that leaves the values to the user: the agent tells them and asks, and never writes, fills in or drops values on its own.</p>
 <p><code>compare</code> without <code>interval</code> computes the interval of the plan the strategy was built for (unlike <code>compare()</code> in Python, whose default is no interval), so the plan of the winner keeps it; to compare without one, build the strategy from a plan without interval. Other decisions of that plan (<code>lags</code>, <code>use_exog</code>...) do not reach the other candidates: each one is planned from the profile with its own <code>config</code>. Without <code>candidates</code>, that plan also runs, with its decisions, as the row <code>Strategy plan</code> when it is none of the candidates of the profile (as <code>compare()</code> in Python does with a <code>CVResult</code>), and the summary names the row of that plan. With <code>candidates</code>, only they run: the summary names the candidate that makes the decisions of that plan, or a notice (category <code>UserWarning</code>, source <code>runtime</code>) and the summary say that it was not compared; <code>Strategy plan</code> is reserved, as are the names of the baseline, and a candidate with that name is <code>invalid_argument</code> in <code>candidates</code>. Each candidate goes through the checks <code>backtest</code> makes before running (a series that no fold forecasts, a missing value that a fold reads, a first training window too short): one that fails them is ranked last with that error, which <code>get_failure</code> gives, runs nothing and is left out of the <code>cost</code>. Candidates with different <code>differentiation</code> orders run on the same strategy, and <code>backtest</code> takes a <code>plan_id</code> of any order on any strategy of its profile: skforecast takes the order from the window of the forecaster, so the strategy does not carry it. The seasonal naive baseline and <code>ForecasterStats</code> only compute symmetric intervals (lower + upper = 1): with an asymmetric one the comparison has no baseline (its summary says why), and a <code>ForecasterStats</code> candidate fails and is ranked last. skforecast does not allow <code>skip_folds</code> for <code>ForecasterStats</code> either: without <code>candidates</code>, a strategy with <code>skip_folds</code> leaves it out, with a notice that says so. <code>backtest</code> and <code>forecast</code> of a <code>ForecasterFoundation</code> plan whose backend package is not installed where the server runs, or of a plan whose estimator needs a package that is not installed there (XGBoost, CatBoost), raise <code>missing_dependency</code> before running anything, on the argument that named the plan (<code>plan_id</code>, or <code>cv_id</code> for <code>backtest</code> without <code>plan_id</code>), with a <code>hint</code> that says how to install it with pip and with the <code>--with</code> of uvx and to restart the server, and <code>details</code> with the package and the model ID or the estimator; a candidate of <code>compare</code> with that model or estimator fails and is ranked last, as in Python. Without <code>candidates</code>, <code>compare</code> leaves such a candidate out (the foundation model, and <code>XGBRegressor</code>, which the rules propose with several series and no extra installs), with a notice (category <code>MissingBackendWarning</code>) and a sentence of the summary that name the package, and it is not counted in the <code>cost</code>; the profile still lists the estimator, since it does not depend on where the server runs.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2378,7 +2378,7 @@ skforecast-ai<span class="w"> </span>mcp<span class="w"> </span>--allow-dir<span
 </tr>
 </tbody>
 </table>
-<p>An expensive run is refused before anything runs: a <code>backtest</code> above 50 estimator fits, or 2000 inference windows of a foundation model, or a <code>compare</code> whose candidates are above them together (the baseline included, without a candidate whose plan cannot be built or that fails the checks of <code>backtest</code>, which runs nothing), is a <code>cost_not_confirmed</code> error (field <code>confirm_cost</code>) unless <code>confirm_cost</code> is the number of its cost: its estimator fits, or its inference windows when only those are above. Its message states the cost and what each candidate adds, its hint the cheaper strategies and that the agent does not call again until the user answers, and then only if they choose that run, and <code>details</code> has the number (<code>confirm_cost</code>), the <code>cost</code> and, for a comparison, the cost of each candidate (<code>candidates</code>). In the core the error is <code>CostNotConfirmedError</code>, with the code <code>invalid_argument</code>, and it accepts <code>confirm_cost=True</code> (the Python API and the CLI, where a person decides); the server gives the error its own code and only takes the number, so the agent has read the cost, and a number given for another strategy, plan or candidates is refused with the new one. Below the thresholds <code>confirm_cost</code> is ignored. <code>create_cv</code> gives the number for its plan and for a <code>compare</code> without <code>candidates</code> in <code>cost</code> and in its <code>CostNotice</code>.</p>
+<p>An expensive run is refused before anything runs: a <code>backtest</code> above 50 estimator fits, or 500 inference windows of a foundation model, or a <code>compare</code> whose candidates are above them together (the baseline included, without a candidate whose plan cannot be built or that fails the checks of <code>backtest</code>, which runs nothing), is a <code>cost_not_confirmed</code> error (field <code>confirm_cost</code>) unless <code>confirm_cost</code> is the number of its cost: its estimator fits, or its inference windows when only those are above. Its message states the cost and what each candidate adds, its hint the cheaper strategies and that the agent does not call again until the user answers, and then only if they choose that run, and <code>details</code> has the number (<code>confirm_cost</code>), the <code>cost</code> and, for a comparison, the cost of each candidate (<code>candidates</code>). In the core the error is <code>CostNotConfirmedError</code>, with the code <code>invalid_argument</code>, and it accepts <code>confirm_cost=True</code> (the Python API and the CLI, where a person decides); the server gives the error its own code and only takes the number, so the agent has read the cost, and a number given for another strategy, plan or candidates is refused with the new one. Below the thresholds <code>confirm_cost</code> is ignored. <code>create_cv</code> gives the number for its plan and for a <code>compare</code> without <code>candidates</code> in <code>cost</code> and in its <code>CostNotice</code>.</p>
 <p>When a script fails (<code>execution_failed</code>) or every candidate of a comparison fails (<code>all_candidates_failed</code>), <code>details.failure_id</code> names the full failure, which <code>get_failure</code> returns: it never goes in the error itself. The error names only the type of what failed when skforecast-ai did not raise it (an error of pandas or of the estimator can quote a value of the data), as an <code>internal_error</code> does; an error of skforecast-ai keeps its class (<code>InvalidInputError</code>) and its message, also for a failed candidate. With the id of a comparison, <code>get_failure</code> needs the <code>candidate</code>; without it, the error lists the failed candidates. The id of an object that did not fail (a comparison whose candidates all ran, or any other object) is <code>invalid_argument</code> on <code>object_id</code>. The failure that <code>get_failure</code> returns holds the whole message, so it can quote values of the data; its traceback names the files by module, without the directory they are installed in, and the code it holds reads the data in memory and does not name the path of the data file.</p>
 <p>An error of <code>profile</code> about the content of the file (repeated dates with different values, series of different frequencies) gets a hint that leaves the fix to the user: the agent must tell them and ask before writing a corrected copy. The messages of the core are forwarded as they are: they can name columns, series ids and values of the data, such as categories or dates (at most 5 values each). An error that skforecast-ai did not raise itself is an <code>internal_error</code> with only its type and an id (<code>details.error_type</code>, <code>details.error_id</code>): its message and traceback, which can quote a value, are written to the log of the server (stderr) with that id. The server cuts a message to 4,000 characters, a hint to 1,000 and each text of <code>details</code> to 500, and a response carries at most 20 notices of 1,000 characters each (<code>notices_omitted</code> counts the rest).</p>
 
@@ -2558,7 +2558,36 @@ limit.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/mcp/server.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3938</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3909</span>
+<span class="normal">3910</span>
+<span class="normal">3911</span>
+<span class="normal">3912</span>
+<span class="normal">3913</span>
+<span class="normal">3914</span>
+<span class="normal">3915</span>
+<span class="normal">3916</span>
+<span class="normal">3917</span>
+<span class="normal">3918</span>
+<span class="normal">3919</span>
+<span class="normal">3920</span>
+<span class="normal">3921</span>
+<span class="normal">3922</span>
+<span class="normal">3923</span>
+<span class="normal">3924</span>
+<span class="normal">3925</span>
+<span class="normal">3926</span>
+<span class="normal">3927</span>
+<span class="normal">3928</span>
+<span class="normal">3929</span>
+<span class="normal">3930</span>
+<span class="normal">3931</span>
+<span class="normal">3932</span>
+<span class="normal">3933</span>
+<span class="normal">3934</span>
+<span class="normal">3935</span>
+<span class="normal">3936</span>
+<span class="normal">3937</span>
+<span class="normal">3938</span>
 <span class="normal">3939</span>
 <span class="normal">3940</span>
 <span class="normal">3941</span>
@@ -2582,36 +2611,7 @@ limit.</p>
 <span class="normal">3959</span>
 <span class="normal">3960</span>
 <span class="normal">3961</span>
-<span class="normal">3962</span>
-<span class="normal">3963</span>
-<span class="normal">3964</span>
-<span class="normal">3965</span>
-<span class="normal">3966</span>
-<span class="normal">3967</span>
-<span class="normal">3968</span>
-<span class="normal">3969</span>
-<span class="normal">3970</span>
-<span class="normal">3971</span>
-<span class="normal">3972</span>
-<span class="normal">3973</span>
-<span class="normal">3974</span>
-<span class="normal">3975</span>
-<span class="normal">3976</span>
-<span class="normal">3977</span>
-<span class="normal">3978</span>
-<span class="normal">3979</span>
-<span class="normal">3980</span>
-<span class="normal">3981</span>
-<span class="normal">3982</span>
-<span class="normal">3983</span>
-<span class="normal">3984</span>
-<span class="normal">3985</span>
-<span class="normal">3986</span>
-<span class="normal">3987</span>
-<span class="normal">3988</span>
-<span class="normal">3989</span>
-<span class="normal">3990</span>
-<span class="normal">3991</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_server</span><span class="p">(</span>
+<span class="normal">3962</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_server</span><span class="p">(</span>
     <span class="n">allow_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">max_objects</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_MAX_OBJECTS</span><span class="p">,</span>
@@ -2849,7 +2849,36 @@ license information.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/mcp/server.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3994</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3965</span>
+<span class="normal">3966</span>
+<span class="normal">3967</span>
+<span class="normal">3968</span>
+<span class="normal">3969</span>
+<span class="normal">3970</span>
+<span class="normal">3971</span>
+<span class="normal">3972</span>
+<span class="normal">3973</span>
+<span class="normal">3974</span>
+<span class="normal">3975</span>
+<span class="normal">3976</span>
+<span class="normal">3977</span>
+<span class="normal">3978</span>
+<span class="normal">3979</span>
+<span class="normal">3980</span>
+<span class="normal">3981</span>
+<span class="normal">3982</span>
+<span class="normal">3983</span>
+<span class="normal">3984</span>
+<span class="normal">3985</span>
+<span class="normal">3986</span>
+<span class="normal">3987</span>
+<span class="normal">3988</span>
+<span class="normal">3989</span>
+<span class="normal">3990</span>
+<span class="normal">3991</span>
+<span class="normal">3992</span>
+<span class="normal">3993</span>
+<span class="normal">3994</span>
 <span class="normal">3995</span>
 <span class="normal">3996</span>
 <span class="normal">3997</span>
@@ -2914,36 +2943,7 @@ license information.</p>
 <span class="normal">4056</span>
 <span class="normal">4057</span>
 <span class="normal">4058</span>
-<span class="normal">4059</span>
-<span class="normal">4060</span>
-<span class="normal">4061</span>
-<span class="normal">4062</span>
-<span class="normal">4063</span>
-<span class="normal">4064</span>
-<span class="normal">4065</span>
-<span class="normal">4066</span>
-<span class="normal">4067</span>
-<span class="normal">4068</span>
-<span class="normal">4069</span>
-<span class="normal">4070</span>
-<span class="normal">4071</span>
-<span class="normal">4072</span>
-<span class="normal">4073</span>
-<span class="normal">4074</span>
-<span class="normal">4075</span>
-<span class="normal">4076</span>
-<span class="normal">4077</span>
-<span class="normal">4078</span>
-<span class="normal">4079</span>
-<span class="normal">4080</span>
-<span class="normal">4081</span>
-<span class="normal">4082</span>
-<span class="normal">4083</span>
-<span class="normal">4084</span>
-<span class="normal">4085</span>
-<span class="normal">4086</span>
-<span class="normal">4087</span>
-<span class="normal">4088</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run_server</span><span class="p">(</span>
+<span class="normal">4059</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run_server</span><span class="p">(</span>
     <span class="n">allow_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">max_objects</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_MAX_OBJECTS</span><span class="p">,</span>
@@ -3311,8 +3311,10 @@ the candidates of a comparison are in its result.</p>
               <div class="doc-md-description">
                 <p>Absolute paths of the files written for the object, by role:
 <code>predictions</code> and <code>metrics</code> (CSV with the index) of a backtest or a
-forecast, <code>leaderboard</code>, <code>best_predictions</code> and <code>best_metrics</code> of a
-comparison, and <code>summary</code> when the summary was cut.</p>
+forecast, <code>error_by_step</code> (mean absolute error by step of the
+horizon, and by series) of a backtest, <code>leaderboard</code>,
+<code>best_predictions</code> and <code>best_metrics</code> of a comparison, and
+<code>summary</code> when the summary was cut.</p>
               </div>
             </td>
           </tr>
@@ -3362,7 +3364,7 @@ cannot be built, or that fails the checks of <code>backtest</code>, runs
 nothing and does not). A cross-validation
 strategy also has <code>compare_estimator_fits</code> and
 <code>compare_inference_windows</code>, those of a comparison without
-candidates with it. Above 50 estimator fits, or 2000 inference
+candidates with it. Above 50 estimator fits, or 500 inference
 windows, <code>backtest</code> and <code>compare</code> run only with <code>confirm_cost</code> set
 to the estimator fits (the inference windows, when only those are
 above). None for the other kinds.</p>
@@ -5285,10 +5287,10 @@ tool that receives the id of a removed object says so.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/version-switcher.js"></script>
       

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1846,7 +1846,7 @@ skforecast-ai<span class="w"> </span>check-llm<span class="w"> </span>--test-cal
 </code></pre></div>
 <hr />
 <h2 id="skills-and-the-api-reference">Skills and the API reference<a class="headerlink" href="#skills-and-the-api-reference" title="Permanent link">&para;</a></h2>
-<p><code>ask()</code> briefs the model with skill documents chosen for the question: skforecast know-how synced from the skforecast repository. With <code>skills=None</code>, the default, the selection starts from the task type of the context and adds the skills matched by keywords in the question; pass a list to choose them yourself, or <code>skills=[]</code> to send none. <code>include_reference=True</code> adds the skforecast API reference (about 10,000 tokens) on top; it is off by default. The skill content of one request gets, for every provider, what a 32,768 token window leaves next to the role prompt, the rendered context, the API reference when it is sent and the answer, at most 20,000 tokens; a skill that does not fit whole goes as its <code>SKILL.md</code> alone. <code>AskResult.skills</code> records what was actually sent. The names, the selection rules and examples are in <a href="skills.html">Skills: how the LLM is briefed</a>.</p>
+<p><code>ask()</code> briefs the model with skill documents chosen for the question: skforecast know-how synced from the skforecast repository. With <code>skills=None</code>, the default, the selection starts from the task type of the context and adds the skills matched by keywords in the question; pass a list to choose them yourself, or <code>skills=[]</code> to send none. <code>include_reference=True</code> adds the skforecast API reference (about 13,000 tokens) on top; it is off by default. The skill content of one request gets, for every provider, what a 32,768 token window leaves next to the role prompt, the rendered context, the API reference when it is sent and the answer, at most 28,000 tokens; a skill that does not fit whole goes as its <code>SKILL.md</code> alone, and the skill of the foundation models goes with the references of the models of the question. <code>AskResult.skills</code> records what was actually sent. The names, the selection rules and examples are in <a href="skills.html">Skills: how the LLM is briefed</a>.</p>
 <hr />
 <h2 id="what-is-sent-to-the-llm">What is sent to the LLM<a class="headerlink" href="#what-is-sent-to-the-llm" title="Permanent link">&para;</a></h2>
 <p><code>send_data_to_llm</code> is False by default. The lists below are what actually leaves your machine.</p>
@@ -2164,10 +2164,10 @@ skforecast-ai<span class="w"> </span>check-llm<span class="w"> </span>--test-cal
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/version-switcher.js"></script>
       

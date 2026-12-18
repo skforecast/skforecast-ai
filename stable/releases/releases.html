@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1358,6 +1358,17 @@ Every forecast of skforecast-ai runs on
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0.6.0" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.6.0 Dec 18, 2026
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0.5.0" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1626,6 +1637,161 @@ Every forecast of skforecast-ai runs on
 </tr>
 </tbody>
 </table>
+<h2 id="0.6.0">0.6.0 <small>Dec 18, 2026</small><a class="headerlink" href="#0.6.0" title="Permanent link">&para;</a></h2>
+<p>The main changes in this release are:</p>
+<ul>
+<li>
+<p><span class="badge text-bg-feature">Feature</span> <a href="../api/assistant.html"><code>ForecastingAssistant.backtest()</code></a> gives the mean absolute error by step of the horizon (<code>error_by_step</code>, by series with several), computed by its script and stated in its summary, so the growth of the error with the horizon is visible without reading the predictions (<a href="https://github.com/skforecast/skforecast-ai/pull/157">#157</a>).</p>
+</li>
+<li>
+<p><span class="badge text-bg-feature">Feature</span> The foundation models new in skforecast 0.28.0, <strong>Chronos-3</strong> of Amazon, TimeH2O of H2O.ai, ChakraTS of YHat Labs and ci-proto of Continuous Intelligence, can be the <code>estimator</code> of a <code>ForecasterFoundation</code> plan. The MCP server runs Chronos-3 and ci-proto by default and the other two with <code>--allow-model</code> (<a href="https://github.com/skforecast/skforecast-ai/pull/158">#158</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/173">#173</a>).</p>
+</li>
+<li>
+<p><span class="badge text-bg-enhancement">Enhancement</span> skforecast-ai works with pandas 3, the version a new environment gets with skforecast 0.28, with the same plans and predictions as with pandas 2.3, which is still supported (<a href="https://github.com/skforecast/skforecast-ai/pull/152">#152</a>).</p>
+</li>
+<li>
+<p><span class="badge text-bg-api-change">API Change</span> The default model of <code>ForecasterFoundation</code> is Chronos-3 small (<code>amazon/chronos-3-small</code>) instead of Chronos-2 small: more accurate in the benchmark of skforecast, and slower. Update its backend with <code>pip install -U "skforecast-ai[foundation]"</code> (<a href="https://github.com/skforecast/skforecast-ai/pull/174">#174</a>).</p>
+</li>
+<li>
+<p><span class="badge text-bg-api-change">API Change</span> skforecast-ai requires <code>skforecast&gt;=0.28.0</code> and Python 3.11 or later: with Python 3.10, pip keeps installing 0.5.0 (<a href="https://github.com/skforecast/skforecast-ai/pull/151">#151</a>).</p>
+</li>
+<li>
+<p><span class="badge text-bg-danger">Fix</span> <a href="../api/assistant.html"><code>ForecastingAssistant.forecast()</code></a> with <code>test_size</code> measures the test dates that have a value of the target and leaves out those without one, as <code>backtest()</code> does, instead of raising <code>DataContentError</code> (<a href="https://github.com/skforecast/skforecast-ai/pull/162">#162</a>).</p>
+</li>
+<li>
+<p><span class="badge text-bg-danger">Fix</span> <a href="../api/assistant.html"><code>ForecastingAssistant.plan()</code></a> with <code>ForecasterStats</code> fits the <code>order</code> given in <code>estimator_kwargs</code>, which was ignored: the model was selected automatically (<a href="https://github.com/skforecast/skforecast-ai/pull/170">#170</a>).</p>
+</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Before upgrading</p>
+<p>skforecast 0.28.0 and Python 3.11 are the minimum versions: installing skforecast-ai 0.6.0 upgrades skforecast, and several of the changes below come from it.</p>
+<p>Some results change with this version, without any change in your code:</p>
+<ul>
+<li>
+<p><code>ForecasterFoundation</code> without an <code>estimator</code>, also in <code>compare()</code> without <code>candidates</code>: the model is Chronos-3 small, so the predictions change. It rounds the forecasts of integer series and clips at 0 those of series without negative values. It needs <code>chronos-forecasting&gt;=3.0</code>: with an older version, <code>compare()</code> leaves it out with a <code>MissingBackendWarning</code>. To keep the previous model, pass <code>estimator="autogluon/chronos-2-small"</code>.</p>
+</li>
+<li>
+<p>The generated scripts change, with the same predictions: dates written as whole numbers (<code>20200131</code>) are converted to text before they are read.</p>
+</li>
+<li>
+<p>The backtest scripts end with the mean absolute error by step of the horizon (<code>error_by_step</code>). The metrics and predictions are the same.</p>
+</li>
+<li>
+<p><code>backtest()</code> and <code>compare()</code> of a <code>ForecasterFoundation</code> plan with an interval: the predictions have the point forecast <code>pred</code> and the two quantiles of the interval, without <code>q_0.5</code> unless it is a bound.</p>
+</li>
+<li>
+<p><code>create_cv()</code> with data finer than a day: a default <code>initial_train_size</code> at midnight is written with its time (<code>'2012-12-07 00:00:00'</code>), in <code>cv_config</code> and in the script, as are <code>start_date</code> and <code>series_lengths</code> of the profile. The folds are the same.</p>
+</li>
+<li>
+<p><code>forecast()</code> with <code>test_size</code> on data with missing values or missing timestamps, or with series that do not cover the same dates: the script leaves the test dates without a value out of the metrics, which end with <code>n_evaluated</code>. The values of the metrics are the same.</p>
+</li>
+<li>
+<p><code>ForecasterStats</code> with an <code>order</code> in <code>estimator_kwargs</code>: the model fitted is the one asked for, no longer the one selected automatically, so its predictions and metrics change. Without <code>seasonal_order</code> it has no seasonal component; pass <code>seasonal_order</code> for one.</p>
+</li>
+</ul>
+<p>And some code needs to be updated:</p>
+<ul>
+<li><code>backtest()</code> and <code>compare()</code> of a <code>ForecasterFoundation</code> plan raise <code>CostNotConfirmedError</code> above 500 inference windows (one per series and fold) instead of 2000. Pass <code>confirm_cost=True</code> (<code>--confirm-cost</code> in the CLI) to run them as they are.</li>
+</ul>
+<p>See <strong>Added</strong>, <strong>Changed</strong> and <strong>Fixed</strong>.</p>
+</div>
+<p><strong>Added</strong></p>
+<ul>
+<li>
+<p><a href="../api/assistant.html"><code>ForecastingAssistant.backtest()</code></a> gives the mean absolute error by step of the horizon, by series with several: the script computes it from the predictions, the result carries it in <code>error_by_step</code>, the summary and the CLI show it, and the <code>backtest</code> tool of the MCP server writes it to a file. See <a href="../api/schemas/results.html">Results</a> (<a href="https://github.com/skforecast/skforecast-ai/pull/157">#157</a>).</p>
+</li>
+<li>
+<p>Compatibility with pandas 3, the version a new environment gets with skforecast 0.28. skforecast-ai 0.5.0 could be installed with it and failed: daily data were profiled with frequency <code>'86400ms'</code>, text exogenous variables were read as numbers... pandas 2.3 is still supported, with the same plans and predictions (<a href="https://github.com/skforecast/skforecast-ai/pull/152">#152</a>).</p>
+</li>
+<li>
+<p>The TimeH2O models of H2O.ai (<code>h2oai/timeh2o-v1</code>, <code>h2oai/timeh2o-v1-tiny</code>), ChakraTS of YHat Labs (<code>yhatlabs/ChakraTS-OS-10M</code>) and ci-proto of Continuous Intelligence (<code>ContinuousIntelligence/ci-proto</code>), new in skforecast 0.28.0, can be the <code>estimator</code> of a <code>ForecasterFoundation</code> plan. The MCP server runs ci-proto by default; TimeH2O (non-commercial license, gated weights) and ChakraTS (non-commercial license, account of its provider) need <code>--allow-model</code>. See the <a href="../user-guides/mcp-server.html">MCP server guide</a> (<a href="https://github.com/skforecast/skforecast/pull/1563">skforecast#1563</a>, <a href="https://github.com/skforecast/skforecast/pull/1581">skforecast#1581</a>, <a href="https://github.com/skforecast/skforecast/pull/1582">skforecast#1582</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/158">#158</a>).</p>
+</li>
+<li>
+<p>The Chronos-3 models of Amazon (<code>amazon/chronos-3-small</code> and four more sizes), new in skforecast 0.28.0, can be the <code>estimator</code> of a <code>ForecasterFoundation</code> plan, and the MCP server runs them by default. They need <code>pip install -U "chronos-forecasting&gt;=3.0"</code>, which also runs Chronos-2 (<a href="https://github.com/skforecast/skforecast/pull/1613">skforecast#1613</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/173">#173</a>).</p>
+</li>
+<li>
+<p>New <code>PredictionDatesWarning</code> of <a href="../api/assistant.html"><code>ForecastingAssistant.backtest()</code></a> and <code>compare()</code> when skforecast 0.28 dates predictions at times that are not in the data (daily data in a time zone, in a fold that crosses a daylight saving time change), which leaves them out of the metrics. The warning and the summary count them and say how to evaluate them. See <a href="../api/exceptions.html">Exceptions</a> (<a href="https://github.com/skforecast/skforecast/pull/1556">skforecast#1556</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/158">#158</a>).</p>
+</li>
+</ul>
+<p><strong>Changed</strong></p>
+<p><em>Data and profiles</em></p>
+<ul>
+<li>
+<p>With pandas 3, four outputs follow pandas: quarterly data that start in January have frequency <code>'QS-JAN'</code> instead of <code>'QS-OCT'</code> (from pandas 3.1; same plan), the predictions of a CSV file are dated in <code>datetime64[us]</code> instead of <code>datetime64[ns]</code>, a missing <code>estimator</code> or <code>error</code> in the table of <a href="../api/assistant.html"><code>ForecastingAssistant.compare()</code></a> is <code>NaN</code> instead of <code>None</code>, and dates with a time zone name pandas 3 does not read (<code>'CET'</code>) raise <code>InvalidInputError</code>, where pandas 2.3 drops the zone (<a href="https://github.com/skforecast/skforecast-ai/pull/152">#152</a>).</p>
+</li>
+<li>
+<p>With data finer than a day, the dates of a <a href="../api/schemas/profiles.html"><code>DataProfile</code></a> (<code>start_date</code>, <code>series_lengths</code>) and the default <code>initial_train_size</code> of <a href="../api/assistant.html"><code>ForecastingAssistant.create_cv()</code></a> carry the time also at midnight (<code>'2012-12-07 00:00:00'</code>), in <code>cv_config</code>, the script and what <code>ask()</code> reads, which took the date alone for a missing time. Daily data and the folds are unchanged; a date you pass is kept as written (<a href="https://github.com/skforecast/skforecast-ai/pull/163">#163</a>).</p>
+</li>
+</ul>
+<p><em>Foundation models</em></p>
+<ul>
+<li>
+<p>The default foundation model is <code>amazon/chronos-3-small</code> instead of <code>autogluon/chronos-2-small</code>, as skforecast recommends. In its benchmark the error is 9% lower on average over 32 cases, and each forecast takes about 5 times longer on a CPU. The <code>foundation</code> extra requires <code>chronos-forecasting&gt;=3.0</code> (<a href="https://github.com/skforecast/skforecast-ai/pull/174">#174</a>).</p>
+</li>
+<li>
+<p><a href="../api/assistant.html"><code>ForecastingAssistant.backtest()</code></a> and <code>compare()</code> ask for <code>confirm_cost</code> above 500 inference windows of a foundation model (one per series and fold) instead of 2000, which is still about a minute on a CPU with the new default model (<a href="https://github.com/skforecast/skforecast-ai/pull/174">#174</a>).</p>
+</li>
+<li>
+<p><a href="../api/assistant.html"><code>ForecastingAssistant.backtest()</code></a> and <code>compare()</code> of a <code>ForecasterFoundation</code> plan with an interval ask skforecast only for the two quantiles of the interval: the predictions have <code>pred</code>, the point forecast that skforecast 0.28 scores, followed by the bounds (<code>q_0.1</code>, <code>q_0.9</code>), instead of <code>q_0.1</code>, <code>q_0.5</code> and <code>q_0.9</code>. Read the point forecast from <code>pred</code>: with TabICL, Nori or TabPFN-TS it may not be the median (<a href="https://github.com/skforecast/skforecast-ai/pull/169">#169</a>).</p>
+</li>
+</ul>
+<p><em>Generated scripts</em></p>
+<ul>
+<li>The generated scripts convert dates written as whole numbers (<code>20200131</code>) to text before reading them with their format (<code>data['date'] = data['date'].astype(str)</code>), since pandas 3.1 deprecates reading whole numbers with a format. The predictions are the same (<a href="https://github.com/skforecast/skforecast-ai/pull/152">#152</a>).</li>
+</ul>
+<p><em>LLM layer</em></p>
+<ul>
+<li>
+<p>The summaries that <code>ask()</code> and coding agents read are more precise: <a href="../api/assistant.html"><code>ForecastingAssistant.compare()</code></a> says which period the baseline repeats, a backtest of one series with missing values says when no test date lacks one, the plan and <code>create_cv()</code> state as conditions what a missing value changes (a test date without a value, a prediction an estimator cannot make), and a profile with missing values says what a plan with its recommended estimator would do with them (<a href="https://github.com/skforecast/skforecast-ai/pull/157">#157</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/163">#163</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/165">#165</a>).</p>
+</li>
+<li>
+<p><a href="../api/assistant.html"><code>ForecastingAssistant.ask()</code></a> answers from the skills of skforecast 0.28.0, which cover its four new foundation models. The skill of the foundation models goes with the reference of the models the question is about (that of the plan, those it names) instead of all 15, and <code>answer.skills</code> lists the files sent. A question on several topics gets up to 28,000 tokens of skills instead of 20,000. See <a href="../user-guides/skills.html">Skills</a> (<a href="https://github.com/skforecast/skforecast-ai/pull/158">#158</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/159">#159</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/174">#174</a>).</p>
+</li>
+<li>
+<p><a href="../api/assistant.html"><code>ForecastingAssistant.ask()</code></a> can quote a fact about the library from its skills (a default, a limit), saying that it comes from the documentation, where it used to say the value was not available. The values of your data and results still come only from the context (<a href="https://github.com/skforecast/skforecast-ai/pull/160">#160</a>).</p>
+</li>
+<li>
+<p><a href="../api/assistant.html"><code>ForecastingAssistant.create_cv()</code></a> with a <code>prompt</code> that gives the end of the initial training as a date sets <code>initial_train_size</code> to that date, the last one of the training, instead of a number of observations counted by the LLM, which could be wrong without any error (<a href="https://github.com/skforecast/skforecast-ai/pull/165">#165</a>).</p>
+</li>
+</ul>
+<p><em>MCP server</em></p>
+<ul>
+<li>MCP server: the description of <code>describe_object</code> says when to use it instead of <code>get_code</code> or <code>get_failure</code> and that an id the server no longer keeps is <code>unknown_id</code>, and that of <code>plan</code> says that each call creates a new plan (<a href="https://github.com/skforecast/skforecast-ai/pull/164">#164</a>).</li>
+</ul>
+<p><em>Dependencies</em></p>
+<ul>
+<li>skforecast-ai now requires <code>skforecast&gt;=0.28.0</code> and Python 3.11 or later: with Python 3.10, pip keeps installing 0.5.0. The minimum versions of numpy, pandas, scipy and statsmodels rise to those of skforecast 0.28 (2.0, 2.3, 1.13 and 0.14.6), and installing skforecast-ai 0.6.0 upgrades them if they are older (<a href="https://github.com/skforecast/skforecast-ai/pull/151">#151</a>).</li>
+</ul>
+<p><strong>Fixed</strong></p>
+<ul>
+<li>
+<p><a href="../api/assistant.html"><code>ForecastingAssistant.forecast()</code></a> with <code>test_size</code> raised <code>DataContentError</code> when a test date had no value of the target, which <code>backtest()</code> leaves out of its metrics. It now measures the dates with a value: the metrics end with <code>n_evaluated</code>, and the result, the CLI and the MCP server name the test dates and series left out. See <a href="../api/schemas/results.html">Results</a> (<a href="https://github.com/skforecast/skforecast-ai/pull/162">#162</a>).</p>
+</li>
+<li>
+<p>Fixed an issue in <a href="../api/assistant.html"><code>ForecastingAssistant.forecast()</code></a> with <code>exog</code> where daily data in a time zone with daylight saving time, whose last date is the day of a change, accepted no future values: the dates to forecast were expected 24 hours after the last date (at 01:00 or 23:00) instead of at midnight, as skforecast dates them (<a href="https://github.com/skforecast/skforecast-ai/pull/152">#152</a>).</p>
+</li>
+<li>
+<p>Fixed an issue in <a href="../api/assistant.html"><code>ForecastingAssistant.forecast()</code></a> where long-format <code>exog</code> passed in memory with its dates as whole numbers (<code>20200131</code>) raised an error about rows missing for the dates to forecast. The error now says that the dates are whole numbers and how to convert them (<a href="https://github.com/skforecast/skforecast-ai/pull/152">#152</a>).</p>
+</li>
+<li>
+<p>A text exogenous variable of dtype <code>string</code> in data passed in memory was read as numeric, and the run failed with <code>could not convert string to float</code>. It is now categorical, as text of dtype <code>object</code> (<a href="https://github.com/skforecast/skforecast-ai/pull/152">#152</a>).</p>
+</li>
+<li>
+<p><a href="../api/assistant.html"><code>ForecastingAssistant.backtest()</code></a> and <code>compare()</code> of <code>ForecasterStats</code> rejected any missing target value in the test folds, and raised <code>IndexError</code> when one was only on a date the folds train on (the initial training window, say). They now reject only the dates that a fold trains on, naming them, and leave the others (the last test fold and its gap) out of the metrics (<a href="https://github.com/skforecast/skforecast-ai/pull/168">#168</a>).</p>
+</li>
+<li>
+<p>Fixed an issue in <a href="../api/assistant.html"><code>ForecastingAssistant.plan()</code></a> with <code>ForecasterStats</code> where the <code>order</code> of <code>estimator_kwargs</code> was ignored (the model was selected automatically) and, with skforecast 0.28, <code>forecast()</code> failed with an error of <code>Arima</code>. The given <code>order</code> is now fitted, with no seasonal component unless <code>seasonal_order</code> is given. Orders skforecast cannot fit, such as <code>seasonal_order</code> without <code>order</code> or without a seasonal period, raise <code>InvalidInputError</code> saying what to pass (<a href="https://github.com/skforecast/skforecast-ai/pull/170">#170</a>, <a href="https://github.com/skforecast/skforecast-ai/pull/171">#171</a>).</p>
+</li>
+<li>
+<p>Fixed an issue in <a href="../api/assistant.html"><code>ForecastingAssistant.plan()</code></a> with <code>ForecasterFoundation</code> where, with dates missing from the data, the plan said that the model cannot predict from them and that <code>forecast()</code> and <code>backtest()</code> raise. Both run: the plan now says that the model accepts them (<a href="https://github.com/skforecast/skforecast-ai/pull/178">#178</a>).</p>
+</li>
+<li>
+<p>Fixed an issue in <a href="../api/assistant.html"><code>ForecastingAssistant.ask()</code></a> where a question naming TiRex, T0, Nori, TS-ICL or Timestral did not load the skill of the foundation models unless the plan already used one, so the answer came without their documentation. Every foundation model of skforecast is now recognised by name, the three new ones included. See <a href="../user-guides/skills.html">Skills</a> (<a href="https://github.com/skforecast/skforecast-ai/pull/158">#158</a>).</p>
+</li>
+<li>
+<p>Fixed an issue in the <a href="../api/cli.html">CLI</a> where <code>ask</code>, <code>check-llm --test-call</code>, <code>refine-plan --prompt</code> and <code>backtest --prompt</code> printed the Logfire banner of pydantic-ai 2.62 or later on stderr, in a terminal or under a coding agent. The Python API leaves it to <code>pydantic_ai.BANNER_ENABLED</code> (<a href="https://github.com/skforecast/skforecast-ai/pull/155">#155</a>).</p>
+</li>
+</ul>
 <h2 id="0.5.0">0.5.0 <small>Nov 11, 2026</small><a class="headerlink" href="#0.5.0" title="Permanent link">&para;</a></h2>
 <p>The main changes in this release are:</p>
 <ul>
@@ -2683,10 +2849,10 @@ Every forecast of skforecast-ai runs on
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/version-switcher.js"></script>
       

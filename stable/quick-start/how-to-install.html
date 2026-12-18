@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1568,8 +1568,8 @@ Every forecast of skforecast-ai runs on
 
 
 <h1 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h1>
-<p><strong>skforecast-ai</strong> needs Python 3.10 or newer and is available on PyPI. The core package runs the whole forecasting pipeline offline, with no API key; the LLM reasoning layer and the foundation model backend are optional extras.</p>
-<p><img alt="Python" src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue"> <a href="https://pypi.org/project/skforecast-ai"><img alt="PyPI" src="https://img.shields.io/pypi/v/skforecast-ai"></a></p>
+<p><strong>skforecast-ai</strong> needs Python 3.11 or newer and is available on PyPI. The core package runs the whole forecasting pipeline offline, with no API key; the LLM reasoning layer and the foundation model backend are optional extras.</p>
+<p><img alt="Python" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue"> <a href="https://pypi.org/project/skforecast-ai"><img alt="PyPI" src="https://img.shields.io/pypi/v/skforecast-ai"></a></p>
 <p>To try it before installing anything, open <a href="first-forecast.html">Your first forecast</a> in Google Colab: its first cell installs the package. <a href="https://colab.research.google.com/github/skforecast/skforecast-ai/blob/main/docs/quick-start/first-forecast.ipynb"><img alt="Open In Colab" src="../assets/external/colab.research.google.com/assets/colab-badge.svg"></a></p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Core</label><label for="__tabbed_1_2">With the LLM layer</label><label for="__tabbed_1_3">Amazon Bedrock</label><label for="__tabbed_1_4">Foundation models</label></div>
@@ -1590,13 +1590,13 @@ Every forecast of skforecast-ai runs on
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Adds the backend of Chronos-2, the default model of <code>ForecasterFoundation</code>, so it can run in <code>forecast()</code>, <code>backtest()</code> and <code>compare()</code>. Scripts that use it can be generated without it.</p>
+<p>Adds the backend of Chronos-3, the default model of <code>ForecasterFoundation</code>, so it can run in <code>forecast()</code>, <code>backtest()</code> and <code>compare()</code>. Scripts that use it can be generated without it.</p>
 <div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"skforecast-ai[foundation]"</span>
 </code></pre></div>
 </div>
 </div>
 </div>
-<p>To install a specific version, pin it (<code>pip install skforecast-ai==0.5.0</code>). The development version, which may be unstable, installs from GitHub:</p>
+<p>To install a specific version, pin it (<code>pip install skforecast-ai==0.6.0</code>). The development version, which may be unstable, installs from GitHub:</p>
 <div class="language-bash highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>git+https://github.com/skforecast/skforecast-ai@main
 </code></pre></div>
 <p>To work on the code, see the <a href="https://github.com/skforecast/skforecast-ai/blob/main/CONTRIBUTING.md">Contribution Guide</a>.</p>
@@ -1658,7 +1658,7 @@ skforecast-ai<span class="w"> </span>check-llm<span class="w"> </span>--llm<span
 </tr>
 <tr>
 <td style="text-align: left;"><code>foundation</code></td>
-<td style="text-align: left;"><code>chronos-forecasting</code>, the backend of Chronos-2</td>
+<td style="text-align: left;"><code>chronos-forecasting</code>, the backend of Chronos-3 and Chronos-2</td>
 <td style="text-align: left;">Running <code>ForecasterFoundation</code> with its default model</td>
 </tr>
 </tbody>
@@ -1906,10 +1906,10 @@ skforecast-ai<span class="w"> </span>check-llm<span class="w"> </span>--llm<span
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/version-switcher.js"></script>
       

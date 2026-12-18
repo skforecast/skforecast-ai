@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../img/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
   
@@ -33,10 +33,10 @@
   
 
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1596,6 +1596,17 @@ Every forecast of skforecast-ai runs on
     <span class="md-ellipsis">
       
         explanation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#skforecast_ai.schemas.results.BacktestResult.error_by_step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        error_by_step
       
     </span>
   </a>
@@ -4538,16 +4549,22 @@ index as a leading column. <code>model_dump()</code> keeps the live DataFrames.<
             <td>
               <div class="doc-md-description">
                 <p>Evaluation metrics, with the metric columns of a backtest of the
-same plan (without its <code>n_evaluated</code>): one column per metric of
-<code>plan.metrics_to_compute</code>, named as the metric (by default
-<code>mean_absolute_error</code>, <code>root_mean_squared_error</code> and
-<code>mean_absolute_scaled_error</code>, plus <code>mean_absolute_percentage_error</code>
-when the target of no series takes values at or around zero). For
-single-series tasks this contains one row; for multi-series tasks
-one row per series, named in a <code>levels</code> column, which
-ForecasterDirectMultiVariate also has for its one row. None in
-prediction mode (<code>test_size=None</code>), where there is no ground truth
-to evaluate against.</p>
+same plan: one column per metric of <code>plan.metrics_to_compute</code>,
+named as the metric (by default <code>mean_absolute_error</code>,
+<code>root_mean_squared_error</code> and <code>mean_absolute_scaled_error</code>, plus
+<code>mean_absolute_percentage_error</code> when the target of no series takes
+values at or around zero). For single-series tasks this contains
+one row; for multi-series tasks one row per series, named in a
+<code>levels</code> column, which ForecasterDirectMultiVariate also has for
+its one row. When the target has missing values or missing
+timestamps, or the series do not all cover the same dates, the
+metrics leave out the test dates without an observed value, as a
+backtest does, and the last column is <code>n_evaluated</code>, which is not a
+metric: the number of test dates each row is measured on (0, with
+missing metrics, for a series without an observed value on any test
+date). Without missing values there is no <code>n_evaluated</code> column.
+None in prediction mode (<code>test_size=None</code>), where there is no
+ground truth to evaluate against.</p>
               </div>
             </td>
           </tr>
@@ -4722,8 +4739,32 @@ aggregated rows of several series.</p>
                 <p>Full backtest predictions across all folds, with the columns of
 skforecast: <code>level</code> (several series), <code>fold</code>, <code>step</code> (the step of
 the horizon of each prediction), <code>y_true</code> (the observed value, from
-the data), <code>pred</code> and the interval bounds. <code>y_true</code> reaches the
-LLM of <code>ask()</code> only with <code>send_data_to_llm=True</code>.</p>
+the data), <code>pred</code> and the interval bounds (<code>lower_bound</code> and
+<code>upper_bound</code>, or for a foundation model the quantiles of the
+bounds, such as <code>q_0.1</code> and <code>q_0.9</code>). <code>y_true</code> reaches the LLM of
+<code>ask()</code> only with <code>send_data_to_llm=True</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;error_by_step&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-class-attribute&quot;&gt;&lt;code&gt;class-attribute&lt;/code&gt;&lt;/small&gt;
+      &lt;small class=&quot;doc doc-label doc-label-instance-attribute&quot;&gt;&lt;code&gt;instance-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;skforecast_ai.schemas.results.BacktestResult.error_by_step&lt;/code&gt;)" href="#skforecast_ai.schemas.results.BacktestResult.error_by_step">error_by_step</a></code></td>
+            <td>
+                  <code>pandas DataFrame, None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mean absolute error by step of the horizon, computed by the script
+from <code>predictions</code> (column <code>mean_absolute_error</code>, one row per
+<code>step</code>, and per <code>level</code> and step with several series). Every
+prediction with an observed value counts, also a date that
+overlapping folds predict at two steps. None for a result saved
+with an earlier version.</p>
               </div>
             </td>
           </tr>
@@ -4898,6 +4939,29 @@ by <code>describe()</code>, <code>ask()</code> and the rich display. Empty when
 
 <a href="#skforecast_ai.schemas.results.BacktestResult.explanation" class="headerlink" title="Permanent link">&para;</a></h6>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">explanation</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h6 id="skforecast_ai.schemas.results.BacktestResult.error_by_step" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">error_by_step</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#skforecast_ai.schemas.results.BacktestResult.error_by_step" class="headerlink" title="Permanent link">&para;</a></h6>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="n">error_by_step</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -5636,7 +5700,8 @@ if data was provided.</p>
               <div class="doc-md-description">
                 <p>Names of the skill documents sent to the model, after any
 trimming to fit the context budget; a skill sent without its
-references ends with <code>'/SKILL.md'</code>. Recorded because the budget
+references ends with <code>'/SKILL.md'</code>, and one sent with some of
+them names them after it, joined by <code>'+'</code>. Recorded because the budget
 depends on the profile and context size at call time, so the
 selection cannot be re-derived from the question alone.</p>
               </div>
@@ -6812,32 +6877,7 @@ reason rather than the verbose execution-context message.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/schemas/results.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">861</span>
-<span class="normal">862</span>
-<span class="normal">863</span>
-<span class="normal">864</span>
-<span class="normal">865</span>
-<span class="normal">866</span>
-<span class="normal">867</span>
-<span class="normal">868</span>
-<span class="normal">869</span>
-<span class="normal">870</span>
-<span class="normal">871</span>
-<span class="normal">872</span>
-<span class="normal">873</span>
-<span class="normal">874</span>
-<span class="normal">875</span>
-<span class="normal">876</span>
-<span class="normal">877</span>
-<span class="normal">878</span>
-<span class="normal">879</span>
-<span class="normal">880</span>
-<span class="normal">881</span>
-<span class="normal">882</span>
-<span class="normal">883</span>
-<span class="normal">884</span>
-<span class="normal">885</span>
-<span class="normal">886</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">886</span>
 <span class="normal">887</span>
 <span class="normal">888</span>
 <span class="normal">889</span>
@@ -6851,7 +6891,32 @@ reason rather than the verbose execution-context message.</p>
 <span class="normal">897</span>
 <span class="normal">898</span>
 <span class="normal">899</span>
-<span class="normal">900</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+<span class="normal">900</span>
+<span class="normal">901</span>
+<span class="normal">902</span>
+<span class="normal">903</span>
+<span class="normal">904</span>
+<span class="normal">905</span>
+<span class="normal">906</span>
+<span class="normal">907</span>
+<span class="normal">908</span>
+<span class="normal">909</span>
+<span class="normal">910</span>
+<span class="normal">911</span>
+<span class="normal">912</span>
+<span class="normal">913</span>
+<span class="normal">914</span>
+<span class="normal">915</span>
+<span class="normal">916</span>
+<span class="normal">917</span>
+<span class="normal">918</span>
+<span class="normal">919</span>
+<span class="normal">920</span>
+<span class="normal">921</span>
+<span class="normal">922</span>
+<span class="normal">923</span>
+<span class="normal">924</span>
+<span class="normal">925</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">from_exception</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">exc</span><span class="p">:</span> <span class="ne">Exception</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CandidateFailure</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Build a `CandidateFailure` from the exception a candidate raised.</span>
@@ -6970,23 +7035,23 @@ truncated with a trailing ellipsis.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>skforecast_ai/schemas/results.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">902</span>
-<span class="normal">903</span>
-<span class="normal">904</span>
-<span class="normal">905</span>
-<span class="normal">906</span>
-<span class="normal">907</span>
-<span class="normal">908</span>
-<span class="normal">909</span>
-<span class="normal">910</span>
-<span class="normal">911</span>
-<span class="normal">912</span>
-<span class="normal">913</span>
-<span class="normal">914</span>
-<span class="normal">915</span>
-<span class="normal">916</span>
-<span class="normal">917</span>
-<span class="normal">918</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">927</span>
+<span class="normal">928</span>
+<span class="normal">929</span>
+<span class="normal">930</span>
+<span class="normal">931</span>
+<span class="normal">932</span>
+<span class="normal">933</span>
+<span class="normal">934</span>
+<span class="normal">935</span>
+<span class="normal">936</span>
+<span class="normal">937</span>
+<span class="normal">938</span>
+<span class="normal">939</span>
+<span class="normal">940</span>
+<span class="normal">941</span>
+<span class="normal">942</span>
+<span class="normal">943</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">max_length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Build a concise one-line `"ErrorType: message"` summary.</span>
 
@@ -9046,10 +9111,10 @@ cross-validation strategy, number of folds and trainings.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["announce.dismiss", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress", "toc.integrate", "navigation.breadcrumbs", "content.code.copy", "content.code.annotate", "content.code.select", "content.tooltips", "search.suggest", "search.highlight", "search.share"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "stable", "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../javascripts/version-switcher.js"></script>
       
