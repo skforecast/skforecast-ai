@@ -45,7 +45,8 @@ ones before merge.
 
 1. Run `/verify` on the whole branch: its scope is
    `git diff --name-only BASE...HEAD` plus the working tree, not only the
-   last commit. Stop on failures.
+   last commit. A green run of this session counts for what did not change
+   since, as its "Reuse" section says. Stop on failures.
 2. If the branch touches the paths of the AI context check, run what CI
    runs, with the Python command of `/verify` (the second one needs
    network access):

@@ -89,14 +89,16 @@ Claude Code harness in `.claude/`.
 - Hooks check every edit: `ruff check` on Python files and the no dash rule
   on Python and Markdown. Exit code 2 means fix it now.
 - The hooks have their own tests, outside the package suite: run
-  `python -m pytest .claude/hooks -q -p no:cacheprovider` after changing one.
+  `python -m pytest .claude/hooks -q -p no:cacheprovider` after changing one
+  or `.claude/settings.json`.
 - Path-scoped rules in `.claude/rules/` load when you touch tests, the LLM
   layer, rendering or execution.
 - Definition of done: run `/verify` before reporting a task as finished.
   Before a commit, run it unless every changed file is outside its scope
   (step 1 of the skill: `dev/`, the skills and rules in `.claude/`, the
   scripts in `tools/ai/`, `tools/mcp/` and `tools/perf/`), and reuse a
-  green run from this session when no file changed since.
+  green run from this session when no file changed since; if only docs,
+  harness or `test_*.py` files changed, it runs just their checks.
 - Skills: `/verify`, `/release-note`, `/llm-context-change`,
   `/open-pr`, `/sync-skforecast-assets` (user only), `/handoff` (user
   only), `/release-bump` (user only).
