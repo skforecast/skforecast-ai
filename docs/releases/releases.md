@@ -11,6 +11,22 @@ All significant changes to this project are documented in this release file.
 | <span class="badge text-bg-docs">Docs</span>               | Documentation improvement             |
 
 
+## 0.7.0 <small>In development</small> { id="0.7.0" }
+
+The main changes in this release are:
+
+
+**Added**
+
++ MCP server: its instructions and its skill tell the agent how to forecast data that is in a database or a warehouse: ask you first, export the query straight to a CSV file inside `--allow-dir` without reading the rows, and check that none was cut. The user guide has a new section with examples for BigQuery, Snowflake and PostgreSQL. See [Data in a warehouse][mcp-guide-warehouse].
+
+
+**Changed**
+
+
+**Fixed**
+
+
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }
 
 The main changes in this release are:
@@ -797,6 +813,7 @@ First public release. `skforecast-ai` wraps the [`skforecast`](https://skforecas
 [exceptions]: ../api/exceptions.md
 [mcp]: ../api/mcp.md
 [mcp-guide]: ../user-guides/mcp-server.md
+[mcp-guide-warehouse]: ../user-guides/mcp-server.md#data-in-a-warehouse
 [cli-guide]: ../user-guides/cli-usage.md
 [config]: ../user-guides/cli-usage.md#configuration
 [llm-config]: ../user-guides/llm-configuration.md
