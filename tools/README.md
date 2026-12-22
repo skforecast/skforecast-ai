@@ -19,5 +19,6 @@ package.
 | [`how_it_works/`](docs/how_it_works/) | Generates the light and dark "How it works" diagram of the README and the user guides. |
 | [`hooks/`](docs/hooks/) | MkDocs hooks, loaded from `mkdocs.yml`. `page_meta.yml` holds the search engine title and description of every page; `python tools/docs/hooks/page_meta.py` checks them (CI runs it on pull requests that touch the docs). |
 | `robots.txt` | robots.txt of the site, with the sitemap of the stable release. Copied by hand to the root of the branch that Netlify publishes. |
+| `_redirects` | Redirect rules of the site, read by Netlify: the root answers with a 301 to the stable release (`!` forces it over the `index.html` that `mike set-default` writes). Copied by hand to the root of the branch that Netlify publishes, where `mike deploy` keeps it. Update it if the default version is no longer `stable`. |
 | `check_release_notes.py` | Reports, for the version in development of `docs/releases/releases.md`, the undefined link references, the entries over the length ceiling and those without a pull request link. Used by the `release-note` skill. |
 | `check_published_links.ipynb` | Crawls the published website and reports broken links. |
