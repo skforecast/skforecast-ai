@@ -13,8 +13,9 @@ Claude Code harness in `.claude/`.
   asking. Without it, follow "Python environment" in `AGENTS.md`. Setting
   `SKFORECAST_AI_PYTHON_ENV` (the prefix of the environment) in the `env`
   of `.claude/settings.local.json` makes the SessionStart hook put it on
-  `PATH` and export `PYTHONPATH=.`, so commands need no `conda run` and
-  no prefix; the edit hook takes ruff from there too.
+  `PATH` and export a `PYTHONPATH` with the checkout you run from, so
+  commands need no `conda run` and no prefix; the edit hook takes ruff from
+  there too.
 - Cloud session (`CLAUDE_CODE_REMOTE=true`): the checkout may start older
   than GitHub, so the SessionStart hook fetches the branch first; it
   fast-forwards a clean protected branch and warns otherwise (act on the

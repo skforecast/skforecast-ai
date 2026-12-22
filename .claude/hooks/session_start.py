@@ -9,10 +9,11 @@ Locally, the shell of the Bash tool does not inherit the conda environment
 of the developer's terminal, and every `conda run` costs almost a second and
 holds the output until the command ends. When `SKFORECAST_AI_PYTHON_ENV`
 (the prefix of the environment, in the `env` of `.claude/settings.local.json`)
-is set, the hook puts its `bin/` first on `PATH` and exports `PYTHONPATH=.`,
-so `python -m pytest` runs this checkout (or the worktree it runs from)
-rather than whatever checkout the environment installed. Without the
-variable it does nothing.
+is set, the hook puts its `bin/` first on `PATH` and exports a `PYTHONPATH`
+with the current directory and the root of its checkout, so
+`python -m pytest`, and the subprocesses it starts in another directory, run
+this checkout (or the worktree it runs from) rather than whatever copy the
+environment installed. Without the variable it does nothing.
 
 It also runs after a compaction (matcher in `.claude/settings.json`), so the
 environment and branch notes stay in context; the install is skipped when
@@ -314,14 +315,19 @@ def local_session() -> int:
         )
         return 0
 
+    cwd = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    root = f"$(git rev-parse --show-toplevel 2>/dev/null || echo '{cwd}')"
     export_env({
         "PATH": f'"{os.path.join(prefix, "bin")}:$PATH"',
         "CONDA_PREFIX": f'"{prefix}"',
         "CONDA_DEFAULT_ENV": os.path.basename(os.path.normpath(prefix)),
-        # Relative on purpose: Python resolves it against the directory the
-        # command runs from, the repository root or a worktree. A value set
-        # before is kept after it.
-        "PYTHONPATH": '".${PYTHONPATH:+:$PYTHONPATH}"',
+        # `.` goes first so that `cd <worktree> && python ...` runs the
+        # worktree. The absolute root, which the shell works out before each
+        # command, is for the subprocesses that start in another directory
+        # (the MCP server in the tests), where `.` is not the checkout and
+        # the copy installed in the environment would win. A value set before
+        # is kept after them.
+        "PYTHONPATH": f'".:{root}${{PYTHONPATH:+:$PYTHONPATH}}"',
     })
     try:
         versions = subprocess.run(
@@ -333,7 +339,8 @@ def local_session() -> int:
     print(
         f"Local environment on PATH: {prefix}; {versions}. Run `python`, "
         "`ruff` and `mkdocs` directly, from the repository root, without "
-        "`conda run` or a `PYTHONPATH=.` prefix."
+        "`conda run` or a `PYTHONPATH=.` prefix (it would replace the "
+        "exported one, which also holds the absolute root)."
     )
     return 0
 

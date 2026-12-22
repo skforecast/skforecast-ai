@@ -729,7 +729,8 @@ def test_session_start_local_puts_the_environment_on_path(
     """
     Test that, with `SKFORECAST_AI_PYTHON_ENV` set in a local session, the
     SessionStart hook exports the `bin/` of the environment first on `PATH`
-    and a relative `PYTHONPATH`, once however often it runs, and says so.
+    and a `PYTHONPATH` with the current directory and the root of its
+    checkout, once however often it runs, and says so.
     """
 
     prefix = tmp_path / "envs" / "skforecast_ai_py13"
@@ -738,6 +739,7 @@ def test_session_start_local_puts_the_environment_on_path(
     env_file = tmp_path / "env.sh"
     monkeypatch.setenv("SKFORECAST_AI_PYTHON_ENV", str(prefix))
     monkeypatch.setenv("CLAUDE_ENV_FILE", str(env_file))
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", "/repo")
 
     assert session_start.main() == 0
     out = capsys.readouterr().out
@@ -747,9 +749,44 @@ def test_session_start_local_puts_the_environment_on_path(
         f'export PATH="{prefix / "bin"}:$PATH"\n'
         f'export CONDA_PREFIX="{prefix}"\n'
         "export CONDA_DEFAULT_ENV=skforecast_ai_py13\n"
-        'export PYTHONPATH=".${PYTHONPATH:+:$PYTHONPATH}"\n'
+        'export PYTHONPATH=".:$(git rev-parse --show-toplevel 2>/dev/null '
+        "|| echo '/repo')${PYTHONPATH:+:$PYTHONPATH}\"\n"
     )
     assert f"Local environment on PATH: {prefix}; versions not available." in out
+
+
+@pytest.mark.parametrize(
+    "folder, root",
+    [("wt", "wt"), ("wt/docs", "wt"), ("outside", "my repo")],
+    ids=["worktree", "subfolder", "outside-git"],
+)
+def test_session_start_local_pythonpath_follows_the_current_checkout(
+    session_start, monkeypatch, tmp_path, folder, root
+):
+    """
+    Test that the exported `PYTHONPATH` holds the absolute root of the
+    checkout or worktree each command runs from, and the project directory
+    outside a repository, followed by the value set before.
+    """
+
+    tmp_path = tmp_path.resolve()
+    for name in ("wt/docs", "outside", "my repo", "env/bin"):
+        (tmp_path / name).mkdir(parents=True)
+    (tmp_path / "env" / "bin" / "python").write_text("")
+    git(tmp_path / "wt", "init", "-q")
+    env_file = tmp_path / "env.sh"
+    monkeypatch.setenv("SKFORECAST_AI_PYTHON_ENV", str(tmp_path / "env"))
+    monkeypatch.setenv("CLAUDE_ENV_FILE", str(env_file))
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path / "my repo"))
+    monkeypatch.setenv("PYTHONPATH", "/before")
+
+    assert session_start.main() == 0
+
+    result = subprocess.run(
+        ["sh", "-c", f'. "{env_file}"; printf %s "$PYTHONPATH"'],
+        cwd=tmp_path / folder, capture_output=True, text=True, check=True,
+    )
+    assert result.stdout == f".:{tmp_path / root}:/before"
 
 
 def test_session_start_local_warns_when_the_environment_has_no_python(

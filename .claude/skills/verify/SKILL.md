@@ -50,8 +50,9 @@ compaction), the scope is the whole branch.
   `mkdocs` is missing, install the extra first: `pip install -e ".[docs]"`.
 - Local session: when `.claude/settings.local.json` sets
   `SKFORECAST_AI_PYTHON_ENV`, the SessionStart hook puts that environment on
-  `PATH` and exports `PYTHONPATH=.`, so `python`, `ruff` and `mkdocs` run
-  directly from the repository root. Otherwise use what `CLAUDE.local.md`
+  `PATH` and exports a `PYTHONPATH` with the checkout, so `python`, `ruff`
+  and `mkdocs` run directly from the repository root, without a
+  `PYTHONPATH=.` prefix. Otherwise use what `CLAUDE.local.md`
   says, and if it does not exist, ask which conda environment to use.
 
 Below, `PY` stands for that Python command.
