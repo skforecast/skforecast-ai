@@ -81,7 +81,7 @@ If no changed file is under one of these paths, nothing can break: report
 - `skforecast_ai/`, `tests/`, `pyproject.toml`
 - `docs/`, `mkdocs.yml`, `tools/docs/`
 - `README.md`, `AGENTS.md`, `CLAUDE.md`, `plugin/`, `.claude-plugin/`,
-  `packages/`, `server.json` (tests read them)
+  `packages/`, `server.json`, `LICENSE`, `MANIFEST.in` (tests read them)
 - `.claude/hooks/`, `.claude/settings.json` (the tests of the hooks read it)
 
 The list names what can break rather than what cannot, so a new folder runs
@@ -110,10 +110,11 @@ change that touches several groups runs the checks of each one:
   PY -m pytest tests/test_source_conventions.py tests/test_mcp_registry_distribution.py -q -p no:cacheprovider
   ```
 
-- Distribution (`plugin/`, `.claude-plugin/`, `packages/`, `server.json`):
+- Distribution (`plugin/`, `.claude-plugin/`, `packages/`, `server.json`,
+  `LICENSE`, `MANIFEST.in`):
 
   ```bash
-  PY -m pytest tests/test_plugin_distribution.py tests/test_mcp_registry_distribution.py tests/tests_mcp/test_skill_md.py -q -p no:cacheprovider
+  PY -m pytest tests/test_plugin_distribution.py tests/test_mcp_registry_distribution.py tests/tests_mcp/test_skill_md.py tests/tests_mcp/test_handshake_imports.py tests/tests_mcp/test_stdio_integration.py -q -p no:cacheprovider
   ```
 
 - Hooks (`.claude/hooks/`, `.claude/settings.json`): the harness check of
