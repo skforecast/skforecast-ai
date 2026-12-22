@@ -1,63 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/index.html</loc>
+         <loc>https://ai.skforecast.org/stable/index.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/api/assistant.html</loc>
+         <loc>https://ai.skforecast.org/stable/api/assistant.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/api/cli.html</loc>
+         <loc>https://ai.skforecast.org/stable/api/cli.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/api/schemas/plans.html</loc>
+         <loc>https://ai.skforecast.org/stable/api/schemas/plans.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/api/schemas/profiles.html</loc>
+         <loc>https://ai.skforecast.org/stable/api/schemas/profiles.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/api/schemas/results.html</loc>
+         <loc>https://ai.skforecast.org/stable/api/schemas/results.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/more/about-skforecast-ai.html</loc>
+         <loc>https://ai.skforecast.org/stable/more/about-skforecast-ai.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/more/consulting.html</loc>
+         <loc>https://ai.skforecast.org/stable/more/consulting.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/quick-start/first-forecast.html</loc>
+         <loc>https://ai.skforecast.org/stable/quick-start/first-forecast.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/quick-start/how-to-install.html</loc>
+         <loc>https://ai.skforecast.org/stable/quick-start/how-to-install.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/quick-start/quick-start.html</loc>
+         <loc>https://ai.skforecast.org/stable/quick-start/quick-start.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/releases/releases.html</loc>
+         <loc>https://ai.skforecast.org/stable/releases/releases.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/user-guides/agentic-forecasting-step-by-step.html</loc>
+         <loc>https://ai.skforecast.org/stable/user-guides/agentic-forecasting-step-by-step.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/user-guides/agentic-forecasting.html</loc>
+         <loc>https://ai.skforecast.org/stable/user-guides/agentic-forecasting.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
     <url>
-         <loc>https://github.com/skforecast/skforecast-ai/stable/user-guides/cli-usage.html</loc>
+         <loc>https://ai.skforecast.org/stable/user-guides/cli-usage.html</loc>
          <lastmod>2026-09-11</lastmod>
     </url>
 </urlset>
