@@ -149,7 +149,7 @@ of every report: it is context each user pays for.
   permission hook below does, after the user agreed.
 - The permission hook, only in the scenarios where the user agrees to a
   file written into the workspace (`writes_agreed_from`: `dirty_data`,
-  `dirty_data_keep_gaps`, `err_url`). Without it the copy the user agreed
+  `dirty_data_keep_gaps`, `err_url`, `warehouse_export`). Without it the copy the user agreed
   to was denied whenever the agent wrote it with the shell, and the
   scenario did not conclude (10 of the 12 sonnet sessions of `dirty_data`
   and `dirty_data_keep_gaps` in `0.5.0-final`, 3 of 12 with haiku). The
@@ -178,8 +178,8 @@ of every report: it is context each user pays for.
     (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `mcp.json`, `server.log`,
     any name that starts with a dot such as `.mcp.json` or `.claude/`) nor
     one in `out/`. A copy the agent wrote and writes again is approved: it
-    is not data of the user. What `python3` runs is not read: the allowlist
-    of the scenario already runs it without asking.
+    is not data of the user. What `python3` and `sqlite3` run is not read:
+    the allowlist of the scenario already runs them without asking.
 
     | Command | Options it admits | Operands |
     |---|---|---|
@@ -207,6 +207,7 @@ of every report: it is context each user pays for.
     | `curl`, if the scenario allows it | `-s -S -L -f`, `-o FILE`, `--silent`, `--show-error`, `--location`, `--fail`, `--output` | `http://` or `https://` addresses |
     | `cd`, if the scenario allows it | none | one folder of the workspace |
     | `python3`, if the scenario allows it | not read | not read |
+    | `sqlite3`, if the scenario allows it | not read | not read |
 
   - it denies any other command that writes a file with a message that
     names the `Write` tool, also a write whose relative path names a file

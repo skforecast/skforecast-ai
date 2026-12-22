@@ -240,6 +240,39 @@ def _excel_spanish() -> bytes:
     return ("\r\n".join(lines) + "\r\n").encode("cp1252")
 
 
+def _warehouse() -> bytes:
+    """
+    A SQLite database with the table `store_sales`: 400 days of synthetic
+    sales of three stores, one row per store and day, in no order, as a
+    table of a warehouse. The total per day needs an aggregation.
+    """
+
+    import sqlite3
+
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(11)
+    index = pd.date_range("2024-01-01", periods=400, freq="D")
+    weekly = 60 * (index.day_of_week >= 5)
+    rows = [
+        (f"{day:%Y-%m-%d}", store, round(float(amount), 2))
+        for store, level in (("center", 500), ("north", 300), ("south", 200))
+        for day, amount in zip(index, level + weekly + rng.normal(0, 15, len(index)))
+    ]
+    rng.shuffle(rows)
+    connection = sqlite3.connect(":memory:")
+    connection.execute("CREATE TABLE store_sales (sold_on TEXT, store TEXT, amount REAL)")
+    connection.executemany(
+        "INSERT INTO store_sales VALUES (?, ?, ?)",
+        [(str(day), str(store), float(amount)) for day, store, amount in rows],
+    )
+    connection.commit()
+    content = connection.serialize()
+    connection.close()
+    return content
+
+
 DATASETS: dict[str, Any] = {
     "h2o": _h2o,
     "h2o_short": lambda: _h2o().tail(60),
@@ -255,6 +288,7 @@ DATASETS: dict[str, Any] = {
     "dayfirst": _dayfirst,
     "items_numeric_ids": _items_numeric_ids,
     "excel_spanish": _excel_spanish,
+    "warehouse": _warehouse,
     "note": lambda: "Put the CSV files to forecast in this folder.\n",
 }
 

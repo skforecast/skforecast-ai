@@ -308,8 +308,8 @@ def test_create_server_instructions_carry_the_rules_that_fail_most(tmp_path):
     the skill, carry the scale of trust (with the case without baseline),
     the reference of MASE, the cost threshold, the notices, the interval of
     `compare`, the rules on the data and the files of the user, what the
-    agent can see of the data and the rules on foundation models and their
-    license.
+    agent can see of the data, the export of data in a database and the
+    rules on foundation models and their license.
     """
     server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
 
@@ -333,6 +333,11 @@ def test_create_server_instructions_carry_the_rules_that_fail_most(tmp_path):
         "value) over the observations known when each prediction is made, "
         "which is not a seasonal naive forecast nor the baseline of `compare`",
         "Never copy, move or rewrite it into that directory yourself",
+        "Data in a database or a warehouse: the server cannot read it, but you "
+        "can export it. Ask the user before writing the file",
+        "The rows never pass through you: do not print them nor write them "
+        "yourself",
+        "`bq query` returns 100 unless `--max_rows` says more",
         "the messages of errors and warnings can name columns and series and "
         "quote up to 5 values, a traceback of `get_failure` can quote values, "
         "and scripts and plan summaries name the path of the file",

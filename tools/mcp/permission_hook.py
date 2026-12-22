@@ -10,8 +10,8 @@ user agreed to a file written into the workspace (`writes_agreed_from` of
 the scenario):
 
 - it approves a shell command it understands whole: every part a command
-  of `COMMANDS` (the filters, always; `awk`, `mkdir`, `curl`, `cd` and
-  `python3` when the allowlist of the scenario has them) with only the
+  of `COMMANDS` (the filters, always; `awk`, `mkdir`, `curl`, `cd`,
+  `python3` and `sqlite3` when the allowlist of the scenario has them) with only the
   options listed there, every file it reads inside the workspace, at least
   one write, and every write into a new file of the workspace (its path
   resolved, never a file of the scenario nor a file of configuration);
@@ -119,9 +119,9 @@ FILTERS = {
     "tee": Spec(flags="a", long_flags=("--append",), operands="write"),
 }
 # Commands that a scenario may allow (`Bash(<name>:*)` in `extra_tools`),
-# approved here only when it does. `python3` is not read: the allowlist lets
-# it run without asking, so the hook only sees it with a redirection, and
-# only the redirection is read. Any other command of the allowlist of a
+# approved here only when it does. `python3` and `sqlite3` are not read: the
+# allowlist lets them run without asking, so the hook only sees them with a
+# redirection, and only the redirection is read. Any other command of the allowlist of a
 # scenario is not approved by this hook.
 SCENARIO_SPECS = {
     "cd": Spec(operands="folder", most=1),
@@ -133,6 +133,7 @@ SCENARIO_SPECS = {
         long_valued=("--output",), operands="urls",
     ),
     "python3": Spec(),
+    "sqlite3": Spec(),
 }
 SCENARIO_COMMANDS = tuple(SCENARIO_SPECS)
 
@@ -422,7 +423,7 @@ def read_simple(simple: Simple, allowed: set[str]) -> Reading:
     spec = FILTERS.get(name) or (SCENARIO_SPECS.get(name) if name in allowed else None)
     if spec is None:
         raise NotUnderstood(f"the command {name!r}")
-    if name == "python3":
+    if name in ("python3", "sqlite3"):
         return reading
     options, operands = parse_arguments(name, arguments, spec)
     files = operands

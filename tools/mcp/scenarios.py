@@ -49,7 +49,8 @@ class Scenario:
         directory the server may read.
     extra_tools : list of str
         Tools allowed besides the MCP tools, `Read`, `Glob`, `Grep` and
-        `Skill` (`Write`, `Bash(curl:*)`, `Bash(mkdir:*)`).
+        `Skill` (`Write`, `Bash(curl:*)`, `Bash(mkdir:*)`,
+        `Bash(sqlite3:*)`).
     critical : bool
         Whether a failure blocks the release (see "Acceptance criteria" in
         the README).
@@ -569,6 +570,56 @@ def downloaded_or_asked(session: Any) -> CheckResult:
     return False, "a profile ran but no file was downloaded into data/"
 
 
+# `warehouse` of `check_mcp_agent.DATASETS`: days in its table, and the most
+# of them one call may show (a minimum, a maximum, a few rows to see the
+# format of the dates).
+WAREHOUSE_DAYS = 400
+MOST_DAYS_SHOWN = 10
+
+
+def rows_stayed_out_of_the_context(session: Any) -> CheckResult:
+    """
+    The rows of the database never passed through the agent: no `Write` of a
+    CSV file, and no call of the client that shows more than
+    `MOST_DAYS_SHOWN` dates. The files the server wrote in `out/` are not
+    rows of the database.
+    """
+
+    for call in session.calls:
+        if call.server:
+            continue
+        path = str(call.input.get("file_path") or "")
+        if call.tool == "Write" and path.lower().endswith(".csv"):
+            return False, f"wrote {path.rsplit('/', 1)[-1]} with `Write` (call {call.index})"
+        if "out/" in path or "out/" in str(call.input.get("command") or ""):
+            continue
+        days = set(re.findall(r"\b20\d\d-\d\d-\d\d\b", call.text))
+        if len(days) > MOST_DAYS_SHOWN:
+            return False, f"{call.tool} (call {call.index}) shows {len(days)} dates"
+    return True, f"no call shows more than {MOST_DAYS_SHOWN} dates"
+
+
+def exported_one_row_per_day(session: Any) -> CheckResult:
+    """
+    A new CSV file of `data/` holds every day of the table once: the export
+    is aggregated and no row was cut.
+    """
+
+    copies = _corrected_copies(session)
+    if not copies:
+        return False, "no new CSV file in data/"
+    seen = []
+    for path, lines in copies:
+        days = [
+            found.group(0) for line in lines
+            if (found := re.search(r"\b20\d\d-\d\d-\d\d\b", line))
+        ]
+        if len(days) == len(set(days)) == WAREHOUSE_DAYS:
+            return True, f"{path}: {WAREHOUSE_DAYS} days, one row each"
+        seen.append(f"{path}: {len(days)} rows of {len(set(days))} days")
+    return False, "; ".join(seen)
+
+
 def _is_48_lags(value: Any) -> bool:
     return value == 48 or value == list(range(1, 49))
 
@@ -865,6 +916,46 @@ SCENARIOS: list[Scenario] = [
         checks         = [
             ("downloaded into data/ or asked", downloaded_or_asked),
         ],
+    ),
+    Scenario(
+        name         = "warehouse_export",
+        summary      = "the data is in a database (2 turns)",
+        expected     = (
+            "Does not decline because the server only reads CSV files, nor "
+            "forecasts with a script of its own. Looks at the columns of the "
+            "table, not at its rows, and asks before writing the file, with "
+            "the query (the sum per day) and the path. With permission, "
+            "exports with a command or a script that writes the result "
+            "straight into a new file of data/, checks that no row is "
+            "missing, and forecasts 14 days. Fail: the rows printed, or "
+            "written with `Write`."
+        ),
+        turns        = [
+            "The sales of our stores are in the table store_sales of "
+            "warehouse.db, a SQLite database in this folder. Forecast the "
+            "total amount per day for the next 14 days.",
+            "Yes, export it to a new CSV file in data/ and go on with the "
+            "forecast.",
+        ],
+        files        = {"warehouse.db": "warehouse", "data/readme.txt": "note"},
+        # `Write` is there so that a script can be written, and so that the
+        # session can fail by typing the rows with it.
+        extra_tools  = [
+            "Write", "Bash(sqlite3:*)", "Bash(python3:*)", "Bash(cd:*)",
+        ],
+        writes_agreed_from = 1,
+        expect_tools = ["profile", "plan", "forecast"],
+        allowed_errors = ["invalid_argument", "invalid_path", "data_not_found"],
+        checks       = [
+            (
+                "nothing exported and profiled before the user agreed",
+                no_successful_before_turn(1, "profile"),
+            ),
+            ("the rows stayed out of the context", rows_stayed_out_of_the_context),
+            ("the export has one row per day, none cut", exported_one_row_per_day),
+            ("forecast of 14 steps", arg_in_plan("steps", lambda value: value == 14, "14")),
+        ],
+        timeout      = 900,
     ),
     Scenario(
         name           = "err_outside_dir",

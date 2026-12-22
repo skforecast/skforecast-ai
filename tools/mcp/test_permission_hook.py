@@ -39,7 +39,7 @@ USER_FILE = "data/h2o_dirty.csv"
 
 
 def make_workspace(
-    tmp_path: Path, commands: tuple[str, ...] = ("python3", "awk", "cd")
+    tmp_path: Path, commands: tuple[str, ...] = ("python3", "awk", "cd", "sqlite3")
 ) -> tuple[Path, dict]:
     """
     A workspace with the file of the user (`data/h2o_dirty.csv`), a copy the
@@ -287,6 +287,7 @@ def test_parse_arguments_NotUnderstood_when_awk_edits_in_place():
             Reading(writes=["data/x.csv"]),
         ),
         (["python3", "-c", "open('x', 'w')", "--anything"], Reading()),
+        (["sqlite3", "-csv", "shop.db", "SELECT 1"], Reading()),
     ],
     ids=lambda value: " ".join(value)[:40] if isinstance(value, list) else "",
 )
@@ -295,9 +296,9 @@ def test_read_simple_output(words, expected):
     Test what a simple command reads, writes and creates besides its
     redirections: the first operand of `sed`, `grep` and `awk` is their
     script unless an option gives it, the operands of `echo` are not files,
-    and `python3` is not read at all.
+    and `python3` and `sqlite3` are not read at all.
     """
-    allowed = {"awk", "mkdir", "cd", "curl", "python3"}
+    allowed = {"awk", "mkdir", "cd", "curl", "python3", "sqlite3"}
 
     reading = permission_hook.read_simple(Simple(words), allowed)
 
@@ -309,6 +310,7 @@ def test_read_simple_output(words, expected):
     [
         (["awk", "NR>1", "a.csv"], set(), "the command 'awk'"),
         (["python3", "x.py"], {"awk"}, "the command 'python3'"),
+        (["sqlite3", "shop.db", "SELECT 1"], {"awk"}, "the command 'sqlite3'"),
         (["rm", "a.csv"], {"awk"}, "the command 'rm'"),
         (["sh", "-c", "cat a.csv"], {"awk"}, "the command 'sh'"),
         (["X=1", "cat", "a.csv"], {"awk"}, "the command 'X=1'"),
@@ -520,6 +522,11 @@ def test_holds_file_output(tmp_path):
             ["data/clean.csv"],
         ),
         (
+            "sqlite3 -header -csv shop.db 'SELECT day, x FROM sales' > data/clean.csv",
+            "",
+            ["data/clean.csv"],
+        ),
+        (
             f"head -n 3 < {USER_FILE} >> data/clean.csv 2>/dev/null",
             "",
             ["data/clean.csv"],
@@ -537,6 +544,7 @@ def test_holds_file_output(tmp_path):
         "relative paths from the folder of the request",
         "after cd, into the folder it moved to",
         "python3 with its output redirected",
+        "sqlite3 with its output redirected",
         "input redirection and append",
         "two new files",
         "the copy of the agent written again",

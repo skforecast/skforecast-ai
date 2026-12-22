@@ -1,6 +1,6 @@
 ---
 name: skforecast-ai-forecasting
-description: Forecast time series stored in CSV files with the tools of the skforecast-ai MCP server (profile, plan, create_cv, backtest, compare, forecast). Use when asked to forecast, backtest or compare forecasting models on tabular time series and the skforecast-ai server is connected. Also use it before answering what the server or you can see of the user's data (privacy) and what the server does not do.
+description: Forecast time series stored in CSV files, or exported to one from a database or a warehouse, with the tools of the skforecast-ai MCP server (profile, plan, create_cv, backtest, compare, forecast). Use when asked to forecast, backtest or compare forecasting models on tabular time series and the skforecast-ai server is connected. Also use it before answering what the server or you can see of the user's data (privacy) and what the server does not do.
 ---
 
 # Forecasting with the skforecast-ai MCP server
@@ -295,6 +295,34 @@ that is for the user to ask once they know.
 - Future exogenous values (`exog_path`): one row per date of the horizon
   (and per series when they are stacked), with the date column of the data.
   For data without dates, one row per step of the horizon, in order.
+
+## Data in a database or a warehouse
+
+The server reads files and connects to no database. When the data is in one
+(BigQuery, Snowflake, PostgreSQL, SQLite), export it and go on with the
+workflow:
+
+1. Ask the user before writing the file, with the query and the path: a new
+   CSV file inside the allowed directory. If they already asked for the
+   export, do not ask again. Such an export is not a copy of a file of
+   theirs, nor data written for them.
+2. Write in the query only the columns the forecast needs (date, target,
+   series ids, and the exogenous variables the user names) and one row per
+   date, and per series: aggregate a table with several. A last period that
+   has not ended yet (today, this month) has a partial total: leave it out
+   and say so.
+3. Run it with a command, or a short script, that writes the result straight
+   into the file. The rows never pass through you: look at the columns of
+   the table and not at its rows, do not print the result, and never write
+   it with your own tool to write files. When your only access to the
+   database returns the rows to you (a query tool of another server), stop
+   and ask the user to export the file.
+4. Compare the observations of the profile with a `count(*)` of the query:
+   an export can be cut without an error (`bq query` returns 100 rows unless
+   `--max_rows` says more).
+
+The script of `get_code` reads the exported file: to run it on new data,
+export again, or replace its `pd.read_csv` with the query.
 
 ## Data problems
 

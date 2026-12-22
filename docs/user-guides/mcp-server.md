@@ -207,6 +207,62 @@ To see it with a real agent, watch [a recorded session](../img/agent-session.gif
 
 ---
 
+## Data in a warehouse
+
+The server reads files: it does not connect to BigQuery, Snowflake, PostgreSQL or any other database, so it never needs their credentials. Export the result of a query to a CSV file inside `--allow-dir`, and forecast that file. The file also fixes the data: every step of the session, and the script it returns, work on the same rows, which a table that keeps changing would not guarantee.
+
+**Ask the agent for the export.** An agent that can run commands can export with the tool and the permissions you already use:
+
+> *"Export the daily sales of the last three years from `shop.sales.orders` in BigQuery to `data/daily_sales.csv`, and forecast the next 14 days."*
+
+The skill and the instructions of the server tell it to ask you before it writes the file, and to send the result of the query straight into it, so the rows do not reach its language model. An agent whose only access to the warehouse is a query tool that returns the rows to it (another MCP server, for example) should ask you for the file instead: run the export yourself.
+
+**Or export it yourself:**
+
+=== "BigQuery"
+
+    ```bash
+    bq --quiet --format=csv query --use_legacy_sql=false --max_rows=1000000 \
+      'SELECT DATE(ordered_at) AS date, SUM(amount) AS sales
+       FROM `shop.sales.orders`
+       WHERE DATE(ordered_at) < CURRENT_DATE()
+       GROUP BY 1' > /path/to/data/daily_sales.csv
+    ```
+
+    Without `--max_rows`, `bq query` returns 100 rows and says nothing about the rest.
+
+=== "Snowflake"
+
+    ```bash
+    snow sql --format csv -q "
+      SELECT ordered_at::date AS date, SUM(amount) AS sales
+      FROM shop.sales.orders
+      WHERE ordered_at < CURRENT_DATE
+      GROUP BY 1" > /path/to/data/daily_sales.csv
+    ```
+
+=== "PostgreSQL"
+
+    ```bash
+    psql --csv -c "
+      SELECT ordered_at::date AS date, SUM(amount) AS sales
+      FROM orders
+      WHERE ordered_at < CURRENT_DATE
+      GROUP BY 1" > /path/to/data/daily_sales.csv
+    ```
+
+What the query should return:
+
+- **One row per date**, and per series if there are several: aggregate in the query. The order of the rows does not matter.
+- **Only complete periods.** The total of a day or a month that has not ended is too low, and the forecast starts from it: leave it out, as the examples do.
+- **Only the columns you need.** Every column other than the target, the date and the series ids is taken as an exogenous variable, whose future values the forecast then needs.
+- **Every row.** Compare the observations of the profile with a `count(*)` of the query.
+- **Empty fields for the missing values.** A target with `\N`, which some tools write for a null, is rejected as not numeric.
+
+**Run it on new data.** The script that `get_code` returns reads the exported file. To run it on a schedule, export the file again before each run, or replace its `pd.read_csv(...)` line with your query, for example `pd.read_sql(...)`. In Python you do not need the file: [`ForecastingAssistant`](../api/assistant.md) takes the DataFrame of a query as `data`.
+
+---
+
 ## Server options
 
 The agent starts the server itself, as a command, and talks to it over its standard input and output. `--allow-dir` is required, unless `--allow-project-dir` is given: the server only reads CSV files inside that directory.

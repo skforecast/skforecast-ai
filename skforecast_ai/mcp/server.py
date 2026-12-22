@@ -233,6 +233,15 @@ it, stop and answer the user: only they can copy it there or restart the \
 server with another `--allow-dir`. Never copy, move or rewrite it into that \
 directory yourself (no `cp`, no reading it and writing it again).
 
+Data in a database or a warehouse: the server cannot read it, but you can \
+export it. Ask the user before writing the file, then run a command that \
+writes the result of the query straight into a new CSV file inside that \
+directory, with one row per date (and per series). The rows never pass \
+through you: do not print them nor write them yourself, and when your only \
+access to the database returns them to you, ask the user for the export. \
+Check that no row was cut: `bq query` returns 100 unless `--max_rows` says \
+more.
+
 Workflow: `profile` a CSV file (absolute path inside that directory) -> \
 `plan` with a horizon (`steps`) -> optionally `refine_plan` -> \
 `create_cv` (check its `cost`) -> `backtest` -> optionally `compare` -> \

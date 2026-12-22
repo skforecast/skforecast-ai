@@ -197,6 +197,12 @@ def test_skill_md_and_guide_name_the_foundation_models_that_need_allow_model():
         "`exog` is `exog_path`",
         "no response holds rows of the data or of the predictions",
         "The summaries do carry the metrics and the leaderboard",
+        "The server reads files and connects to no database",
+        "Ask the user before writing the file, with the query and the path",
+        "Such an export is not a copy of a file of theirs, nor data written for "
+        "them",
+        "The rows never pass through you",
+        "Compare the observations of the profile with a `count(*)` of the query",
     ],
     ids=lambda phrase: phrase,
 )
@@ -205,7 +211,8 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
     Test that SKILL.md covers the cases found in the review before 0.4.0: the
     comparison without baseline, problems of the CSV file, foundation
     models, `test_size` as a fraction, `compare` without candidates, the
-    names of the Python API in messages and what `values_included` means.
+    names of the Python API in messages and what `values_included` means;
+    and the export of data that is in a database.
     """
     skill = _flat(SKILL_PATH.read_text(encoding="utf-8"))
 
