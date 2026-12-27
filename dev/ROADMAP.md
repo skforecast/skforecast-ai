@@ -62,6 +62,7 @@ Los documentos borrados se leen con `git show <commit>:<ruta>`.
 | AUD | `056692b:dev/mcp-blackbox-audit.md`: auditoría de caja negra del servidor MCP, hallazgos `Vnn` y `Gnn` (borrado) |
 | R06 "X" | `82a3b99:dev/roadmap-0.6.0.md`, sección "X": análisis de pandas 3, tabla de TDQS de Glama y texto completo de cada candidato (borrado) |
 | R07 §N | `3355796:dev/ROADMAP.md`, sección N: este roadmap antes de cambiar de formato, con lo hecho para la 0.6.0 (§2) y las decisiones D41 a D47 completas (§9) |
+| AGENTS punto N | `dev/agents_study/PLAN.md`, punto N de "Qué hacer, en orden" |
 
 Las referencias `Hn` son hallazgos del check con agentes de la 0.4.0 (registro de
 `tools/mcp/README.md`).
@@ -71,6 +72,7 @@ Las referencias `Hn` son hallazgos del check con agentes de la 0.4.0 (registro d
 | Carpeta o fichero | Qué es | Se borra cuando |
 |:--|:--|:--|
 | `ROADMAP.md` | Este documento | Nunca |
+| `agents_study/` | Qué cambiar aquí tras el estudio de agentes de código hecho en skforecast (2026-12-27): `PLAN.md`, con las medidas y el diseño de cada cambio, y `bench.py`, que repite las medidas del motor | Se cierren MCP-observed-exog-notice, MCP-agent-continues, MCP-launcher-foundation, REC-weekly-baseline, REC-weekly-candidate, BUG-calendar-month-multiple y DOCS-skills-or-mcp |
 | `roadmap_detalle/` | Un fichero `<ID>.md` por cada fila cuyo detalle no cabe en ella | Cada fichero, con la PR que cierra su fila |
 
 Los `dev/handoff_*.md` que escribe `/handoff` no se versionan: lo que siga pendiente pasa a
@@ -93,8 +95,14 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 
 ## 2. Motor y funcionalidades
 
+Las prioridades de las filas que citan AGENTS, aquí y en la sección 4, son una propuesta del
+2026-12-27, por valorar.
+
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
+| REC-weekly-baseline | Una referencia que repite la semana, junto a la diaria, con datos de menos de un día. Hoy `compare` anuncia que gana a la referencia diaria aunque pierda contra repetir la semana | P2 | | S | No empezado. Hacen falta las dos: en algunas series gana la diaria | AGENTS punto 3.1 |
+| REC-weekly-candidate | Un candidato de `compare` con solo lags semanales cuando el horizonte es de una semana o más. Con datos de 15 y 30 minutos, los lags de hoy no llegan a la semana | P2 (por BUG-calendar-month-multiple) | | S | No empezado. Medido: gana al plan por defecto en 5 de los 7 casos con ese horizonte y pierde en los 2 de un día, así que no vale como regla | AGENTS punto 3.2 |
+| BUG-calendar-month-multiple | `select_calendar_features` no tiene en cuenta el multiplicador de la frecuencia: con tres años de datos, `h` y `min` reciben `month`, y `15min`, `30min` y `2h` no | P2 | REC-weekly-candidate | XS | No empezado. Arreglado antes que los lags, el error medio sube de 373 a 460 MW en la demanda de Victoria | AGENTS punto 3.3 |
 | FEAT-hpo | Un paso acotado de búsqueda de hiperparámetros con las funciones de skforecast, con su coste en `CostNotice` como los backtests. Hoy `compare()` solo ordena configuraciones fijas | P3 | | L | No empezado; desbloqueado desde skforecast 0.27 | [detalle](roadmap_detalle/FEAT-hpo.md) |
 | FEAT-ms-out-of-sample-residuals | Intervalos multiserie con residuos fuera de muestra (`set_out_sample_residuals`). Hoy usan residuos dentro de muestra y la cobertura real queda muy por debajo de la nominal (se mide y se avisa). Hace falta un tramo de validación: cambia el coste del backtest y los scripts | P3 | | M | No empezado; lo que D11 dejó fuera de la 0.5.0 | R05 (D11) |
 | FEAT-parquet | Leer Parquet por ruta en la CLI y el servidor MCP; la API ya lo admite como DataFrame. Es un formato habitual para exportar de un warehouse y conserva los tipos | P3 | D50 | M | No empezado. El alcance es del 2026-10-11: revisarlo | [detalle](roadmap_detalle/FEAT-parquet.md) |
@@ -109,8 +117,8 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 
 Cada fila cambia lo que lee el LLM: goldens con `/llm-context-change` y check de pago. Van
 juntas en una sola pasada parcial (cadena C3), con los escenarios que nombra cada detalle.
-Casi todas salen de las pasadas de pago de la 0.6.0, y ninguna trata de un número falso. Las respuestas
-citadas están en los informes `0.6.0_*.md` y en el registro de
+Casi todas salen de las pasadas de pago de la 0.6.0, y ninguna trata de un número falso. Las
+respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 `tools/ai/ask_context_reports/README.md`.
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
@@ -127,8 +135,12 @@ citadas están en los informes `0.6.0_*.md` y en el registro de
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
+| MCP-observed-exog-notice | Avisar en `backtest` y `compare` de que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir. En la demanda de Victoria se anuncia 226 con ellas y 313 sin ellas, sin aviso | P1 | D51 | XS | No empezado. `FutureExogNotice` solo dice qué necesita `forecast` | AGENTS punto 1 |
+| MCP-agent-continues | Que los textos del servidor dejen seguir al agente: poder escribir lo que sale de la fecha (festivos), qué hacer si nadie contesta y una invitación a mejorar el script de `get_code` | P2 | | S | No empezado. En las 2 sesiones del estudio, el agente dejó el servidor tras `profile`; la causa es una inferencia | AGENTS punto 2.1 a 2.3 |
+| MCP-launcher-foundation | El lanzador `skforecast-ai-mcp` no instala el extra `foundation`, así que `compare` deja fuera a Chronos-3, que en la demanda de Victoria da 206 frente a 313. Con el plugin no se puede añadir | P2 | D52 | S | No empezado | AGENTS punto 2.4 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
+| DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código) | P3 | | XS | No empezado. skforecast ya lo dice en su documentación. Revisar la regla si antes se hace MCP-agent-continues | AGENTS punto 4 |
 | DIST-directories | Fichas en directorios: awesome-mcp-servers, cursor.directory (después de DIST-manual-checks) y que la de mcprush.com siga la versión publicada | P4 | | XS | La PR de awesome-mcp-servers sigue abierta el 2026-12-27 | [punkpeye/awesome-mcp-servers#16493](https://github.com/punkpeye/awesome-mcp-servers/pull/16493) |
 | MCP-glama-tdqs-descriptions | Subir la nota de Glama (TDQS) con las descripciones de las herramientas: primero `get_code`, que fija el mínimo; después `profile` y `create_cv` | P4 | | S | No empezado. Con la 0.6.0, el servidor tiene un 4,1; techo estimado, 4,4. Pide repetir el check con agentes | [detalle](roadmap_detalle/MCP-glama-tdqs-descriptions.md) |
 
@@ -169,13 +181,15 @@ prioridad es la de su roadmap.
 ## 8. Decisiones pendientes
 
 Se cierran antes de implementar el elemento. Al cerrarse, si la decisión sigue condicionando
-el código pasa a la sección 10; si no, a la fila de su elemento. La siguiente es D51.
+el código pasa a la sección 10; si no, a la fila de su elemento. La siguiente es D53.
 
 | ID | Elemento | Pregunta y propuesta |
 |:--|:--|:--|
 | D48 | REL-anthropic-directory | Decide Joaquín. (A) Pedir la verificación de la organización y fijar las versiones con un `uv.lock` dentro del plugin; (B) dejar la ficha en la 0.4.2; (C) quitar el servidor del plugin del directorio, que no se recomienda. |
-| D49 | Todo | El orden y las cadenas de la sección 9 (propuesta del 2026-12-27, por valorar) |
+| D49 | Todo | El orden y las cadenas de la sección 9, y el nivel de las siete filas que citan AGENTS (propuesta del 2026-12-27, por valorar) |
 | D50 | FEAT-parquet, FEAT-excel | Un extra por formato o uno solo, que en ningún caso entra en el lanzador, y si se aceptan URLs. Para Excel, además, qué hoja se lee por defecto. Opciones en R06 "Leer Parquet y Excel por ruta". |
+| D51 | MCP-observed-exog-notice | Si es P1 o P2 (propuesta: P1, porque el error optimista sale sin aviso en un uso habitual), y si el aviso va también en la API de Python y en la CLI (sin propuesta) |
+| D52 | MCP-launcher-foundation | Decide Javier. (a) Incluir el extra `foundation` en el lanzador, que trae PyTorch y una descarga mucho mayor; (b) que el aviso de `compare` diga cómo añadirlo. Sin propuesta |
 
 ## 9. Orden de trabajo
 
@@ -189,9 +203,15 @@ Propuesta del 2026-12-27, por valorar (D49). Cómo se elige lo siguiente:
    comparten código o una validación que cuesta dinero o cuota.
 4. **Antes de publicar**, lo ligado a la publicación (sección 1).
 
-### P1 y P2
+### P1
 
-Ninguno abierto.
+1. MCP-observed-exog-notice (tras D51).
+
+### P2, en este orden
+
+1. MCP-agent-continues, con el anterior en la misma ronda del check con agentes (C1).
+2. MCP-launcher-foundation (tras D52).
+3. REC-weekly-baseline, REC-weekly-candidate y BUG-calendar-month-multiple (C2).
 
 ### P3 y P4
 
@@ -199,8 +219,14 @@ Sin orden fijo: se eligen por las cadenas, el esfuerzo y la demanda.
 
 ### Cadenas
 
-- **C1. Textos del servidor MCP:** TOOL-warehouse-scenario-run y MCP-glama-tdqs-descriptions.
-  Los dos piden el check con agentes: una sola ronda, con todos los textos ya cambiados.
+- **C1. Textos del servidor MCP:** MCP-observed-exog-notice, MCP-agent-continues, el aviso de
+  MCP-launcher-foundation si sale (b) en D52, MCP-glama-tdqs-descriptions y
+  TOOL-warehouse-scenario-run. Todos piden el check con agentes: una sola ronda, con los
+  textos ya cambiados. DOCS-skills-or-mcp va después de MCP-agent-continues.
+- **C2. Motor con horizontes largos:** REC-weekly-baseline, REC-weekly-candidate y
+  BUG-calendar-month-multiple, en ese orden. Se miden con `dev/agents_study/bench.py`. Las
+  dos primeras cambian el resumen de `compare`, que lee el LLM: van antes que la pasada de
+  pago de C3.
 - **C3. Contexto del LLM:** las filas de la sección 3, en una sola pasada parcial de pago.
 - **C4. Formatos de fichero:** FEAT-parquet y después FEAT-excel.
 
