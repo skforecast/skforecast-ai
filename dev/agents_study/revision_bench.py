@@ -8,12 +8,13 @@ Small experiments of `dev/agents_study/REVISION.md`, the review of
     python dev/agents_study/revision_bench.py weekly    # weekly lags, more series
     python dev/agents_study/revision_bench.py select    # what `compare` would choose
     python dev/agents_study/revision_bench.py added     # the 371 of the plan
+    python dev/agents_study/revision_bench.py naive     # day or week, by horizon
     python dev/agents_study/revision_bench.py mcp       # what the server says today
     python dev/agents_study/revision_bench.py chronos   # needs chronos-forecasting
 
 `month`, `weekly` and `select` take names of cases after the mode, to run
 only those. The error of each fold goes to `revision_results/<mode>.csv`
-(one row per fold), so the medians and the intervals can be repeated
+(one row per fold, or per horizon in `naive`), so the medians and the intervals can be repeated
 without running the models again.
 """
 
@@ -525,11 +526,39 @@ def chronos() -> None:
     save("chronos", pd.concat(frames))
 
 
+def naive() -> None:
+    """Repeat the day or the week, by horizon, in the last year (no model)."""
+    series = {case[:3]: case for case in CASES.values()}
+    horizons = (1, 1.5, 2, 3, 7, 14)
+    rows = []
+    for (dataset, column, freq), case in series.items():
+        frame, day, _ = load(case)
+        y = frame["y"].to_numpy()
+        span = min(365 * day, len(y) - 8 * day)
+        name = f"{dataset} {column} {freq}"
+        for days in horizons:
+            steps = int(days * day)
+            by_day, by_week = (
+                naive_folds(y, period * day, steps, span // steps).mean()
+                for period in (1, 7)
+            )
+            rows.append({
+                "case": name, "days": days, "folds": span // steps,
+                "day": by_day, "week": by_week,
+                "week against day": 100 * (by_week / by_day - 1),
+            })
+    table = pd.DataFrame(rows)
+    save("naive", table)
+    print(table.pivot(
+        index="case", columns="days", values="week against day"
+    ).round(1).to_string())
+
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     simple = {
         "exog": exog, "windows": windows, "added": added, "mcp": mcp,
-        "chronos": chronos,
+        "chronos": chronos, "naive": naive,
     }
     by_case = {"month": month, "weekly": weekly_lags, "select": select}
     if mode in simple:

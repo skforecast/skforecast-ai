@@ -1,6 +1,7 @@
 # Revisión de `PLAN.md` y `bench.py`
 
-Revisión independiente del 2026-12-27, sobre `4ae93e9`. No cambia el plan, `bench.py`, el roadmap
+Revisión independiente del 2026-12-27, sobre `4ae93e9`. Tiene en cuenta los cambios del plan y del roadmap de
+`a8ebf6e`, que llegó durante la revisión. No cambia el plan, `bench.py`, el roadmap
 ni el paquete. Los experimentos propios están en `revision_bench.py`, y el error de cada bloque,
 en `revision_results/`.
 
@@ -21,8 +22,10 @@ documentos, **[D]** lo deduzco.
 5. **Los cambios de texto para retener al agente (2.1 a 2.3) no tienen todavía una prueba que
    sirva.** El check del repositorio no da shell al agente, así que no puede irse. Con los mismos
    textos, sus 12 sesiones de la 0.6.0 siguen en el servidor hasta `forecast`.
-6. **Para Chronos-3, corregir ya el aviso y no meter PyTorch en el lanzador**: en Linux son más
-   de 2,6 GB de descarga.
+6. **La referencia semanal hace falta, junto a la diaria**, como dice el plan: cuál gana depende de la
+   serie. Cuesta más de lo previsto (M).
+7. **Para Chronos-3, corregir el aviso y no meter PyTorch en el lanzador**: en Linux son más de
+   2,6 GB de descarga. En Mac, antes hay que cerrar BUG-macos-libomp.
 
 ## Veredicto por punto
 
@@ -32,8 +35,8 @@ documentos, **[D]** lo deduzco.
 | 2.1. Tres casos en la regla 5 | **Cambiar** | Permitir solo festivos y lo que se calcula con la fecha. Quitar "o se estima": el servidor no puede medir un plan con valores estimados | P2 | S |
 | 2.2. Invitar a mejorar el script | **Medir antes** | Choca con la regla 8 y con "toda cifra sale de una respuesta", que el plan no toca. Sin prueba de que retenga a nadie | P3 | S |
 | 2.3. Qué hacer si nadie contesta | **Cambiar** | Limitarlo a las exógenas. Escrito en general, daría permiso para saltarse el coste, las licencias y los datos con problemas | P2, con 2.1 | XS |
-| 2.4. Chronos-3 en el lanzador | **Cambiar** | Aviso correcto para `uvx` ahora, y un extra opcional en el lanzador. No incluirlo por defecto | P2 | XS y S |
-| 3.1. Referencia semanal | **Cambiar** | El problema es real, pero basta una sola referencia elegida por el horizonte. Dos cambian el esquema público y el resumen | P2 | S |
+| 2.4. Chronos-3 en el lanzador | **Cambiar** | Aviso correcto para `uvx`, tras BUG-macos-libomp, y un extra opcional en el lanzador. No incluirlo por defecto | P2 | XS y S |
+| 3.1. Referencia semanal | **Hacer**, con las dos | El plan acierta: cuál gana depende de la serie, no del horizonte. Pero cuesta más de lo previsto: cambia un esquema público, el resumen y lo que lee el LLM | P2 | M |
 | 3.2. Candidato semanal | **Cambiar** | Solo con datos de menos de una hora y horizonte de una semana o más | P2 | S a M |
 | 3.3. `month` | **Hacer**, el primero y solo | Es un fallo, está aislado y no hay motivo para que espere a 3.2 | P2 | XS |
 | 4. Skills o servidor | **Hacer** | Decisión editorial, barata. Esperar a cerrar 2.1 y 2.4 para no escribirla dos veces | P3 | XS |
@@ -199,6 +202,26 @@ No. Con `month` en el plan por defecto [M]:
 - Incumple la regla del plan (ninguno peor de un 5 %). Esa regla compara medias que un bloque puede
   mover: propongo exigir además que el intervalo no incluya el cero.
 
+### Referencia semanal: ¿hacen falta las dos?
+
+Sí. Error de repetir la semana frente a repetir el día, con bloques seguidos durante el último año (en
+negativo, gana la semana) [M]:
+
+| Series | 1 día | 36 horas | 3 días | 7 días | 14 días |
+|:--|--:|--:|--:|--:|--:|
+| Demanda de Victoria | -4 % | -17 % | -31 % | -25 % | -31 % |
+| Bicis | -20 % | -31 % | -41 % | -30 % | -30 % |
+| Demanda de Alemania, España, Italia y Portugal | -21 a -33 % | -34 a -44 % | -44 a -54 % | -33 a -42 % | -35 a -41 % |
+| Demanda de Francia | +38 % | +16 % | -5 % | -2 % | -17 % |
+| Transformadores (ETTm1 y ETTm2, 4 series) | +39 a +71 % | +28 a +52 % | +20 a +34 % | +4 a +14 % | -3 a +3 % |
+| Calidad del aire (NO2 y O3) | +15 y +28 % | +11 y +22 % | +6 y +17 % | -3 y +1 % | 0 y +2 % |
+
+- **No vale elegir por el horizonte**: en la demanda y en las bicis la semana gana ya a un día. Coincide con la
+  medida del artículo py84 que recoge el plan (36 horas: 93,0 el día y 64,7 la semana).
+- Las filas de un día del plan (Victoria y bicis) dicen lo contrario, pero son solo 12 días seguidos.
+- **Alternativa más barata**: una sola referencia, elegida con la historia anterior a los bloques. Mantiene el
+  esquema, pero esconde la otra y añade una decisión que explicar. Prefiero las dos.
+
 ### ¿Cómo relajar la regla 5 sin que vuelvan los valores inventados?
 
 **Qué dicen los registros** (`tools/mcp/README.md`) [C]:
@@ -279,10 +302,12 @@ real del 16 al 100 %) ni por qué. Además:
 
 ### D49, orden y niveles
 
-De acuerdo con los niveles, salvo MCP-observed-exog-notice (P2, ver D51) y el 2.2 (P3). El orden cambia:
+De acuerdo con los niveles, salvo MCP-observed-exog-notice (P2, ver D51) y el 2.2 (P3). BUG-macos-libomp, que es
+posterior al plan y no he revisado, sigue el primero. Después:
 
 1. BUG-calendar-month-multiple, solo. Quitarle "Requiere REC-weekly-candidate".
-2. MCP-observed-exog-notice y el aviso de MCP-launcher-foundation, en la misma ronda del check.
+2. MCP-observed-exog-notice y, una vez cerrado BUG-macos-libomp, el aviso de MCP-launcher-foundation, en la
+   misma ronda del check.
 3. REC-weekly-baseline y REC-weekly-candidate, antes de la pasada de pago de C3.
 4. MCP-agent-continues: primero 2.1 y 2.3; el 2.2, solo tras medir una base.
 5. DOCS-skills-or-mcp.
@@ -300,9 +325,12 @@ De acuerdo con los niveles, salvo MCP-observed-exog-notice (P2, ver D51) y el 2.
 
 ### D52, Chronos-3 en el lanzador
 
-**La opción (b) ahora, y una (c) nueva después. No la (a).**
+**Primero la (b), y después una (c) nueva. No la (a).**
 
 - (b) Que el aviso de `compare` use el texto con `uvx --with` que ya tienen los errores. XS.
+- **Las tres esperan a BUG-macos-libomp**, también la (b): seguir el aviso en un Mac pone PyTorch y LightGBM en el
+  mismo proceso, y el roadmap ha medido que así se cierra o se queda colgado [C y D]. En Linux no pasa: he
+  usado los dos en el mismo entorno, aunque no en el mismo proceso.
 - (c) Un extra en el lanzador: `uvx "skforecast-ai-mcp[foundation]"`. Quien usa el plugin tendría que
   añadir el servidor a mano, como hoy con cualquier otra opción.
 - (a) no compensa: en Linux, PyTorch desde PyPI trae CUDA: en total, **más de 2,6 GB** de descarga; en Mac, 125 MB
@@ -341,13 +369,6 @@ Escenarios `compare`, `compare_default`, `compare_many`, `compare_no_baseline` y
 **Sin agentes, antes de hacer 3.2 una regla**: 3 datasets más de 5 a 30 minutos que no sean demanda ni
 transformadores.
 
-### Referencia semanal: por qué una y no dos
-
-En los 18 casos con horizonte de una semana o más, repetir la semana es mejor que repetir el día en 15. En los
-2 de un día, es peor en los dos [M]. Una sola referencia según el horizonte acierta en 17 de 20 y no cambia el
-esquema ni el resumen. Pierde en ETTm1 y ETTm2 HUFL y en Francia a 7 días, entre un 14 y un 17 %. Si eso no se
-acepta, hacen falta las dos y el esfuerzo pasa a M.
-
 ## Lo que no he podido comprobar
 
 - **Las sesiones originales**, que solo están en el Mac. De ellas sé lo que cuenta el estudio.
@@ -355,6 +376,8 @@ acepta, hacen falta las dos y el esfuerzo pasa a M.
 - **Por qué cambian un poco cuatro filas** de `others`. No he podido ejecutarlo en un Mac.
 - **El efecto de `month` a 15 minutos**, y a 30 en otra serie que no sea Victoria.
 - **Varias series y datos diarios**, que el plan tampoco midió.
+- **Nada de macOS**: ni BUG-macos-libomp, ni las medidas nuevas del artículo py84 con Chronos-3 (39,0 frente a
+  50,9), que no salen de `bench.py`.
 - **Si Chronos-3 vio estos datos** al entrenarse.
 - El plan cita `dev/roadmap_detalle/STUDY-agents-best-error.md` de skforecast: no está en el commit
   `7d82b85b4`. El resto del estudio sí lo he leído.
@@ -371,6 +394,7 @@ python dev/agents_study/revision_bench.py added    # el 371
 python dev/agents_study/revision_bench.py weekly   # 20 casos, unos 4 min
 python dev/agents_study/revision_bench.py select   # qué elige compare, unos 3 min
 python dev/agents_study/revision_bench.py month    # 12 casos, unos 4 min
+python dev/agents_study/revision_bench.py naive    # repetir el día o la semana
 python dev/agents_study/revision_bench.py mcp      # avisos del servidor
 python dev/agents_study/revision_bench.py chronos  # necesita el extra foundation
 ```
