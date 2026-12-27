@@ -1,0 +1,157 @@
+case,start,mae
+"no exog, trained in each fold",2013-12-17 13:00:00+00:00,651.4568
+"no exog, trained in each fold",2013-12-31 13:00:00+00:00,534.8619
+"no exog, trained in each fold",2014-01-14 13:00:00+00:00,1687.2947
+"no exog, trained in each fold",2014-01-28 13:00:00+00:00,805.4739
+"no exog, trained in each fold",2014-02-11 13:00:00+00:00,310.8373
+"no exog, trained in each fold",2014-02-25 13:00:00+00:00,252.3856
+"no exog, trained in each fold",2014-03-11 13:00:00+00:00,190.2267
+"no exog, trained in each fold",2014-03-25 13:00:00+00:00,190.5229
+"no exog, trained in each fold",2014-04-08 13:00:00+00:00,287.9374
+"no exog, trained in each fold",2014-04-22 13:00:00+00:00,302.7828
+"no exog, trained in each fold",2014-05-06 13:00:00+00:00,231.9638
+"no exog, trained in each fold",2014-05-20 13:00:00+00:00,234.8793
+"no exog, trained in each fold",2014-06-03 13:00:00+00:00,355.109
+"no exog, trained in each fold",2014-06-17 13:00:00+00:00,328.8429
+"no exog, trained in each fold",2014-07-01 13:00:00+00:00,242.0202
+"no exog, trained in each fold",2014-07-15 13:00:00+00:00,332.0665
+"no exog, trained in each fold",2014-07-29 13:00:00+00:00,557.8341
+"no exog, trained in each fold",2014-08-12 13:00:00+00:00,263.6659
+"no exog, trained in each fold",2014-08-26 13:00:00+00:00,251.6763
+"no exog, trained in each fold",2014-09-09 13:00:00+00:00,290.9748
+"no exog, trained in each fold",2014-09-23 13:00:00+00:00,213.3184
+"no exog, trained in each fold",2014-10-07 13:00:00+00:00,206.3419
+"no exog, trained in each fold",2014-10-21 13:00:00+00:00,247.1601
+"no exog, trained in each fold",2014-11-04 13:00:00+00:00,259.3971
+"no exog, trained in each fold",2014-11-18 13:00:00+00:00,281.2642
+"no exog, trained in each fold",2014-12-02 13:00:00+00:00,194.9894
+"no exog, trained once",2013-12-17 13:00:00+00:00,651.4568
+"no exog, trained once",2013-12-31 13:00:00+00:00,606.994
+"no exog, trained once",2014-01-14 13:00:00+00:00,1150.4794
+"no exog, trained once",2014-01-28 13:00:00+00:00,833.0017
+"no exog, trained once",2014-02-11 13:00:00+00:00,255.3885
+"no exog, trained once",2014-02-25 13:00:00+00:00,270.3153
+"no exog, trained once",2014-03-11 13:00:00+00:00,235.4248
+"no exog, trained once",2014-03-25 13:00:00+00:00,188.6603
+"no exog, trained once",2014-04-08 13:00:00+00:00,265.9354
+"no exog, trained once",2014-04-22 13:00:00+00:00,307.1266
+"no exog, trained once",2014-05-06 13:00:00+00:00,400.3114
+"no exog, trained once",2014-05-20 13:00:00+00:00,187.5226
+"no exog, trained once",2014-06-03 13:00:00+00:00,314.7108
+"no exog, trained once",2014-06-17 13:00:00+00:00,146.6554
+"no exog, trained once",2014-07-01 13:00:00+00:00,218.7465
+"no exog, trained once",2014-07-15 13:00:00+00:00,520.9388
+"no exog, trained once",2014-07-29 13:00:00+00:00,549.885
+"no exog, trained once",2014-08-12 13:00:00+00:00,229.0111
+"no exog, trained once",2014-08-26 13:00:00+00:00,319.4649
+"no exog, trained once",2014-09-09 13:00:00+00:00,258.4288
+"no exog, trained once",2014-09-23 13:00:00+00:00,250.0992
+"no exog, trained once",2014-10-07 13:00:00+00:00,202.0831
+"no exog, trained once",2014-10-21 13:00:00+00:00,237.5442
+"no exog, trained once",2014-11-04 13:00:00+00:00,250.0823
+"no exog, trained once",2014-11-18 13:00:00+00:00,234.5796
+"no exog, trained once",2014-12-02 13:00:00+00:00,210.6034
+"observed, trained in each fold",2013-12-17 13:00:00+00:00,398.9868
+"observed, trained in each fold",2013-12-31 13:00:00+00:00,347.6203
+"observed, trained in each fold",2014-01-14 13:00:00+00:00,2718.6277
+"observed, trained in each fold",2014-01-28 13:00:00+00:00,580.7704
+"observed, trained in each fold",2014-02-11 13:00:00+00:00,208.1346
+"observed, trained in each fold",2014-02-25 13:00:00+00:00,207.7509
+"observed, trained in each fold",2014-03-11 13:00:00+00:00,161.5929
+"observed, trained in each fold",2014-03-25 13:00:00+00:00,139.8103
+"observed, trained in each fold",2014-04-08 13:00:00+00:00,175.1961
+"observed, trained in each fold",2014-04-22 13:00:00+00:00,194.5542
+"observed, trained in each fold",2014-05-06 13:00:00+00:00,200.0231
+"observed, trained in each fold",2014-05-20 13:00:00+00:00,220.0294
+"observed, trained in each fold",2014-06-03 13:00:00+00:00,326.9745
+"observed, trained in each fold",2014-06-17 13:00:00+00:00,139.8918
+"observed, trained in each fold",2014-07-01 13:00:00+00:00,152.9389
+"observed, trained in each fold",2014-07-15 13:00:00+00:00,211.7404
+"observed, trained in each fold",2014-07-29 13:00:00+00:00,215.4298
+"observed, trained in each fold",2014-08-12 13:00:00+00:00,204.8723
+"observed, trained in each fold",2014-08-26 13:00:00+00:00,240.7017
+"observed, trained in each fold",2014-09-09 13:00:00+00:00,211.7913
+"observed, trained in each fold",2014-09-23 13:00:00+00:00,226.6346
+"observed, trained in each fold",2014-10-07 13:00:00+00:00,273.4287
+"observed, trained in each fold",2014-10-21 13:00:00+00:00,181.4753
+"observed, trained in each fold",2014-11-04 13:00:00+00:00,203.0995
+"observed, trained in each fold",2014-11-18 13:00:00+00:00,215.7624
+"observed, trained in each fold",2014-12-02 13:00:00+00:00,157.0992
+"observed, trained once",2013-12-17 13:00:00+00:00,398.9868
+"observed, trained once",2013-12-31 13:00:00+00:00,381.6216
+"observed, trained once",2014-01-14 13:00:00+00:00,462.3079
+"observed, trained once",2014-01-28 13:00:00+00:00,514.3521
+"observed, trained once",2014-02-11 13:00:00+00:00,194.7679
+"observed, trained once",2014-02-25 13:00:00+00:00,221.799
+"observed, trained once",2014-03-11 13:00:00+00:00,198.841
+"observed, trained once",2014-03-25 13:00:00+00:00,151.485
+"observed, trained once",2014-04-08 13:00:00+00:00,196.7594
+"observed, trained once",2014-04-22 13:00:00+00:00,247.1175
+"observed, trained once",2014-05-06 13:00:00+00:00,185.36
+"observed, trained once",2014-05-20 13:00:00+00:00,234.0286
+"observed, trained once",2014-06-03 13:00:00+00:00,335.5435
+"observed, trained once",2014-06-17 13:00:00+00:00,135.1427
+"observed, trained once",2014-07-01 13:00:00+00:00,156.1029
+"observed, trained once",2014-07-15 13:00:00+00:00,206.793
+"observed, trained once",2014-07-29 13:00:00+00:00,247.0092
+"observed, trained once",2014-08-12 13:00:00+00:00,224.1699
+"observed, trained once",2014-08-26 13:00:00+00:00,241.8549
+"observed, trained once",2014-09-09 13:00:00+00:00,224.3682
+"observed, trained once",2014-09-23 13:00:00+00:00,239.2796
+"observed, trained once",2014-10-07 13:00:00+00:00,698.9405
+"observed, trained once",2014-10-21 13:00:00+00:00,164.288
+"observed, trained once",2014-11-04 13:00:00+00:00,204.9392
+"observed, trained once",2014-11-18 13:00:00+00:00,204.3825
+"observed, trained once",2014-12-02 13:00:00+00:00,179.3141
+"usual, trained in each fold",2013-12-17 13:00:00+00:00,493.4471
+"usual, trained in each fold",2013-12-31 13:00:00+00:00,511.2001
+"usual, trained in each fold",2014-01-14 13:00:00+00:00,799.8228
+"usual, trained in each fold",2014-01-28 13:00:00+00:00,807.8975
+"usual, trained in each fold",2014-02-11 13:00:00+00:00,392.2107
+"usual, trained in each fold",2014-02-25 13:00:00+00:00,362.6995
+"usual, trained in each fold",2014-03-11 13:00:00+00:00,230.0133
+"usual, trained in each fold",2014-03-25 13:00:00+00:00,189.4424
+"usual, trained in each fold",2014-04-08 13:00:00+00:00,195.2327
+"usual, trained in each fold",2014-04-22 13:00:00+00:00,261.0634
+"usual, trained in each fold",2014-05-06 13:00:00+00:00,168.1222
+"usual, trained in each fold",2014-05-20 13:00:00+00:00,204.9079
+"usual, trained in each fold",2014-06-03 13:00:00+00:00,246.0653
+"usual, trained in each fold",2014-06-17 13:00:00+00:00,150.634
+"usual, trained in each fold",2014-07-01 13:00:00+00:00,202.1535
+"usual, trained in each fold",2014-07-15 13:00:00+00:00,251.1297
+"usual, trained in each fold",2014-07-29 13:00:00+00:00,215.2351
+"usual, trained in each fold",2014-08-12 13:00:00+00:00,175.0736
+"usual, trained in each fold",2014-08-26 13:00:00+00:00,261.0992
+"usual, trained in each fold",2014-09-09 13:00:00+00:00,251.9294
+"usual, trained in each fold",2014-09-23 13:00:00+00:00,180.2251
+"usual, trained in each fold",2014-10-07 13:00:00+00:00,184.5048
+"usual, trained in each fold",2014-10-21 13:00:00+00:00,191.6122
+"usual, trained in each fold",2014-11-04 13:00:00+00:00,221.2614
+"usual, trained in each fold",2014-11-18 13:00:00+00:00,261.1958
+"usual, trained in each fold",2014-12-02 13:00:00+00:00,193.8274
+"usual, trained once",2013-12-17 13:00:00+00:00,493.4471
+"usual, trained once",2013-12-31 13:00:00+00:00,500.5766
+"usual, trained once",2014-01-14 13:00:00+00:00,748.4715
+"usual, trained once",2014-01-28 13:00:00+00:00,768.4456
+"usual, trained once",2014-02-11 13:00:00+00:00,331.2543
+"usual, trained once",2014-02-25 13:00:00+00:00,378.3418
+"usual, trained once",2014-03-11 13:00:00+00:00,232.8073
+"usual, trained once",2014-03-25 13:00:00+00:00,205.7298
+"usual, trained once",2014-04-08 13:00:00+00:00,191.5198
+"usual, trained once",2014-04-22 13:00:00+00:00,310.0335
+"usual, trained once",2014-05-06 13:00:00+00:00,189.958
+"usual, trained once",2014-05-20 13:00:00+00:00,189.7
+"usual, trained once",2014-06-03 13:00:00+00:00,294.1512
+"usual, trained once",2014-06-17 13:00:00+00:00,154.5523
+"usual, trained once",2014-07-01 13:00:00+00:00,191.5724
+"usual, trained once",2014-07-15 13:00:00+00:00,245.0313
+"usual, trained once",2014-07-29 13:00:00+00:00,221.7993
+"usual, trained once",2014-08-12 13:00:00+00:00,218.0144
+"usual, trained once",2014-08-26 13:00:00+00:00,300.6369
+"usual, trained once",2014-09-09 13:00:00+00:00,258.2944
+"usual, trained once",2014-09-23 13:00:00+00:00,203.0072
+"usual, trained once",2014-10-07 13:00:00+00:00,186.1179
+"usual, trained once",2014-10-21 13:00:00+00:00,171.5995
+"usual, trained once",2014-11-04 13:00:00+00:00,227.2013
+"usual, trained once",2014-11-18 13:00:00+00:00,233.1465
+"usual, trained once",2014-12-02 13:00:00+00:00,185.3084
