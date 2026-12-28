@@ -15,10 +15,6 @@ from skforecast_ai._macos_libomp import _bundled_libomp_dir
 
 ROOT = Path(__file__).resolve().parent.parent
 LAUNCHER = ROOT / "packages" / "skforecast-ai-mcp"
-RUN_LAUNCHER = (
-    f"import sys; sys.path.insert(0, {str(LAUNCHER)!r}); "
-    f"from skforecast_ai_mcp import main; main()"
-)
 
 # Replaces `os.execve` before anything of the package is imported (its
 # `__init__` could call it) and then the relaunch, so a call is recorded on

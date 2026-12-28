@@ -47,7 +47,6 @@ Color tokens
   --orange: #f79939;
   --orange-ink: #b35a06;
   --btn-ink: #1f1405;
-  --header: #001633;
   --stage: #0b1a30;
   --stage-panel: #10233f;
   --stage-line: #203454;
@@ -514,19 +513,6 @@ Components
   line-height: 1.55;
 }
 
-/* Text for screen readers only */
-.sk-home .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .sk-home .g-grid {
   stroke: #1a2d4b;
   stroke-width: 1;
@@ -720,22 +706,6 @@ Components
   color: #8796ad;
 }
 
-.sk-home .replay {
-  font: 600 12px var(--display);
-  color: #c3cedd;
-  background: #16243a;
-  border: 1px solid #2a3a55;
-  border-radius: 6px;
-  padding: 3px 10px;
-  cursor: pointer;
-  margin-left: -60px;
-}
-
-.sk-home .replay:hover {
-  color: #fff;
-  border-color: var(--orange);
-}
-
 .sk-home .window pre {
   margin: 0;
   padding: 20px 22px;
@@ -745,14 +715,6 @@ Components
   color: var(--code-ink);
   overflow-x: auto;
   min-height: 330px;
-}
-
-.sk-home .window .grp {
-  display: block;
-}
-
-.sk-home .window .grp + .grp {
-  margin-top: 1.6em;
 }
 
 .sk-home .cursor {
