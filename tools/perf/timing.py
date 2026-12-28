@@ -71,6 +71,7 @@ API_CALLS = [
 MCP_TOOLS = [
     "profile", "plan", "refine_plan", "create_cv", "backtest", "compare",
     "forecast", "get_code", "get_failure", "list_objects", "describe_object",
+    "get_skill",
 ]
 # Label of each package in the split, and the import names it covers.
 PACKAGES = {
@@ -433,6 +434,7 @@ async def _session(client, profile_arguments: dict, steps: int, exog_path) -> di
     await call("get_failure", {"object_id": comparison["id"]})
     await call("list_objects", {})
     await call("describe_object", {"object_id": comparison["id"]})
+    await call("get_skill", {"name": "hyperparameter-optimization"})
     return times
 
 

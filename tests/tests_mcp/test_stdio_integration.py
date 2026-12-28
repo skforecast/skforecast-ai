@@ -416,7 +416,7 @@ def test_stdio_launcher_answers_the_handshake_and_waits_for_the_core(
     `skforecast-ai-mcp` with `--allow-project-dir` and the project in
     `CLAUDE_PROJECT_DIR`. It answers the handshake (`initialize`, or
     `server/discover` as Claude Code 2.1.296 opens) as skforecast-ai, lists
-    the 11 tools, and a `profile` sent right after `tools/list`, while the
+    the 12 tools, and a `profile` sent right after `tools/list`, while the
     core may still be importing in the background, waits for it and returns
     the profile of the Python API.
     """
@@ -456,5 +456,5 @@ def test_stdio_launcher_answers_the_handshake_and_waits_for_the_core(
     expected = ForecastingAssistant().profile(path, target="x")
 
     assert (server.name, server.version) == ("skforecast-ai", __version__)
-    assert len(tools.tools) == 11
+    assert len(tools.tools) == 12
     assert profile["summary"] == expected.describe()

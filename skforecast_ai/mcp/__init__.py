@@ -12,6 +12,7 @@ from .models import (
     FailureResult,
     ObjectInfo,
     ObjectList,
+    SkillResult,
     ToolNotice,
     ToolResult,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "FailureResult",
     "ObjectInfo",
     "ObjectList",
+    "SkillResult",
     "ToolNotice",
     "ToolResult",
     "create_server",

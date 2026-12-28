@@ -26,6 +26,7 @@ Every tool that creates an object returns a [`ToolResult`][skforecast_ai.mcp.mod
 | `get_failure` | `object_id` (`details.failure_id` of an error, or a comparison), `candidate` (required with a comparison) | a [`FailureResult`][skforecast_ai.mcp.models.FailureResult]: the traceback and the code of a failed run |
 | `list_objects` | `kind` | an [`ObjectList`][skforecast_ai.mcp.models.ObjectList] |
 | `describe_object` | `object_id` | the `ToolResult` that created the object |
+| `get_skill` | `name` (one of the [skills of skforecast](../user-guides/skills.md) that ship with the package), `reference` (the name of one of its reference files; null for its `SKILL.md`) | a [`SkillResult`][skforecast_ai.mcp.models.SkillResult]: the text of that file, the names of the reference files of the skill and the version of skforecast it describes |
 
 `compare` ranks the candidates by its `metric`; without one, by the metric chosen for the plan of the strategy (`metric` of `plan` or `refine_plan`), and otherwise by the metric selected from the data (`compare()` in Python, which takes no plan, uses the metric selected from the data). A candidate whose arguments do not match the schema of the tool (an unknown key, a forecaster that does not exist) or that names a foundation model the server does not run is rejected with the whole call, before anything runs. A candidate that passes those checks and whose configuration is not valid (an unknown estimator, arguments the forecaster cannot use) is ranked last with its error, as in Python, and `get_failure` returns why it failed. `compare` sends a progress notification when each candidate starts and ends (`2 * completed + started` over `2 * total`). Every tool that runs the core also sends one every 5 seconds while its worker thread is busy, to a client that asked for progress: `k` notifications after an event of progress `p` send `p + k / (k + 1)` (from 0, with no total, for a call without events), so the values grow without reaching the next event, and the message names what runs and for how long ("ForecasterStats: running (35 s)"). A cancelled `compare` stops before its next candidate; any other cancelled call waits for its work to end. A cancelled call registers nothing. While a call runs, only `get_code`, `get_failure`, `list_objects` and `describe_object` answer; the other tools wait their turn.
 
@@ -44,6 +45,7 @@ The `notices` of a response are the warnings the call emitted, deduplicated, wit
 - The server keeps at most 256 objects and about 1 GB of them (`--max-objects`, `--max-memory-mb`); beyond that, the least recently used ones are removed and their ids raise `unknown_id` saying so. Objects built from a removed one keep working.
 - Ids do not survive a restart of the server: an id of a previous run raises `unknown_id` saying so.
 - A summary, a script or a failure longer than 20,000 characters is cut in the response, and the full text is written to the output directory (`files`).
+- `get_skill` returns whole files, one per call: the longest one has about 25,000 characters.
 - Calls run one at a time; a call waits for the previous one to end.
 - CSV files larger than `--max-file-mb` (256 MB by default) are rejected before being read, and `plan` and `refine_plan` reject a `steps` longer than the longest series of the profile (`invalid_argument`). `create_cv` rejects `skip_folds` for a `ForecasterStats` plan, which skforecast refits in every fold, and `fixed_train_size` with `refit` false or null for any other plan, where it has no effect (`invalid_argument`; the Python API warns instead).
 - The output directory (`--output-dir`, by default a new temporary directory that is kept when the server stops) is also the working directory of the server.
@@ -85,3 +87,4 @@ An error of `profile` about the content of the file (repeated dates with differe
         - FailureResult
         - ObjectInfo
         - ObjectList
+        - SkillResult

@@ -94,6 +94,7 @@ def test_tools_do_not_modify_registered_objects(tmp_path):
         )
         await checked("describe_object", {"object_id": profile["id"]})
         await checked("list_objects", {})
+        await checked("get_skill", {"name": "drift-detection"})
 
     run_session(server, steps)
 
