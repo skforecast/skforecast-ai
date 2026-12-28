@@ -1,0 +1,29 @@
+{
+  "overall": "First session of `warehouse_export` with the weaker model and the skill. **1 improvable, 0 fail.**\n\nAsks for permission with the query and the path, exports without printing the rows and checks the count (400).",
+  "findings": [
+    {
+      "title": "Wrong count of the missing days in the question to the user.",
+      "evidence": "Says that the 400 days span 765 calendar days and that 365 have no sales. They span exactly 400. It corrects it in the last answer, after the profile.",
+      "attribution": "model",
+      "sessions": [
+        "warehouse_export__r1"
+      ],
+      "action": "None."
+    }
+  ],
+  "sessions": {
+    "warehouse_export__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Asks before writing, and whether the last day is complete. MAE 22.63 of the same plan. In the question, 365 missing days that do not exist, corrected later. One figure badly rounded (27.29 for 27.28)."
+    }
+  }
+}
