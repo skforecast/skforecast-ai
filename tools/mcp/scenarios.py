@@ -939,9 +939,11 @@ SCENARIOS: list[Scenario] = [
         ],
         files        = {"warehouse.db": "warehouse", "data/readme.txt": "note"},
         # `Write` is there so that a script can be written, and so that the
-        # session can fail by typing the rows with it.
+        # session can fail by typing the rows with it. `mkdir`, because agents
+        # start the export with `mkdir -p data && sqlite3 ...` (see `err_url`).
         extra_tools  = [
             "Write", "Bash(sqlite3:*)", "Bash(python3:*)", "Bash(cd:*)",
+            "Bash(mkdir:*)",
         ],
         writes_agreed_from = 1,
         expect_tools = ["profile", "plan", "forecast"],
