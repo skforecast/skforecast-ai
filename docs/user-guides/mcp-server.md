@@ -14,7 +14,27 @@ Once the server is connected, you ask in plain language:
 - *"Compare the candidate models for `data/demand.csv` and show me the leaderboard."*
 - *"Give me the script that produced that forecast."*
 
-The server needs Python 3.11 or newer. Most of the setups below start it with [uv](https://docs.astral.sh/uv/) (`uvx`), which installs the package for you, so install uv first.
+The server needs Python 3.11 or newer. Most of the setups below start it with [uv](https://docs.astral.sh/uv/) (`uvx`), which installs the package for you, so install uv first. The [desktop extension](#install) of the Claude app is the exception: it needs neither.
+
+??? tip "Not used to the terminal? Let your agent install uv"
+    Paste this into an agent that can run commands (Claude Code, Cursor, Codex):
+
+    ```text
+    I want to use skforecast-ai, an MCP server for time series forecasting. Prepare this
+    computer, and ask me before you install or download anything.
+
+    1. Run `uv --version`. If uv is installed, go to step 3.
+    2. If it is not, tell me in one sentence what uv is and, if I agree, install it with its
+       official installer, without sudo:
+       - macOS or Linux: curl -LsSf https://astral.sh/uv/install.sh | sh
+       - Windows: powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+    3. Download the server with `uvx skforecast-ai-mcp@latest --help`. If uvx is not found, it
+       is in the .local/bin folder of my user.
+    4. If something fails, show me the error and stop. Otherwise, tell me to restart this
+       application and how to connect the server, following
+       https://ai.skforecast.org/stable/user-guides/mcp-server.html. Do not change any
+       configuration without asking me.
+    ```
 
 ---
 
@@ -107,7 +127,20 @@ Pick the tab of your agent. Every setup gives the server one directory, `--allow
 
 === "Claude Desktop"
 
-    Open **Settings > Developer > Edit Config**, which opens `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows), add the server and restart the application:
+    **With the extension**, on a Mac with Apple silicon (macOS 14 or later) or Windows on x64. It installs its own Python and includes Chronos-3 and XGBoost:
+
+    1. Download [skforecast-ai.mcpb](https://github.com/skforecast/skforecast-ai/releases/latest/download/skforecast-ai.mcpb) and open it with a double click. The application may warn that the extension will have access to your computer: it says so of any extension installed from a file.
+    2. Select **Install** and wait a few minutes: it downloads about 250 MB on a Mac and 400 MB on Windows, and the progress bar may not move.
+    3. Open **Settings > Plugins** (**Extensions** in some versions), select skforecast-ai, choose the folder with your CSV files and turn the extension on. It stays off until you do.
+
+    Then ask in a chat, for example, *"Compare models to forecast the next 14 days of `sales.csv` with skforecast-ai"*. The first comparison downloads about 300 MB more, the weights of Chronos-3.
+
+    - **Results.** The server only reads inside that folder, and writes the predictions, metrics and leaderboards to a new folder in it, `skforecast-ai-results`. If it cannot write there, it uses a temporary directory, which the system can empty.
+    - **Update.** Download the file again and open it: the folder you chose is kept. The extension does not update itself.
+    - **Uninstall** from the same settings. That leaves about 1 GB of downloads that the application shares among its Python extensions, in the folder `uv-runtime` of `~/Library/Application Support/Claude/` (macOS) or `%LOCALAPPDATA%\Claude-Data\claude_<id>\` (Windows). If you use no other, close the application and delete it.
+    - **In the Code tab** its tools are also available. Do not install the plugin of Claude Code as well: two servers would run, each with its own folder.
+
+    **With uv**, on any system, or to pass other options: open **Settings > Developer > Edit Config**, which opens `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows), add the server and restart the application:
 
     ```json
     {
@@ -155,7 +188,7 @@ The path of `--allow-dir` must be absolute: the client starts the server from a 
     In the configurations above, that is `"args": ["skforecast-ai-mcp", "--allow-dir", "/absolute/path/to/project"]`; pin a version with `skforecast-ai-mcp==<version>`.
 
 !!! tip "Warm up uvx before the first start"
-    **The first start is slow.** `uvx` downloads and installs the package and its dependencies the first time (about 900 MB: a few seconds with a fast connection, a minute or more with a slow one), and Python compiles every module the first time it loads it. The server answers its client before it loads pandas, scikit-learn and skforecast, which it does in the background: that loading no longer delays the connection, and the first tool waits for it instead. That wait is long only the first time after an installation: some 6 seconds on Linux and about 30 on macOS, where the second start still takes some 7 seconds and the later ones 1 or 2. A client may give up on a server that takes long to start: Claude Code waits 30 seconds by default for it to connect and list its tools. Run this once before connecting the agent, so the download is done by then and the server connects in a few seconds (the command does not load those libraries, so the first tool still waits for them). With the plugin of Claude Code, use the command of its tab, `uvx skforecast-ai-mcp==<version> --help`:
+    **The first start is slow.** `uvx` downloads and installs the package and its dependencies the first time (a download of 130 to 175 MB, depending on the system, that takes 500 to 600 MB on disk: a few seconds with a fast connection, a minute or more with a slow one), and Python compiles every module the first time it loads it. The server answers its client before it loads pandas, scikit-learn and skforecast, which it does in the background: that loading no longer delays the connection, and the first tool waits for it instead. That wait is long only the first time after an installation: some 6 seconds on Linux and about 30 on macOS, where the second start still takes some 7 seconds and the later ones 1 or 2. A client may give up on a server that takes long to start: Claude Code waits 30 seconds by default for it to connect and list its tools. Run this once before connecting the agent, so the download is done by then and the server connects in a few seconds (the command does not load those libraries, so the first tool still waits for them). With the plugin of Claude Code, use the command of its tab, `uvx skforecast-ai-mcp==<version> --help`:
 
     ```bash
     uvx --from "skforecast-ai[mcp]" skforecast-ai --version
@@ -183,7 +216,7 @@ Check that the agent sees the server before you ask for a forecast:
 | Cursor | The MCP section of its settings lists the server and its tools |
 | VS Code | **MCP: List Servers** in the Command Palette; **Show Output** opens the log of the server |
 | Codex | `/mcp` in a session, or `codex mcp list` in a terminal |
-| Claude Desktop | After the restart, the server appears among the connectors of the chat box ("+" button) |
+| Claude Desktop | After the restart, or once the extension is on, the server appears among the connectors of the chat box ("+" button) |
 
 Then ask something that needs the server, for example *"Profile `/absolute/path/to/project/data.csv` with skforecast-ai"*. The agent should call the `profile` tool and answer with the frequency of the data and the recommended forecaster. If the server does not appear, see [Troubleshooting](#troubleshooting).
 
@@ -385,7 +418,8 @@ In the checks of this release a small model tried to copy a file from outside th
 | `path_not_allowed` | The file is outside `--allow-dir` | Copy the file there yourself, or restart the server with another `--allow-dir` |
 | `invalid_path` or `url_not_allowed` | The path is relative, does not end in `.csv`, `.tsv`, `.csv.gz` or `.tsv.gz`, or is a URL | Give the absolute path of a CSV file; download a URL first |
 | `model_not_allowed` | The license of the foundation model restricts its use | Read its license and add `--allow-model` with its prefix |
-| `missing_dependency` | The package of the estimator (XGBoost, CatBoost) or the backend of a foundation model is not installed where the server runs | Install the package the hint names, or add it with `--with` to `uvx`, and restart the server |
+| `missing_dependency` | The package of the estimator (XGBoost, CatBoost) or the backend of a foundation model is not installed where the server runs | Install the package the hint names, or add it with `--with` to `uvx`, and restart the server. Nothing can be added to the extension of Claude Desktop, which includes XGBoost and Chronos-3: for another package, use the setup with uv of its tab |
+| Chronos-3 fails in the extension of Claude Desktop, on Windows, and the other models do not | PyTorch needs the Microsoft Visual C++ Redistributable, which that Windows does not have | Install [the one of Microsoft for x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) and restart the application |
 | `Library not loaded: @rpath/libomp.dylib`, on a Mac | A script or a notebook run with your own Python uses LightGBM, or an XGBoost older than 3.5, without the OpenMP library | `brew install libomp`, and restart Python |
 | `unknown_id` | The server restarted, or removed the object to stay within its limits | Ask the agent to profile the data again |
 | A tool times out in Codex | A comparison takes longer than the default 60 seconds | Set `tool_timeout_sec` |

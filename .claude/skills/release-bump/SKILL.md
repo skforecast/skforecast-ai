@@ -29,6 +29,8 @@ Replace the old version with the new one in:
 - `packages/skforecast-ai-mcp/pyproject.toml` (`version` and the
   `skforecast-ai[mcp]==X.Y.Z` pin)
 - `server.json` (`version`, twice)
+- `packages/desktop-extension/manifest.json` (`version`) and
+  `packages/desktop-extension/pyproject.toml` (`version` and the two pins)
 - `tests/test_cli_config.py` (the version in the output)
 - `docs/quick-start/how-to-install.md` (the example of a pinned install)
 
@@ -73,7 +75,7 @@ The main changes in this release are:
 With the Python command of `/verify`:
 
 ```bash
-python -m pytest tests/test_plugin_distribution.py tests/test_mcp_registry_distribution.py tests/test_cli_config.py -q -p no:cacheprovider
+python -m pytest tests/test_plugin_distribution.py tests/test_mcp_registry_distribution.py tests/test_desktop_extension.py tests/test_cli_config.py -q -p no:cacheprovider
 python tools/docs/check_release_notes.py
 ```
 
@@ -85,7 +87,9 @@ check of the release on the head of that pull request
 release `vX.Y.Z` on that commit, which starts
 `.github/workflows/publish-pypi.yml` and publishes `skforecast-ai` and
 `skforecast-ai-mcp` to PyPI after the two approvals; the entry of the MCP
-registry; the merge into `main`; and selecting **Publish** for the new
+registry; the merge into `main`; the desktop extension, built with
+`tools/release/build_desktop_extension.py` and uploaded to the GitHub
+release; and selecting **Publish** for the new
 version in the plugin directory of Anthropic (auto-publish is off there on
 purpose).
 

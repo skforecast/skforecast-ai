@@ -1,0 +1,26 @@
+# The environment of the desktop extension: the application installs it with
+# uv from the `uv.lock` that `tools/release/build_desktop_extension.py` adds.
+[project]
+name = "skforecast-ai-desktop"
+version = "0.7.0"
+requires-python = ">=3.13,<3.14"
+# Unlike the launcher, with the backend of Chronos-3 and with XGBoost, which
+# the profile proposes as an alternative estimator: nobody can add a package
+# to an extension once it is installed. An XGBoost older than 3.5 needs
+# libomp on a Mac.
+dependencies = [
+    "skforecast-ai-mcp==0.7.0",
+    "skforecast-ai[foundation]==0.7.0",
+    "xgboost>=3.5",
+]
+
+[tool.uv]
+package = false
+# Not the Python of the user: an x86 one on Apple silicon has no PyTorch.
+python-preference = "only-managed"
+# The platforms of `compatibility` in manifest.json. PyTorch has no wheels
+# for a Mac with Intel, and LightGBM none for Windows on ARM.
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
