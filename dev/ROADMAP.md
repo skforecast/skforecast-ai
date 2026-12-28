@@ -72,7 +72,7 @@ Las referencias `Hn` son hallazgos del check con agentes de la 0.4.0 (registro d
 | Carpeta o fichero | Qué es | Se borra cuando |
 |:--|:--|:--|
 | `ROADMAP.md` | Este documento | Nunca |
-| `agents_study/` | Qué cambiar aquí tras el estudio de agentes de código hecho en skforecast (2026-12-27): `PLAN.md`, con las medidas y el diseño de cada cambio; `bench.py`, que repite las medidas del motor; y `REVISION.md`, la revisión independiente del plan, con sus experimentos (`revision_bench.py` y `revision_results/`) | Se cierren MCP-observed-exog-notice, MCP-agent-continues, MCP-launcher-foundation, REC-weekly-baseline, REC-weekly-candidate, BUG-calendar-month-multiple y DOCS-skills-or-mcp |
+| `agents_study/` | Qué cambiar aquí tras el estudio de agentes de código hecho en skforecast (2026-12-27): `PLAN.md`, con las medidas y el diseño de cada cambio; `bench.py`, que repite las medidas del motor; y `REVISION.md`, la revisión independiente del plan, con sus experimentos (`revision_bench.py` y `revision_results/`) | Se cierren MCP-observed-exog-notice, MCP-agent-continues, MCP-launcher-foundation, REC-weekly-baseline, REC-weekly-candidate y DOCS-skills-or-mcp |
 | `roadmap_detalle/` | Un fichero `<ID>.md` por cada fila cuyo detalle no cabe en ella | Cada fichero, con la PR que cierra su fila |
 
 Los `dev/handoff_*.md` que escribe `/handoff` no se versionan: lo que siga pendiente pasa a
@@ -97,7 +97,6 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
-| BUG-calendar-month-multiple | `select_calendar_features` no tiene en cuenta el multiplicador de la frecuencia: con tres años de datos, `h` y `min` reciben `month`, y `15min`, `30min` y `2h` no | P2 | | XS | No empezado. Probado en una copia: pasa la suite entera y mejora los 3 casos de 2 horas; el de 30 minutos empeora por un solo bloque de 26 | AGENTS punto 3.3 |
 | REC-weekly-baseline | Una referencia que repite la semana, junto a la diaria, con datos de menos de un día. Hoy `compare` anuncia que gana a la referencia diaria aunque no gane a repetir la semana | P2 | | M | No empezado. Hacen falta las dos: cuál gana depende de la serie. Cambia `ComparisonResult`, un esquema público | AGENTS punto 3.1 |
 | REC-weekly-candidate | Un candidato de `compare` con solo lags semanales, con datos de menos de una hora y un horizonte de una semana o más: ahí los lags de hoy no llegan a la semana | P2 | | S a M | No empezado. Medido: gana en 5 casos de 5, con un 20 % menos de error. En datos horarios no aporta de media | AGENTS punto 3.2 |
 | FEAT-hpo | Un paso acotado de búsqueda de hiperparámetros con las funciones de skforecast, con su coste en `CostNotice` como los backtests. Hoy `compare()` solo ordena configuraciones fijas | P3 | | L | No empezado; desbloqueado desde skforecast 0.27 | [detalle](roadmap_detalle/FEAT-hpo.md) |
@@ -206,11 +205,10 @@ Orden aceptado por Javier el 2026-12-28. Cómo se elige lo siguiente:
 
 ### P2, en este orden
 
-1. BUG-calendar-month-multiple, solo.
-2. MCP-observed-exog-notice y MCP-launcher-foundation, los dos avisos (C1). El extra opcional
+1. MCP-observed-exog-notice y MCP-launcher-foundation, los dos avisos (C1). El extra opcional
    del segundo, después de BUG-macos-libomp.
-3. REC-weekly-baseline y REC-weekly-candidate (C2).
-4. MCP-agent-continues (C1).
+2. REC-weekly-baseline y REC-weekly-candidate (C2).
+3. MCP-agent-continues (C1).
 
 ### P3 y P4
 
@@ -262,6 +260,9 @@ Se vacía al publicar la versión siguiente.
   servidor y el `SKILL.md` dicen qué hacer con los datos de una base de datos o un warehouse:
   pedir permiso, exportar la consulta a un CSV dentro de `--allow-dir` sin leer las filas y
   comprobar que no falta ninguna.
+- BUG-calendar-month-multiple: con datos de menos de un día y multiplicador (`15min`,
+  `30min`, `2h`), `month` se añade desde dos años de datos, como en `h` y `min`:
+  [#184](https://github.com/skforecast/skforecast-ai/pull/184).
 - Extra `docs`: directo en `0.6.x` (`1ca80d1`). Versiones al día, como en skforecast, y sin el
   límite `typer<0.29`.
 - URLs canónicas de la documentación de 0.1.0 a 0.3.1 y redirección 301 en la raíz del sitio:

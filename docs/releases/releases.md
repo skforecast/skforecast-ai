@@ -15,6 +15,14 @@ All significant changes to this project are documented in this release file.
 
 The main changes in this release are:
 
++ <span class="badge text-bg-danger">Fix</span> Data with a multiplied frequency under a day (`'15min'`, `'30min'`, `'2h'`...) gets the `month` calendar feature from two years of history, as hourly data already did ([#184](https://github.com/skforecast/skforecast-ai/pull/184)).
+
+!!! warning "Before upgrading"
+
+    Some results change with this version, without any change in your code:
+
+    + `plan()`, `forecast()`, `backtest()` and `compare()`: with a frequency such as `'15min'`, `'30min'` or `'2h'` and two years of data or more, machine learning forecasters also use `month`, so the plan, the script and the predictions differ. To keep the previous features, pass `calendar_features` without `month` (in `compare()`, in the config of each candidate). See **Fixed**.
+
 
 **Added**
 
@@ -25,6 +33,8 @@ The main changes in this release are:
 
 
 **Fixed**
+
++ [<code>ForecastingAssistant.plan()</code>][assistant] added `month` to data under a day only with far more than two years when the frequency had a multiplier (60 years at `'30min'`). The plan, script and predictions of those series change; pass `calendar_features` without `month` to keep the previous ones ([#184](https://github.com/skforecast/skforecast-ai/pull/184)).
 
 
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }

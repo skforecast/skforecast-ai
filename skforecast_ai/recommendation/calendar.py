@@ -6,6 +6,7 @@
 ################################################################################
 
 from __future__ import annotations
+import re
 from datetime import timedelta
 import pandas as pd
 from skforecast.preprocessing import CalendarFeatures
@@ -37,7 +38,8 @@ CALENDAR_FEATURE_RELEVANCE: dict[str, list[str]] = {
 }
 
 # Approximate number of observations in a calendar year for each sub-daily
-# frequency base. Sub-daily frequencies capture intraday and weekly patterns
+# frequency base, without multiplier: a frequency such as '15min' has that
+# many times fewer. Sub-daily frequencies capture intraday and weekly patterns
 # but, by default, no annual one. When a series spans enough full years
 # (`MIN_YEARS_FOR_ANNUAL`), `month` is appended so strong annual seasonality
 # (energy demand, traffic, web load, ...) can be modeled without overfitting
@@ -96,8 +98,9 @@ def select_calendar_features(
 
     For sub-daily frequencies the base recommendation only captures intraday
     and weekly patterns. When the series spans at least `MIN_YEARS_FOR_ANNUAL`
-    full years (estimated from `OBS_PER_YEAR`), `month` is appended so annual
-    seasonality can also be modeled.
+    full years (estimated from `OBS_PER_YEAR`, divided by the multiplier of
+    the frequency: 8760 observations a year in `'h'`, 4380 in `'2h'`),
+    `month` is appended so annual seasonality can also be modeled.
     
     """
 
@@ -111,6 +114,8 @@ def select_calendar_features(
         return None
 
     freq_upper = frequency.upper().split("-")[0]
+    # '15min' -> 15; an alias with no number, such as 'h' or 'B', is 1.
+    multiplier = int(re.match(r"\d*", freq_upper).group() or 1)
 
     for key, recommended in CALENDAR_FEATURE_RELEVANCE.items():
         if freq_upper == key or freq_upper.endswith(key):
@@ -118,7 +123,10 @@ def select_calendar_features(
             if (
                 key in OBS_PER_YEAR
                 and "month" not in features
-                and n_observations >= MIN_YEARS_FOR_ANNUAL * OBS_PER_YEAR[key]
+                # The observations of a year are OBS_PER_YEAR / multiplier;
+                # multiplied across to compare integers.
+                and n_observations * multiplier
+                >= MIN_YEARS_FOR_ANNUAL * OBS_PER_YEAR[key]
             ):
                 features.append("month")
             return features

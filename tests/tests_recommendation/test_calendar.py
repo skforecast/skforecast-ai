@@ -194,6 +194,58 @@ def test_select_calendar_features_appends_month_for_long_subdaily_series(
     assert result == expected
 
 
+@pytest.mark.parametrize(
+    "frequency, n_observations, expected",
+    [
+        ("15min", 70_079, ["hour", "minute", "day_of_week", "weekend"]),
+        ("15min", 70_080, ["hour", "minute", "day_of_week", "weekend", "month"]),
+        ("30min", 35_039, ["hour", "minute", "day_of_week", "weekend"]),
+        ("30min", 35_040, ["hour", "minute", "day_of_week", "weekend", "month"]),
+        ("2h", 8_759, ["hour", "day_of_week", "weekend"]),
+        ("2h", 8_760, ["hour", "day_of_week", "weekend", "month"]),
+        # Business hours carry the multiplier too, and their base starts
+        # with a letter that is not one of the sub-daily aliases.
+        ("2bh", 8_759, ["hour", "day_of_week", "weekend"]),
+        ("2bh", 8_760, ["hour", "day_of_week", "weekend", "month"]),
+    ],
+    ids=lambda v: f"value: {v}",
+)
+def test_select_calendar_features_month_threshold_divided_by_multiplier(
+    frequency, n_observations, expected
+):
+    """
+    Test select_calendar_features counts two years of a multiplied
+    sub-daily frequency with its multiplier: 'month' is appended from two
+    years of observations on, and not one observation before.
+    """
+    result = select_calendar_features(
+        task_type="single_series",
+        frequency=frequency,
+        n_observations=n_observations,
+    )
+
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    "n_observations",
+    [MIN_OBS_CALENDAR, 2 * OBS_PER_YEAR["MIN"]],
+    ids=lambda n: f"n_observations: {n}",
+)
+def test_select_calendar_features_business_day_output_any_length(n_observations):
+    """
+    Test select_calendar_features reads the business day alias 'B', which
+    has no multiplier, and gives the same features at any length.
+    """
+    result = select_calendar_features(
+        task_type="single_series",
+        frequency="B",
+        n_observations=n_observations,
+    )
+
+    assert result == ["day_of_week", "month"]
+
+
 def test_select_calendar_features_does_not_duplicate_month_for_daily_series():
     """
     Test select_calendar_features does not duplicate 'month' for daily
