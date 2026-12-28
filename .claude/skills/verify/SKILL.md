@@ -96,12 +96,20 @@ test files edited after a green run, which have their own group). Otherwise
 skip them and run, for each group with a changed file, only its checks; a
 change that touches several groups runs the checks of each one:
 
-- Docs (`docs/`, `mkdocs.yml`, `tools/docs/`): the tests that read the
-  docs, then the docs checks of step 5 (and the release notes check if
-  `docs/releases/releases.md` changed).
+- Docs (`docs/`, `mkdocs.yml`, `tools/docs/` except the published links
+  checker): the tests that read the docs, then the docs checks of step 5 (and
+  the release notes check if `docs/releases/releases.md` changed).
 
   ```bash
   PY -m pytest tests/test_docs_cli_page.py tests/test_docs_skills_page.py tests/test_mcp_registry_distribution.py tests/tests_mcp/test_skill_md.py -q -p no:cacheprovider
+  ```
+
+- Published links checker (`tools/docs/check_published_links.py` or its test
+  file): only its tests, which use a local server instead of the network
+  (outside `testpaths`, so the full suite does not run them).
+
+  ```bash
+  PY -m pytest tools/docs/test_check_published_links.py -q -p no:cacheprovider
   ```
 
 - Agent instructions and the README (`AGENTS.md`, `CLAUDE.md`,
