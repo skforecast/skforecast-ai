@@ -95,11 +95,16 @@ name and are ignored by git.
 ## What to keep
 
 One reviewed report per release and dataset, named
-`<release>_<dataset>.md` (for example `0.3.1_items_sales.md`), saved with
+`<release>_<dataset>.md` (for example `0.6.0_items_sales.md`), saved with
 `--out tools/ai/ask_context_reports/<release>_<dataset>.md`. Those are
 tracked, so the next release can be compared against them question by
 question. Keep only the final run on the released code, not the
 intermediate iterations.
+
+Only the reports of the last published version and of the one in
+development stay here. The older ones are deleted, and their findings stay
+in the log below; the reports of 0.3.0 to 0.5.0 are in git
+(`git show 6c9966dd:tools/ai/ask_context_reports/<release>_<dataset>.md`).
 
 ## Acceptance criteria
 
