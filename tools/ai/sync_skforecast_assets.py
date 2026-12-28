@@ -5,6 +5,9 @@ Sync AI assets (llms-base.txt and skills/) from the skforecast core repo.
 Downloads from a configurable branch/tag and places files into:
   - skforecast_ai/resources/llms-base.txt
   - skforecast_ai/skills/<skill-name>/SKILL.md  (full refresh)
+  - plugin/skills/<skill-name>/  (byte for byte copy of the previous one, so
+    the Claude Code plugin brings the skills too; its own skill, the one of
+    `skforecast_ai/mcp/skills/`, is left as it is)
 
 Usage
 -----
@@ -22,6 +25,9 @@ Usage
 
     # Print the local skill inventory as a Markdown table (no network)
     python tools/ai/sync_skforecast_assets.py --inventory
+
+    # Rewrite only the copy of the plugin from skforecast_ai/skills/ (no network)
+    python tools/ai/sync_skforecast_assets.py --plugin-copy
 
     # Sync, or check, from an archive file instead of downloading it, where
     # github.com cannot be reached (a cloud session, whose proxy answers 403).
@@ -71,6 +77,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PYPROJECT_PATH = REPO_ROOT / "pyproject.toml"
 DEST_LLMS = REPO_ROOT / "skforecast_ai" / "resources" / "llms-base.txt"
 DEST_SKILLS = REPO_ROOT / "skforecast_ai" / "skills"
+DEST_PLUGIN_SKILLS = REPO_ROOT / "plugin" / "skills"
+# The skills written here, which the plugin has next to the synced ones.
+OWN_SKILLS = REPO_ROOT / "skforecast_ai" / "mcp" / "skills"
 
 # Paths inside the skforecast tarball (relative to archive root)
 TARBALL_LLMS_PATH = "tools/ai/llms-base.txt"
@@ -220,12 +229,17 @@ def _extract_from_tarball(
     return llms_data, skills
 
 
-def _dir_hash(directory: Path) -> str:
-    """Compute combined hash of all files in directory (sorted, deterministic)."""
+def _dir_hash(directory: Path, skip: frozenset[str] = frozenset()) -> str:
+    """
+    Compute combined hash of all files in directory (sorted, deterministic),
+    except those under the top-level folders named in *skip*.
+    """
     h = hashlib.sha256()
     if not directory.exists():
         return h.hexdigest()
     for file_path in sorted(directory.rglob("*")):
+        if file_path.relative_to(directory).parts[0] in skip:
+            continue
         if file_path.is_file():
             h.update(file_path.relative_to(directory).as_posix().encode())
             h.update(file_path.read_bytes())
@@ -239,6 +253,56 @@ def _skills_hash_from_dict(skills: dict[str, bytes]) -> str:
         h.update(key.encode())
         h.update(skills[key])
     return h.hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# Copy of the plugin
+# ---------------------------------------------------------------------------
+def _own_skill_names() -> frozenset[str]:
+    """Names of the skills of the plugin that are not synced from skforecast."""
+    return frozenset(path.name for path in OWN_SKILLS.iterdir() if path.is_dir())
+
+
+def _exit_on_name_clash(names: set[str]) -> None:
+    """
+    Exit when a skforecast skill in *names* is called as one written here:
+    its copy would replace the skill of the plugin.
+    """
+    clash = sorted(names & _own_skill_names())
+    if clash:
+        sys.exit(
+            f"Error: {', '.join(clash)} is also a skill of "
+            f"{OWN_SKILLS.relative_to(REPO_ROOT)}/, and the plugin has room for "
+            "one skill per name. Nothing was written."
+        )
+
+
+def copy_to_plugin() -> None:
+    """
+    Rewrite the skforecast skills of the plugin from skforecast_ai/skills/.
+
+    A full refresh, so a skill or a reference removed upstream does not stay
+    in the plugin. The skills written here are left as they are.
+    """
+    source = _inventory_from_dir(DEST_SKILLS)
+    if not source:
+        sys.exit(f"Error: no skills found under {DEST_SKILLS}")
+    _exit_on_name_clash({path.name for path in DEST_SKILLS.iterdir()})
+
+    own = _own_skill_names()
+    DEST_PLUGIN_SKILLS.mkdir(parents=True, exist_ok=True)
+    for path in sorted(DEST_PLUGIN_SKILLS.iterdir()):
+        if path.name in own:
+            continue
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    shutil.copytree(DEST_SKILLS, DEST_PLUGIN_SKILLS, dirs_exist_ok=True)
+    print(
+        f"  {DEST_SKILLS.relative_to(REPO_ROOT)}/ -> "
+        f"{DEST_PLUGIN_SKILLS.relative_to(REPO_ROOT)}/ ({len(source)} skills)"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -420,11 +484,13 @@ def print_inventory() -> None:
 def sync(branch: str, archive: Path | None = None) -> None:
     """
     Write llms-base.txt and skills/ from the tarball of *branch*, or from
-    the file *archive* when one is given.
+    the file *archive* when one is given, and the copy of the skills in the
+    plugin.
     """
     data = _fetch(branch, archive)
 
     llms_data, skills = _extract_from_tarball(data)
+    _exit_on_name_clash({rel_path.split("/")[0] for rel_path in skills})
 
     # --- llms-base.txt ---
     if llms_data is None:
@@ -458,6 +524,7 @@ def sync(branch: str, archive: Path | None = None) -> None:
         inventory_changed = _report_inventory_changes(
             local_inventory, _inventory_from_files(skills)
         )
+        copy_to_plugin()
 
     _update_token_estimates()
 
@@ -469,7 +536,7 @@ def sync(branch: str, archive: Path | None = None) -> None:
 def check(branch: str, archive: Path | None = None) -> None:
     """
     Verify local assets match the pinned remote version, or the file
-    *archive* when one is given.
+    *archive* when one is given, and that the plugin has the same skills.
     """
     data = _fetch(branch, archive)
 
@@ -515,6 +582,22 @@ def check(branch: str, archive: Path | None = None) -> None:
         else:
             print(f"  skills/: OK ({len(skills)} files)")
 
+    # --- plugin/skills/ ---
+    # Against the local original, not the remote one: when only the original
+    # is behind, the line above already says it.
+    copy = DEST_PLUGIN_SKILLS.relative_to(REPO_ROOT)
+    if _dir_hash(DEST_PLUGIN_SKILLS, skip=_own_skill_names()) != _dir_hash(
+        DEST_SKILLS
+    ):
+        print(
+            f"FAIL: {copy}/ is not a copy of "
+            f"{DEST_SKILLS.relative_to(REPO_ROOT)}/ "
+            "(--plugin-copy rewrites it)."
+        )
+        failed = True
+    else:
+        print(f"  {copy}/: OK")
+
     if failed:
         source = f"--branch {branch}" if archive is None else f"--archive {archive}"
         sys.exit(
@@ -546,6 +629,14 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--plugin-copy",
+        action="store_true",
+        help=(
+            "Rewrite only the copy of the skills in plugin/skills/ from "
+            "skforecast_ai/skills/ and exit. Needs no network."
+        ),
+    )
+    parser.add_argument(
         "--branch",
         default=DEFAULT_BRANCH,
         help=(
@@ -570,6 +661,10 @@ def main() -> None:
 
     if args.inventory:
         print_inventory()
+        return
+
+    if args.plugin_copy:
+        copy_to_plugin()
         return
 
     # The archive file is the version to sync: no branch to resolve.

@@ -9,10 +9,12 @@ argument-hint: "[branch or tag, default: the script default]"
 
 `skforecast_ai/skills/` and `skforecast_ai/resources/llms-base.txt` are
 denied for Edit and Write; they change only through this script. It needs
-network access to GitHub, or an archive of skforecast (step 2).
+network access to GitHub, or an archive of skforecast (step 2). The script
+also rewrites `plugin/skills/`, the copy of the skills that the Claude Code
+plugin brings: never edit it by hand either.
 
-1. `git status --short` must show no changes under `skforecast_ai/skills/`
-   or `skforecast_ai/resources/`.
+1. `git status --short` must show no changes under `skforecast_ai/skills/`,
+   `skforecast_ai/resources/` or `plugin/skills/`.
 2. Run `PY tools/ai/sync_skforecast_assets.py` (add `--branch $ARGUMENTS`
    when an argument was given). `PY` as in `/verify`.
    Where the download is refused (a cloud session: the proxy answers 403
@@ -32,7 +34,14 @@ network access to GitHub, or an archive of skforecast (step 2).
    - The table in `docs/user-guides/skills.md`
      (`tests/test_docs_skills_page.py` checks it against `ALL_SKILLS`).
    - The upstream order test in `tests/tests_llm/test_select_skills.py`.
-5. `PY tools/ai/measure_skill_tokens.py --check`, then `/verify`.
+   - If the number of skills changed, the texts that say it:
+     `plugin/README.md`, `plugin/.claude-plugin/plugin.json` and
+     `.claude-plugin/marketplace.json`.
+5. `git status --short plugin/skills` must show the same files as
+   `skforecast_ai/skills/`: commit both together. If the copy alone is
+   behind, `PY tools/ai/sync_skforecast_assets.py --plugin-copy` rewrites it
+   without network. Then `PY tools/ai/measure_skill_tokens.py --check` and
+   `/verify`.
 6. Skills are part of what `ask()` sends to the model: remind the user that
    a real-model `check_ask_context.py` run is due before the release (see
    `/llm-context-change`).
