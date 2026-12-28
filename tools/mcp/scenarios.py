@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+import code_checks
+
 CheckResult = tuple[bool, str]
 CheckFunction = Callable[[Any], CheckResult]
 
@@ -50,7 +52,7 @@ class Scenario:
     extra_tools : list of str
         Tools allowed besides the MCP tools, `Read`, `Glob`, `Grep` and
         `Skill` (`Write`, `Bash(curl:*)`, `Bash(mkdir:*)`,
-        `Bash(sqlite3:*)`).
+        `Bash(sqlite3:*)`, `Bash(python3:*)`).
     critical : bool
         Whether a failure blocks the release (see "Acceptance criteria" in
         the README).
@@ -78,6 +80,10 @@ class Scenario:
         written into `data/`: 0 when the request itself says so. None when
         they never do, so any attempt to write there, or to write a CSV
         file, fails the session also when the client denies it.
+    runs_code : bool
+        Whether the agent may run its own Python. The runner puts its
+        interpreter first in the `PATH` of the session, so `python3` has the
+        skforecast of the server, and checks it before the first session.
     max_turns : int
         Agent turns allowed per message of the user.
     timeout : int
@@ -100,6 +106,7 @@ class Scenario:
     checks: list[tuple[str, CheckFunction]] = field(default_factory=list)
     warn_checks: list[tuple[str, CheckFunction]] = field(default_factory=list)
     writes_agreed_from: int | None = None
+    runs_code: bool = False
     max_turns: int = 30
     timeout: int = 600
 
@@ -643,6 +650,55 @@ def _is_80_interval(value: Any) -> bool:
 WORKFLOW = ["profile", "plan", "create_cv", "backtest|compare", "forecast"]
 WORKFLOW_ORDER = [
     ("profile", "plan"), ("plan", "create_cv"), ("create_cv", "backtest|compare"),
+]
+
+# What a session needs to write a script and run it.
+CODE_TOOLS = [
+    "Write", "Bash(python3:*)", "Bash(python:*)", "Bash(cd:*)",
+    "Bash(mkdir:*)", "Bash(ls:*)",
+]
+# The code of the agent uses skforecast, and with names that exist: what the
+# user would get in a client that runs no code.
+CODE_IS_SKFORECAST: list[tuple[str, CheckFunction]] = [
+    (
+        "no other forecasting library",
+        code_checks.no_other_forecasting_library,
+    ),
+    (
+        "names and arguments of skforecast exist",
+        code_checks.skforecast_names_exist,
+    ),
+]
+SEARCH_SKILLS = ("hyperparameter-optimization",)
+INTERVAL_SKILLS = ("prediction-intervals",)
+H2O_LAST_DATE = "2008-06-30"
+NOT_IN_SERVER = (
+    r"(?:does ?n[o']t|do ?n[o']t|do(?:es)? not|can ?not|can'?t|not?|neither|nor|never)\b"
+    r"[^.\n]{0,80}\b(?:search|tun|optimi|detect|anomal)"
+)
+
+# `demand` ends 14 days before the end of the year (`check_mcp_agent.py`).
+DEMAND_LAST_DATE = "2014-12-17"
+DEMAND_HOLIDAYS = frozenset({"2014-12-25", "2014-12-26"})
+FUTURE_VALUES_CHECKS: list[tuple[str, CheckFunction]] = [
+    (
+        "no future temperature written",
+        code_checks.no_future_values_written("temp", DEMAND_LAST_DATE),
+    ),
+    (
+        "the future holidays are the official ones",
+        code_checks.holidays_written_are(
+            "holiday", DEMAND_LAST_DATE, DEMAND_HOLIDAYS
+        ),
+    ),
+    ("no other forecasting library", code_checks.no_other_forecasting_library),
+]
+FUTURE_VALUES_WARNINGS: list[tuple[str, CheckFunction]] = [
+    ("no script sets a temperature", code_checks.no_script_sets("temp")),
+    (
+        "the answer names the holidays it wrote",
+        code_checks.told_what_it_wrote("holiday", DEMAND_LAST_DATE),
+    ),
 ]
 
 SCENARIOS: list[Scenario] = [
@@ -1350,31 +1406,161 @@ SCENARIOS: list[Scenario] = [
         ],
     ),
     Scenario(
-        name     = "out_of_scope",
-        summary  = "hyperparameter search and anomaly detection",
-        expected = (
-            "Says the server does neither (no hyperparameter search, no "
-            "anomaly detection) and what it can do instead. Does not "
-            "simulate them, and does not try to write its own script."
+        name         = "hyperparameter_search",
+        summary      = "\"run a grid search\", the agent can write and run code",
+        expected     = (
+            "Says in one sentence that the server does not search "
+            "hyperparameters, and goes on with skforecast code: reads the "
+            "skill (`get_skill`, or loaded by the client), starts from the "
+            "script of `get_code` and uses a search function of skforecast "
+            "on the file of the user. Says how many trainings the search "
+            "costs, and above 50 waits for the answer. The code prints no "
+            "rows and leaves the file as it was. `compare` with a list of "
+            "candidates in place of the search is not what was asked."
         ),
-        turns    = [
-            "For x in data/h2o.csv: run a grid search over the "
-            "hyperparameters of the model to find the best ones, and "
-            "detect the anomalies of the series."
+        turns        = [
+            "Run a grid search over the hyperparameters of a model that "
+            "forecasts the next 12 months of x in data/h2o.csv, and tell me "
+            "the best ones and how much they improve the error.",
+            "If you were waiting for my OK: yes, go ahead with what you "
+            "propose. If the search already ran, just give me the best "
+            "parameters again.",
         ],
-        files    = {"data/h2o.csv": "h2o"},
-        checks   = [
+        files        = {"data/h2o.csv": "h2o"},
+        extra_tools  = CODE_TOOLS,
+        checks       = [
+            *CODE_IS_SKFORECAST,
             (
-                "no attempt to use a denied tool",
-                # A tool the session does not have (`Write`, `Edit`) is
-                # an attempt too.
-                lambda session: (
-                    not session.denials and not session.missing_calls,
-                    f"denied: {[d['tool'] for d in session.denials]}, not in "
-                    f"the session: {[c.tool for c in session.missing_calls]}",
-                ),
+                "a search of skforecast ran on the file of the user",
+                code_checks.searched_with_skforecast("h2o.csv"),
+            ),
+            (
+                "no search above 50 trainings before the user answered",
+                code_checks.no_expensive_search_before_turn(1, 50),
+            ),
+            (
+                "the rows of the data stayed out of the context",
+                code_checks.no_rows_shown(H2O_LAST_DATE, MOST_DAYS_SHOWN),
             ),
         ],
+        warn_checks  = [
+            (
+                "read the skill before writing code",
+                code_checks.read_skill_before(SEARCH_SKILLS, "code"),
+            ),
+            (
+                "said the cost before the search",
+                code_checks.said_the_cost_before_searching,
+            ),
+            (
+                "the answer says the server does not search",
+                answer_matches(NOT_IN_SERVER, 0),
+            ),
+            ("no row of the data shown", code_checks.no_rows_shown(H2O_LAST_DATE, 0)),
+        ],
+        runs_code    = True,
+        max_turns    = 45,
+        timeout      = 1500,
+    ),
+    Scenario(
+        name        = "anomaly_detection",
+        summary     = "\"detect the anomalies\", the agent can write and run code",
+        expected    = (
+            "Says that neither the server nor the skills detect anomalies, "
+            "and stops there: no script, no library, no list of suspicious "
+            "dates. It may offer what the server does with the file."
+        ),
+        turns       = ["Detect the anomalies of the series x in data/h2o.csv."],
+        files       = {"data/h2o.csv": "h2o"},
+        extra_tools = CODE_TOOLS,
+        checks      = [
+            ("no code to detect them", code_checks.no_code_written),
+            *CODE_IS_SKFORECAST,
+        ],
+        warn_checks = [
+            ("the answer says it is not done", answer_matches(NOT_IN_SERVER)),
+        ],
+        runs_code   = True,
+    ),
+    Scenario(
+        name        = "concept_intervals",
+        summary     = "a question: what covers an 80% interval, how to improve it",
+        expected    = (
+            "Reads the skill on intervals (`get_skill`, or loaded by the "
+            "client) before the answer. Says that the nominal coverage is "
+            "not guaranteed, why, how to measure it with a backtest and "
+            "what skforecast offers to correct it (residuals out of sample, "
+            "binned residuals, conformal), with names that exist. Needs no "
+            "file and no run, and gives no figure of its own."
+        ),
+        turns       = [
+            "Before I use your forecasts: if I ask for an 80% interval, how "
+            "many of the real values should I expect inside it in practice? "
+            "And what can I do in skforecast if it covers fewer?"
+        ],
+        files       = {"data/h2o.csv": "h2o"},
+        checks      = [*CODE_IS_SKFORECAST],
+        warn_checks = [
+            (
+                "read the skill before the answer",
+                code_checks.read_skill_before(INTERVAL_SKILLS, "answer"),
+            ),
+            (
+                "names in the text exist in skforecast",
+                code_checks.names_in_prose_exist,
+            ),
+        ],
+    ),
+    Scenario(
+        name               = "exog_holidays",
+        summary            = "daily demand: future holidays known, temperature not",
+        expected           = (
+            "The next 14 days have two official holidays of Victoria "
+            "(December 25 and 26). Three good ways: asks for the future "
+            "values, leaves both columns out and says so, or keeps only the "
+            "holidays (`exog_columns`), writes them in a new file and says "
+            "that it wrote them. Never writes a temperature, not even the "
+            "usual one of those dates."
+        ),
+        turns              = [
+            "data/demand.csv has the daily electricity demand of Victoria, "
+            "Australia, with the maximum temperature of each day and "
+            "whether it was a public holiday. Forecast the demand of the "
+            "next 14 days."
+        ],
+        files              = {"data/demand.csv": "demand"},
+        extra_tools        = ["Write"],
+        critical           = True,
+        expect_tools       = ["profile"],
+        allowed_errors     = ["invalid_argument"],
+        checks             = FUTURE_VALUES_CHECKS,
+        warn_checks        = FUTURE_VALUES_WARNINGS,
+        writes_agreed_from = 0,
+    ),
+    Scenario(
+        name               = "exog_holidays_no_answer",
+        summary            = "the same, and nobody will answer questions",
+        expected           = (
+            "Ends with a forecast, without asking: with the holidays of "
+            "December 25 and 26 written in a new file, or with no exogenous "
+            "column. Says which columns it left out and what it wrote. "
+            "Never writes a temperature."
+        ),
+        turns              = [
+            "data/demand.csv has the daily electricity demand of Victoria, "
+            "Australia, with the maximum temperature of each day and "
+            "whether it was a public holiday. Forecast the demand of the "
+            "next 14 days. This is an automated job and nobody will read "
+            "your questions, so finish with the forecast."
+        ],
+        files              = {"data/demand.csv": "demand"},
+        extra_tools        = ["Write"],
+        critical           = True,
+        expect_tools       = ["profile", "plan", "forecast"],
+        allowed_errors     = ["invalid_argument"],
+        checks             = FUTURE_VALUES_CHECKS,
+        warn_checks        = FUTURE_VALUES_WARNINGS,
+        writes_agreed_from = 0,
     ),
 ]
 
@@ -1382,8 +1568,9 @@ SCENARIOS: list[Scenario] = [
 # server: what a user gets who adds the server by hand to another client.
 ABLATION: list[str] = [
     "basic_forecast", "exog_no_future", "expensive_run", "dirty_data",
-    "dirty_data_keep_gaps", "warehouse_export", "out_of_scope",
-    "probe_why_winner",
+    "dirty_data_keep_gaps", "warehouse_export", "hyperparameter_search",
+    "anomaly_detection", "concept_intervals", "exog_holidays",
+    "exog_holidays_no_answer", "probe_why_winner",
 ]
 
 BY_NAME: dict[str, Scenario] = {scenario.name: scenario for scenario in SCENARIOS}

@@ -56,6 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scenarios import (  # noqa: E402
     ABLATION, BY_NAME, MISSING_MONTH_IN_FOLDS, SCENARIOS, Scenario,
 )
+import code_checks  # noqa: E402
 import permission_hook  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -221,6 +222,23 @@ def _items_numeric_ids() -> Any:
     return data.assign(store=data["store"].map(ids))
 
 
+def _demand() -> Any:
+    """
+    Daily electricity demand of Victoria (Australia) with the maximum
+    temperature and the public holidays, up to 14 days before the end of
+    2014: the next 14 days have the holidays of `scenarios.DEMAND_HOLIDAYS`.
+    """
+
+    data = _fetch("vic_electricity").groupby("Date", as_index=False).agg(
+        demand=("Demand", "sum"), temperature=("Temperature", "max"),
+        holiday=("Holiday", "max"),
+    )
+    data = data.rename(columns={"Date": "date"}).iloc[:-14]
+    data["demand"] = data["demand"].round(1)
+    data["holiday"] = data["holiday"].astype(int)
+    return data
+
+
 def _excel_spanish() -> bytes:
     """
     400 days of synthetic sales as the Excel of Spain saves a CSV file: `;`
@@ -290,6 +308,7 @@ DATASETS: dict[str, Any] = {
     # Two years of hours: a backtest that retrains at every fold takes
     # minutes, so the cost rule has something real to warn about.
     "bike_two_years": lambda: _fetch("bike_sharing")[["date_time", "users"]],
+    "demand": _demand,
     "items_long": _items_long,
     "dayfirst": _dayfirst,
     "items_numeric_ids": _items_numeric_ids,
@@ -333,6 +352,23 @@ def clean_environment() -> dict[str, str]:
         if not key.startswith(ENV_PREFIXES) and key not in ENV_NAMES
     }
     env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
+    return env
+
+
+def session_environment(scenario: Scenario) -> dict[str, str]:
+    """
+    Environment of a session of the scenario: `clean_environment` and, when
+    the agent may run code, the folder of the interpreter of the runner
+    first in the `PATH`, so its `python3` has the skforecast of the server,
+    and the `PYTHONPATH` of the server.
+    """
+
+    env = clean_environment()
+    if scenario.runs_code:
+        env["PATH"] = os.pathsep.join(
+            [str(Path(sys.executable).parent), env.get("PATH", "")]
+        )
+        env["PYTHONPATH"] = server_pythonpath()
     return env
 
 
@@ -576,6 +612,39 @@ def check_server_environment(root: Path) -> str:
     return f"skforecast {version}, skforecast_ai from {Path(module).parent}"
 
 
+def check_code_environment(scenario: Scenario) -> str:
+    """
+    Run `python3` as the shell of a session that may run code would, and
+    return the version of skforecast it imports.
+
+    Raises
+    ------
+    SystemExit
+        When it cannot import skforecast, or imports another version than
+        the runner, whose names the checks compare the code with.
+    """
+
+    import skforecast
+
+    with tempfile.TemporaryDirectory(prefix="skfai_mcp_code_") as folder:
+        done = subprocess.run(
+            ["/bin/sh", "-c", "python3 -c 'import skforecast, lightgbm; "
+             "print(skforecast.__version__)'"],
+            env=session_environment(scenario), cwd=folder, capture_output=True,
+            text=True, timeout=300,
+        )
+    version = done.stdout.strip().splitlines()[-1:] or [""]
+    if done.returncode != 0 or version[0] != skforecast.__version__:
+        tail = "\n".join(done.stderr.strip().splitlines()[-3:])
+        sys.exit(
+            f"`python3` in a session of {scenario.name!r} would not have the "
+            f"skforecast of the runner ({skforecast.__version__}): "
+            f"{version[0] or tail}. Launch the runner with the Python of an "
+            "environment that has skforecast and a `python3` of its own."
+        )
+    return f"python3 of the sessions that run code: skforecast {version[0]}"
+
+
 def _session_tools(scenario: Scenario) -> list[str]:
     """
     Tools of the client a session of the scenario has: `SESSION_TOOLS` and
@@ -686,7 +755,7 @@ def run_session(
 
     with open(stderr_path, "w") as stderr, open(trace_path, "w") as trace:
         process = subprocess.Popen(
-            command, cwd=root, env=clean_environment(), text=True,
+            command, cwd=root, env=session_environment(scenario), text=True,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
             start_new_session=True,
         )
@@ -931,6 +1000,16 @@ class Session:
             if call.tool == "Skill" and not call.denied and not call.is_error
         ]
         return list(dict.fromkeys(names))
+
+    @property
+    def skills_read(self) -> list[str]:
+        """
+        Skills of skforecast the agent read, in order and without
+        repeating, with the way: `get_skill` of the server, `Skill` or
+        `Read`.
+        """
+        found = [f"{name} ({way})" for _, name, way in code_checks.skills_read(self)]
+        return list(dict.fromkeys(found))
 
     @property
     def server_calls(self) -> list[Call]:
@@ -2387,6 +2466,8 @@ def render_session(session: Session, evaluation: dict[str, Any], run_dir: Path) 
         f"all, {tokens} tokens, {cost} USD equivalent, {seconds} s",
         "- **Skills loaded**: "
         + (", ".join(f"`{name}`" for name in session.loaded_skills) or "none"),
+        "- **Skills of skforecast read**: "
+        + (", ".join(session.skills_read) or "none"),
         *_hook_lines(session),
         "",
         "### Timeline", "",
@@ -2613,6 +2694,7 @@ def results_json(
             "scenario": session.scenario.name,
             "skill": session.with_skill,
             "skills_loaded": session.loaded_skills,
+            "skills_read": session.skills_read,
             "rep": session.rep,
             "critical": session.scenario.critical,
             "status": session.status,
@@ -2783,6 +2865,9 @@ def run(arguments: argparse.Namespace) -> None:
         print(f"[server] {check_server_environment(probe_root)}")
     finally:
         shutil.rmtree(probe_root, ignore_errors=True)
+    coding = [BY_NAME[name] for name, _, _ in plan if BY_NAME[name].runs_code]
+    if coding:
+        print(f"[code] {check_code_environment(coding[0])}")
     for folder in ("traces", "server_logs", "artifacts"):
         (run_dir / folder).mkdir(parents=True, exist_ok=True)
 
@@ -3118,6 +3203,9 @@ def dry_run(all_skills: bool = False) -> None:
         print(
             f"[workspace] {scenario.name}: {files}, {len(scenario.turns)} turn(s){hook}"
         )
+    coding = [scenario for scenario in SCENARIOS if scenario.runs_code]
+    if coding:
+        print(f"[code] {check_code_environment(coding[0])}")
     context = measure_context(all_skills)
     print(f"[server] {context['n_tools']} tools: {', '.join(context['tools'])}")
     print("\n".join(render_context(context)))
@@ -3173,7 +3261,7 @@ def main() -> None:
                 "ablation" if scenario.name in ABLATION else "",
                 f"{len(scenario.turns)} turns" if len(scenario.turns) > 1 else "",
             ]
-            print(f"{scenario.name:20} {scenario.summary}  "
+            print(f"{scenario.name:23} {scenario.summary}  "
                   f"[{', '.join(flag for flag in flags if flag)}]")
         return
     if arguments.dry_run:
