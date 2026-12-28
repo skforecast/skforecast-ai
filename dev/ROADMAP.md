@@ -255,7 +255,8 @@ Se vacía al publicar la versión siguiente.
   permiso. Con el aviso del paquete que falta, ningún agente daba la orden para instalarlo (0 de
   3): el aviso y el `SKILL.md` la piden ahora en la respuesta (3 de 3). Sin probar: medir con
   exógenas y no conocer después sus valores futuros. Informes `0.6.1-*` y registro en
-  `tools/mcp/README.md`.
+  `tools/mcp/README.md`:
+  [#187](https://github.com/skforecast/skforecast-ai/pull/187).
 - MCP-observed-exog-notice, la parte del servidor: `backtest`, `compare` y `forecast` con
   `test_size` llevan un `ObservedExogNotice` cuando un modelo que ha corrido lee exógenas. Nombra
   las columnas (y, en `compare`, las filas) y dice que el error solo vale si esos valores se

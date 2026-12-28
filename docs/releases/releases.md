@@ -42,7 +42,7 @@ The main changes in this release are:
 
 + [<code>ForecastingAssistant.plan()</code>][assistant] added `month` to data under a day only with far more than two years when the frequency had a multiplier (60 years at `'30min'`). The plan, script and predictions of those series change; pass `calendar_features` without `month` to keep the previous ones ([#184](https://github.com/skforecast/skforecast-ai/pull/184)).
 
-+ MCP server: when `compare` left out Chronos-3 or XGBoost because its package is not installed, the notice only gave a `pip install` command, which does nothing for a server started with `uvx`. It now gives the `--with` option of `uvx` too, for all the packages at once, and tells the agent to pass the command on to you. See the [MCP API][mcp] ([#186](https://github.com/skforecast/skforecast-ai/pull/186)).
++ MCP server: when `compare` left out Chronos-3 or XGBoost because its package is not installed, the notice only gave a `pip install` command, which does nothing for a server started with `uvx`. It now gives the `--with` option of `uvx` too, for all the packages at once, and tells the agent to pass the command on to you. See the [MCP API][mcp] ([#186](https://github.com/skforecast/skforecast-ai/pull/186), [#187](https://github.com/skforecast/skforecast-ai/pull/187)).
 
 
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }
