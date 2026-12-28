@@ -17,6 +17,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager, redirect_stdout
 from typing import Any
 
+from .._macos_libomp import libomp_hint
 from ..exceptions import ForecastExecutionError
 
 # Line breaks as the Python tokenizer counts them.
@@ -91,6 +92,7 @@ def exec_rendered(
                 execution_traceback = tb,
                 failed_line         = failed_line,
                 failed_statement    = _find_failed_statement(code, failed_line, tree),
+                hint                = libomp_hint(e),
             ) from e
 
     return namespace

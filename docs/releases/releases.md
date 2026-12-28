@@ -15,6 +15,8 @@ All significant changes to this project are documented in this release file.
 
 The main changes in this release are:
 
++ <span class="badge text-bg-danger">Fix</span> On a Mac without Homebrew, the MCP server and the `skforecast-ai` command run LightGBM without installing anything else. Your own scripts and notebooks still need `brew install libomp`. See the [MCP server guide][mcp-guide] ([#185](https://github.com/skforecast/skforecast-ai/pull/185)).
+
 + <span class="badge text-bg-danger">Fix</span> Data with a multiplied frequency under a day (`'15min'`, `'30min'`, `'2h'`...) gets the `month` calendar feature from two years of history, as hourly data already did ([#184](https://github.com/skforecast/skforecast-ai/pull/184)).
 
 !!! warning "Before upgrading"
@@ -33,6 +35,8 @@ The main changes in this release are:
 
 
 **Fixed**
+
++ On a Mac without the libomp of Homebrew, everything that trained LightGBM failed with an `OSError`, and `compare` ranked the baseline first. The MCP server and every `skforecast-ai` command now use the copy that scikit-learn installs, which also stops the crash of LightGBM together with PyTorch. Scripts and notebooks run with your own Python are not covered: they need `brew install libomp`, as the `hint` of the error of `backtest` and `forecast` now says. See the [MCP server guide][mcp-guide] ([#185](https://github.com/skforecast/skforecast-ai/pull/185)).
 
 + [<code>ForecastingAssistant.plan()</code>][assistant] added `month` to data under a day only with far more than two years when the frequency had a multiplier (60 years at `'30min'`). The plan, script and predictions of those series change; pass `calendar_features` without `month` to keep the previous ones ([#184](https://github.com/skforecast/skforecast-ai/pull/184)).
 

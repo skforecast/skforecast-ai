@@ -332,7 +332,7 @@ def cmd_contents(args: argparse.Namespace) -> None:
         version,
         package,
         requires_python,
-        "skforecast-ai = skforecast_ai.cli:app",
+        "skforecast-ai = skforecast_ai.__main__:main",
     )
     _check_sdist(
         sdist,
