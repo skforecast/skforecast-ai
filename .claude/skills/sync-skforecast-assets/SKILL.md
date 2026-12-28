@@ -1,7 +1,6 @@
 ---
 name: sync-skforecast-assets
-description: Sync the skills and llms-base.txt from the skforecast repository and update the files maintained by hand when the skill inventory changes.
-disable-model-invocation: true
+description: Sync the skills and llms-base.txt from the skforecast repository and update the files maintained by hand when the skill inventory changes. Use only when the user asks for the sync or agrees to it, never on your own.
 argument-hint: "[branch or tag, default: the script default]"
 ---
 

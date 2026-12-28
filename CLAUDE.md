@@ -101,8 +101,8 @@ Claude Code harness in `.claude/`.
   green run from this session when no file changed since; if only docs,
   harness or `test_*.py` files changed, it runs just their checks.
 - Skills: `/verify`, `/release-note`, `/llm-context-change`,
-  `/open-pr`, `/sync-skforecast-assets` (user only), `/handoff` (user
-  only), `/release-bump` (user only).
+  `/open-pr`, `/sync-skforecast-assets` (when the user asks for the sync
+  or agrees to it), `/handoff` (user only), `/release-bump` (user only).
 - Subagents: `conventions-reviewer` (read-only review of the diff against
   the core principles) and `test-author` (writes tests under `tests/`).
 - Files synced from skforecast are denied for Edit and Write in
