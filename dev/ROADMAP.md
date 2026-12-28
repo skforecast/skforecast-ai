@@ -258,7 +258,8 @@ Se vacía al publicar la versión siguiente.
   al arrancar con `DYLD_LIBRARY_PATH` hacia la copia de scikit-learn, que también evita el
   choque de LightGBM con PyTorch. La API de Python no se relanza: el error lleva un `hint` con
   `brew install libomp`, y la guía del MCP lo explica. Desbloquea el artículo py84
-  ([cienciadedatos_raw#217](https://github.com/JoaquinAmatRodrigo/cienciadedatos_raw/pull/217)).
+  ([cienciadedatos_raw#217](https://github.com/JoaquinAmatRodrigo/cienciadedatos_raw/pull/217)):
+  [#185](https://github.com/skforecast/skforecast-ai/pull/185).
 - MCP-warehouse-export: directo en `0.7.x` (`04da0ed`). La guía del MCP, las instrucciones del
   servidor y el `SKILL.md` dicen qué hacer con los datos de una base de datos o un warehouse:
   pedir permiso, exportar la consulta a un CSV dentro de `--allow-dir` sin leer las filas y
