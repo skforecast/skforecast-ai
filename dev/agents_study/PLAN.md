@@ -105,6 +105,12 @@ python dev/agents_study/bench.py others    # la segunda
    explica `uvx --with`, pero con el plugin no se puede usar. **Decisión de Javier**: incluirlo
    trae PyTorch y una descarga mucho mayor; la alternativa es que el aviso diga cómo añadirlo.
 
+   Medido para el artículo py84 (bicis por horas, 147 bloques de 36 horas, MAE): Chronos-3 small
+   sin exógenas da 39,0 y su banda del 80 % contiene el 85 %; el ganador de `compare`, LightGBM
+   con el tiempo observado, da 50,9 y contiene el 62,5 %. Los datos son públicos, de 2011 y 2012,
+   y Chronos-3 puede haberlos visto al entrenarse. El aviso actual propone
+   `pip install skforecast-ai[foundation]`, que con el plugin no sirve.
+
 **Riesgo**: relajar la regla 5 puede traer valores inventados. El escenario `exog_no_future` de
 `tools/mcp/scenarios.py` da por bueno que el agente pregunte o use `use_exog: false`, y supone un
 usuario que contesta: hay que repetirlo, y añadir uno en el que nadie contesta. Hay un
@@ -119,7 +125,8 @@ En este orden: arreglar `month` antes que los lags empeora la media (de 373 a 46
 1. **Referencia semanal** junto a la diaria. `select_baseline_seasonal_period`
    (`recommendation/baseline.py`) repite el día en datos de menos de un día, y `compare` anuncia
    que gana a esa referencia aunque pierda contra repetir la semana. Hacen falta las dos: en
-   algunas series gana la diaria.
+   algunas series gana la diaria. En las medidas del artículo py84 (bicis por horas, 147 bloques
+   de 36 horas, MAE), repetir el día da 93,0 y repetir la semana, 64,7.
 2. **Candidato con lags semanales** en `compare` cuando el horizonte es de una semana o más. Con
    datos de 15 y 30 minutos la semana hoy no existe: `_seasonal_cycles`
    (`recommendation/autoregressive.py`) devuelve solo los dos ciclos más cortos (`seasons[:2]`:

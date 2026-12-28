@@ -135,9 +135,10 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
+| BUG-macos-libomp | En un Mac sin Homebrew, LightGBM no encuentra la librería libomp: el servidor MCP arranca, pero `backtest` falla con un `OSError` sin `hint`, y en `compare` fallan los dos LightGBM y gana la referencia | P1 | | S | No empezado. Probado a mano: con `DYLD_LIBRARY_PATH` hacia el libomp de scikit-learn funciona. Falta que el lanzador lo haga solo y decidir qué más se cubre | [detalle](roadmap_detalle/BUG-macos-libomp.md) |
 | MCP-observed-exog-notice | Avisar en `backtest` y `compare` de que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir. En la demanda de Victoria se anuncia 226 con ellas y 313 sin ellas, sin aviso | P1 | D51 | XS | No empezado. `FutureExogNotice` solo dice qué necesita `forecast` | AGENTS punto 1 |
 | MCP-agent-continues | Que los textos del servidor dejen seguir al agente: poder escribir lo que sale de la fecha (festivos), qué hacer si nadie contesta y una invitación a mejorar el script de `get_code` | P2 | | S | No empezado. En las 2 sesiones del estudio, el agente dejó el servidor tras `profile`; la causa es una inferencia | AGENTS punto 2.1 a 2.3 |
-| MCP-launcher-foundation | El lanzador `skforecast-ai-mcp` no instala el extra `foundation`, así que `compare` deja fuera a Chronos-3, que en la demanda de Victoria da 206 frente a 313. Con el plugin no se puede añadir | P2 | D52 | S | No empezado | AGENTS punto 2.4 |
+| MCP-launcher-foundation | El lanzador `skforecast-ai-mcp` no instala el extra `foundation`, así que `compare` deja fuera a Chronos-3, que en la demanda de Victoria da 206 frente a 313. Con el plugin no se puede añadir | P2 | D52, BUG-macos-libomp | S | No empezado | AGENTS punto 2.4 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
 | DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código) | P3 | | XS | No empezado. skforecast ya lo dice en su documentación. Revisar la regla si antes se hace MCP-agent-continues | AGENTS punto 4 |
@@ -189,7 +190,7 @@ el código pasa a la sección 10; si no, a la fila de su elemento. La siguiente 
 | D49 | Todo | El orden y las cadenas de la sección 9, y el nivel de las siete filas que citan AGENTS (propuesta del 2026-12-27, por valorar) |
 | D50 | FEAT-parquet, FEAT-excel | Un extra por formato o uno solo, que en ningún caso entra en el lanzador, y si se aceptan URLs. Para Excel, además, qué hoja se lee por defecto. Opciones en R06 "Leer Parquet y Excel por ruta". |
 | D51 | MCP-observed-exog-notice | Si es P1 o P2 (propuesta: P1, porque el error optimista sale sin aviso en un uso habitual), y si el aviso va también en la API de Python y en la CLI (sin propuesta) |
-| D52 | MCP-launcher-foundation | Decide Javier. (a) Incluir el extra `foundation` en el lanzador, que trae PyTorch y una descarga mucho mayor; (b) que el aviso de `compare` diga cómo añadirlo. Sin propuesta |
+| D52 | MCP-launcher-foundation | Decide Javier. (a) Incluir el extra `foundation` en el lanzador, que trae PyTorch y una descarga mucho mayor, y con PyTorch el choque con LightGBM en macOS, así que pide antes BUG-macos-libomp; (b) que el aviso de `compare` diga cómo añadirlo. Sin propuesta |
 
 ## 9. Orden de trabajo
 
@@ -205,12 +206,15 @@ Propuesta del 2026-12-27, por valorar (D49). Cómo se elige lo siguiente:
 
 ### P1
 
-1. MCP-observed-exog-notice (tras D51).
+1. BUG-macos-libomp. Bloquea el artículo py84
+   ([cienciadedatos_raw#217](https://github.com/JoaquinAmatRodrigo/cienciadedatos_raw/pull/217)),
+   para gente que no programa.
+2. MCP-observed-exog-notice (tras D51).
 
 ### P2, en este orden
 
 1. MCP-agent-continues, con el anterior en la misma ronda del check con agentes (C1).
-2. MCP-launcher-foundation (tras D52).
+2. MCP-launcher-foundation (tras D52 y BUG-macos-libomp).
 3. REC-weekly-baseline, REC-weekly-candidate y BUG-calendar-month-multiple (C2).
 
 ### P3 y P4
