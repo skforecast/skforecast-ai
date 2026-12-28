@@ -18,8 +18,9 @@ profile_multi = assistant.profile(
 )
 
 SUMMARY_NOTE = (
-    " Give the user this advice and not the `pip install` of the `summary`, "
-    "which does nothing for a server started with uvx."
+    " In your answer, do not only say what is missing: quote the command "
+    "(both if you do not know how the server was started) and the restart. The "
+    "`pip install` of the `summary` does nothing for a server started with uvx."
 )
 
 
