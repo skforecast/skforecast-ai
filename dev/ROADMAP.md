@@ -236,7 +236,7 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 | D46 | El techo del prompt de rol es de 1.350 tokens (`MAX_STATIC_PROMPT_TOKENS`) |
 | D47 | El modelo de foundation por defecto es `amazon/chronos-3-small` |
 | D52 | El lanzador `skforecast-ai-mcp` no instala PyTorch por defecto (2026-12-28, Javier): en Linux son más de 2,6 GB de descarga, y el primer arranque puede superar el tiempo de espera del cliente. Chronos-3 va en un extra opcional |
-| D53 | La extensión de la app de escritorio de Claude incluye Chronos-3 (2026-12-28, Javier): en Mac y Windows son unos 150 MB más de descarga, la app no tiene el tiempo de espera de D52 y a una extensión instalada no se le puede añadir un paquete. Escribe los resultados en `skforecast-ai-results`, dentro de la carpeta de datos; los demás clientes siguen con la carpeta temporal |
+| D53 | La extensión de la app de escritorio de Claude incluye Chronos-3 y XGBoost (2026-12-28, Javier): Chronos-3 son unos 150 MB más de descarga, y XGBoost, que el perfil propone como estimador alternativo, 3 MB en Mac y 56 en Windows; la app no tiene el tiempo de espera de D52 y a una extensión instalada no se le puede añadir un paquete. Escribe los resultados en `skforecast-ai-results`, dentro de la carpeta de datos; los demás clientes siguen con la carpeta temporal |
 
 ## 11. Aparcado y descartado (para no repetir trabajo)
 
@@ -254,7 +254,7 @@ Se vacía al publicar la versión siguiente.
 
 - DIST-desktop-extension, la extensión: `packages/desktop-extension/` y
   `tools/release/build_desktop_extension.py`. Instala el servidor en la app de escritorio de
-  Claude con doble clic, sin uv ni Python, con Chronos-3 (D53). Probada en un Mac y en un
+  Claude con doble clic, sin uv ni Python, con Chronos-3 y XGBoost (D53). Probada en un Mac y en un
   Windows el 2026-12-28. Se sube a la release de GitHub en cada versión. La guía corrige además
   lo que descarga `uvx` la primera vez: de 130 a 175 MB, no 900:
   [#193](https://github.com/skforecast/skforecast-ai/pull/193).

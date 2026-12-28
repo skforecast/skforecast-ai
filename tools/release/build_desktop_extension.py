@@ -59,7 +59,12 @@ def check_versions(source: Path = SOURCE) -> str:
         "project"
     ]
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
-    pins = [re.split("==", item)[-1] for item in project["dependencies"]]
+    # Only the packages of this repository follow its version.
+    pins = [
+        item.split("==")[-1]
+        for item in project["dependencies"]
+        if re.split(r"[\[=<>]", item)[0] in PACKAGES
+    ]
     found = {manifest["version"], project["version"], *pins}
     if found != {version}:
         sys.exit(

@@ -4,11 +4,14 @@
 name = "skforecast-ai-desktop"
 version = "0.7.0"
 requires-python = ">=3.13,<3.14"
-# Unlike the launcher, with the backend of Chronos-3: nobody can add a
-# package to an extension once it is installed.
+# Unlike the launcher, with the backend of Chronos-3 and with XGBoost, which
+# the profile proposes as an alternative estimator: nobody can add a package
+# to an extension once it is installed. An XGBoost older than 3.5 needs
+# libomp on a Mac.
 dependencies = [
     "skforecast-ai-mcp==0.7.0",
     "skforecast-ai[foundation]==0.7.0",
+    "xgboost>=3.5",
 ]
 
 [tool.uv]

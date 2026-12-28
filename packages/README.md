@@ -7,7 +7,7 @@ itself. They are not part of the `skforecast-ai` distribution
 | Path | Purpose |
 |:-----|:--------|
 | [`skforecast-ai-mcp/`](skforecast-ai-mcp/) | Launcher of the MCP server: depends on `skforecast-ai[mcp]` at the same version and runs `skforecast-ai mcp`. It is the package that `server.json`, the entry of the server in the [MCP registry](https://registry.modelcontextprotocol.io), names: the registry accepts a package, not one of its extras. |
-| [`desktop-extension/`](desktop-extension/) | Extension of the Claude desktop application (`.mcpb`). It is not on PyPI: `tools/release/build_desktop_extension.py` builds it and each GitHub release carries it (step 7). It depends on the launcher and on `skforecast-ai[foundation]` at the same version, since Chronos-3 cannot be added to an installed extension. |
+| [`desktop-extension/`](desktop-extension/) | Extension of the Claude desktop application (`.mcpb`). It is not on PyPI: `tools/release/build_desktop_extension.py` builds it and each GitHub release carries it (step 7). It depends on the launcher and on `skforecast-ai[foundation]` at the same version, and on XGBoost: a package cannot be added to an installed extension. |
 
 ## Versions
 

@@ -49,7 +49,8 @@ def _server_module(monkeypatch):
 def test_desktop_extension_versions_match_pyproject():
     """
     Test that the versions of the extension and its pins of the launcher and
-    of `skforecast-ai[foundation]` are the version of pyproject.toml.
+    of `skforecast-ai[foundation]` are the version of pyproject.toml, and
+    that it includes XGBoost, which the profile proposes to the agent.
     """
     version = _project(ROOT)["version"]
     project = _project(EXTENSION)
@@ -59,6 +60,7 @@ def test_desktop_extension_versions_match_pyproject():
     assert project["dependencies"] == [
         f"skforecast-ai-mcp=={version}",
         f"skforecast-ai[foundation]=={version}",
+        "xgboost>=3.5",
     ]
 
 

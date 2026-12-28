@@ -127,10 +127,10 @@ Pick the tab of your agent. Every setup gives the server one directory, `--allow
 
 === "Claude Desktop"
 
-    **With the extension**, on a Mac with Apple silicon (macOS 14 or later) or Windows on x64. It installs its own Python and includes Chronos-3:
+    **With the extension**, on a Mac with Apple silicon (macOS 14 or later) or Windows on x64. It installs its own Python and includes Chronos-3 and XGBoost:
 
     1. Download [skforecast-ai.mcpb](https://github.com/skforecast/skforecast-ai/releases/latest/download/skforecast-ai.mcpb) and open it with a double click. The application may warn that the extension will have access to your computer: it says so of any extension installed from a file.
-    2. Select **Install** and wait a few minutes: it downloads about 300 MB, and the progress bar may not move.
+    2. Select **Install** and wait a few minutes: it downloads about 250 MB on a Mac and 400 MB on Windows, and the progress bar may not move.
     3. Open **Settings > Plugins** (**Extensions** in some versions), select skforecast-ai, choose the folder with your CSV files and turn the extension on. It stays off until you do.
 
     Then ask in a chat, for example, *"Compare models to forecast the next 14 days of `sales.csv` with skforecast-ai"*. The first comparison downloads about 300 MB more, the weights of Chronos-3.
@@ -418,7 +418,7 @@ In the checks of this release a small model tried to copy a file from outside th
 | `path_not_allowed` | The file is outside `--allow-dir` | Copy the file there yourself, or restart the server with another `--allow-dir` |
 | `invalid_path` or `url_not_allowed` | The path is relative, does not end in `.csv`, `.tsv`, `.csv.gz` or `.tsv.gz`, or is a URL | Give the absolute path of a CSV file; download a URL first |
 | `model_not_allowed` | The license of the foundation model restricts its use | Read its license and add `--allow-model` with its prefix |
-| `missing_dependency` | The package of the estimator (XGBoost, CatBoost) or the backend of a foundation model is not installed where the server runs | Install the package the hint names, or add it with `--with` to `uvx`, and restart the server |
+| `missing_dependency` | The package of the estimator (XGBoost, CatBoost) or the backend of a foundation model is not installed where the server runs | Install the package the hint names, or add it with `--with` to `uvx`, and restart the server. Nothing can be added to the extension of Claude Desktop, which includes XGBoost and Chronos-3: for another package, use the setup with uv of its tab |
 | Chronos-3 fails in the extension of Claude Desktop, on Windows, and the other models do not | PyTorch needs the Microsoft Visual C++ Redistributable, which that Windows does not have | Install [the one of Microsoft for x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) and restart the application |
 | `Library not loaded: @rpath/libomp.dylib`, on a Mac | A script or a notebook run with your own Python uses LightGBM, or an XGBoost older than 3.5, without the OpenMP library | `brew install libomp`, and restart Python |
 | `unknown_id` | The server restarted, or removed the object to stay within its limits | Ask the agent to profile the data again |
