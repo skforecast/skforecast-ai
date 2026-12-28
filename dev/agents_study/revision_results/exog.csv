@@ -1,0 +1,97 @@
+case,fold,mae
+no exog,0,1036.822
+no exog,1,437.2099
+no exog,2,240.3932
+no exog,3,234.1088
+no exog,4,198.6742
+no exog,5,235.3057
+no exog,6,319.3353
+no exog,7,342.4452
+no exog,8,215.4659
+no exog,9,412.9294
+no exog,10,195.3333
+no exog,11,479.0424
+no exog,12,236.2628
+no exog,13,242.3151
+no exog,14,212.569
+no exog,15,302.0327
+no exog,16,257.2882
+no exog,17,209.2524
+no exog,18,325.0833
+no exog,19,264.4126
+no exog,20,310.1664
+no exog,21,230.234
+no exog,22,235.9744
+no exog,23,445.5995
+holiday only,0,1065.5604
+holiday only,1,286.6963
+holiday only,2,232.9001
+holiday only,3,178.6664
+holiday only,4,190.3292
+holiday only,5,178.1099
+holiday only,6,328.6078
+holiday only,7,393.1227
+holiday only,8,160.7905
+holiday only,9,357.8667
+holiday only,10,283.872
+holiday only,11,204.2907
+holiday only,12,246.5328
+holiday only,13,241.9482
+holiday only,14,242.6137
+holiday only,15,297.1156
+holiday only,16,302.5396
+holiday only,17,273.379
+holiday only,18,228.0717
+holiday only,19,188.0691
+holiday only,20,243.5781
+holiday only,21,237.8667
+holiday only,22,233.2425
+holiday only,23,413.0308
+"temperature observed, holiday",0,517.0718
+"temperature observed, holiday",1,250.8705
+"temperature observed, holiday",2,190.7702
+"temperature observed, holiday",3,236.8039
+"temperature observed, holiday",4,231.8121
+"temperature observed, holiday",5,165.1699
+"temperature observed, holiday",6,281.5436
+"temperature observed, holiday",7,241.78
+"temperature observed, holiday",8,189.9001
+"temperature observed, holiday",9,257.28
+"temperature observed, holiday",10,156.3611
+"temperature observed, holiday",11,151.1635
+"temperature observed, holiday",12,201.875
+"temperature observed, holiday",13,200.39
+"temperature observed, holiday",14,192.701
+"temperature observed, holiday",15,272.7207
+"temperature observed, holiday",16,214.1351
+"temperature observed, holiday",17,252.2946
+"temperature observed, holiday",18,235.456
+"temperature observed, holiday",19,171.0075
+"temperature observed, holiday",20,227.2514
+"temperature observed, holiday",21,191.8122
+"temperature observed, holiday",22,160.548
+"temperature observed, holiday",23,236.4584
+"temperature usual in the test, holiday",0,1036.2597
+"temperature usual in the test, holiday",1,443.5468
+"temperature usual in the test, holiday",2,388.4675
+"temperature usual in the test, holiday",3,292.9689
+"temperature usual in the test, holiday",4,228.981
+"temperature usual in the test, holiday",5,170.3122
+"temperature usual in the test, holiday",6,423.6215
+"temperature usual in the test, holiday",7,190.0344
+"temperature usual in the test, holiday",8,175.4994
+"temperature usual in the test, holiday",9,244.6703
+"temperature usual in the test, holiday",10,183.0269
+"temperature usual in the test, holiday",11,166.2977
+"temperature usual in the test, holiday",12,233.3671
+"temperature usual in the test, holiday",13,193.2478
+"temperature usual in the test, holiday",14,177.9353
+"temperature usual in the test, holiday",15,324.7434
+"temperature usual in the test, holiday",16,260.7086
+"temperature usual in the test, holiday",17,187.929
+"temperature usual in the test, holiday",18,232.3842
+"temperature usual in the test, holiday",19,216.7931
+"temperature usual in the test, holiday",20,244.6571
+"temperature usual in the test, holiday",21,210.6908
+"temperature usual in the test, holiday",22,227.6536
+"temperature usual in the test, holiday",23,228.8638
