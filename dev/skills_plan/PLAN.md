@@ -108,7 +108,7 @@ D54 está cerrada. Las demás son propuestas, por valorar: se cierran antes de e
 
 | Fase | Fila del roadmap | Requiere | Esfuerzo | Estado |
 |:--|:--|:--|:-:|:--|
-| 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha, a falta del check con agentes |
+| 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha ([#196](https://github.com/skforecast/skforecast-ai/pull/196)) |
 | 2. La herramienta `get_skill` | MCP-get-skill | | S | No empezada |
 | 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | No empezada |
 | 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | No empezada |
@@ -158,7 +158,7 @@ quien ya tiene el plugin las recibe al actualizar.
   compiten con la nuestra. No se editan aquí; si hace falta, se cambia la de
   `skforecast-ai-forecasting`.
 
-**Estado (2026-12-28): hecha, a falta del punto 3.** Comprobado con Claude Code 2.1.358, una
+**Estado (2026-12-28): hecha.** Comprobado con Claude Code 2.1.358, una
 configuración vacía y un servidor git local:
 
 | Caso | Skills del plugin |
@@ -175,6 +175,11 @@ desinstalarlo y volver a instalarlo. Los usuarios vienen de la 0.6.0 o anterior.
 `claude plugin details` estima en 2.543 tokens lo que el plugin añade a cada sesión: más que los
 2.000 que Claude Code reserva con un contexto de 200.000. Claude Code no deja desactivar una
 sola skill de un plugin, y el README lo dice.
+
+El check con agentes (informe `0.7.0-skills`, con sonnet) no baja el uso del servidor: las 9
+sesiones cargan nuestra skill y usan sus herramientas. 8 correctas, 1 mejorable y ningún
+fallo. Ninguna carga una skill de skforecast, porque el servidor cubre las tres peticiones: si las
+leen para una duda o para escribir código se mide en la fase 3.
 
 Las sesiones del check no pueden escribir archivos ni usar la shell. Un agente que opte por
 escribir código sale en el informe con una llamada denegada o con el código en la respuesta, y

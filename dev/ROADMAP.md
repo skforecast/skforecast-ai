@@ -92,7 +92,7 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 | ID | Qué | Cuándo | Esfuerzo | Estado | Detalle |
 |:--|:--|:--|:-:|:--|:--|
 | REL-anthropic-directory | El directorio de plugins de Anthropic rechazó la 0.5.0: solo admite servidores MCP locales de organizaciones verificadas y no acepta una versión de PyPI como fijación. La ficha sigue en la 0.4.2, que se rompe con pandas 3 | Ya: la verificación tarda lo que tarde Anthropic | S | Pendiente de D48 (Joaquín) | [detalle](roadmap_detalle/REL-anthropic-directory.md) |
-| REL-skills-check | Comprobación final del plan de las skills: el check con agentes con los escenarios nuevos, y la extensión `.mcpb` en la app, en Mac (Javier) y en Windows (Joaquín) | Antes de publicar la 0.7.0, con las cinco filas del plan cerradas | S | No empezado | [plan](skills_plan/PLAN.md), fase 6 |
+| REL-skills-check | Comprobación final del plan de las skills: el check con agentes con los escenarios nuevos, y la extensión `.mcpb` en la app, en Mac (Javier) y en Windows (Joaquín) | Antes de publicar la 0.7.0, con las demás filas del plan cerradas | S | No empezado | [plan](skills_plan/PLAN.md), fase 6 |
 
 ## 2. Motor y funcionalidades
 
@@ -135,11 +135,10 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 | MCP-observed-exog-notice | Decir también en Python y la CLI que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir: una frase en la explicación, no un `warning` | P2 | | S | El aviso del servidor está hecho (sección 12). La frase cambia lo que lee el LLM: goldens y check de pago (C3) | AGENTS punto 1 |
 | MCP-agent-continues | Que la regla 5 del servidor deje escribir los festivos y lo que se calcula solo con la fecha, y diga qué hacer con las exógenas si nadie contesta. Lo demás sigue prohibido | P2 | | S | No empezado. Pide dos escenarios nuevos del check, con `Write`. No está probado que retenga al agente | AGENTS puntos 2.1 y 2.3 |
 | MCP-launcher-foundation | Un extra opcional en el lanzador, `skforecast-ai-mcp[foundation]`, para que `compare` no deje fuera a Chronos-3 | P2 | | S | El aviso de `compare` ya da la orden de `uvx` (sección 12). Falta el extra. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
-| MCP-plugin-skills | El plugin de Claude Code trae también las 17 skills de skforecast, que en el paquete solo usa `ask()` | P2 | | S | Hecha, a falta del check con agentes (9 sesiones, lo lanza Javier). Las skills van copiadas en `plugin/skills/` (D54): 18 al instalar y al actualizar desde la 0.6.0 | [plan](skills_plan/PLAN.md), fase 1 |
 | MCP-get-skill | Una herramienta `get_skill` que devuelve una skill de skforecast, para los clientes que no las cargan, como la app de escritorio con el `.mcpb` | P2 | | S | No empezado. `load_skill()` ya lee los archivos. Sin datos de cuánto la usaría un agente | [plan](skills_plan/PLAN.md), fase 2 |
 | MCP-skills-texts | La regla 5 y el `SKILL.md` dicen cuándo leer una skill, y que lo que el servidor no hace se haga con código de skforecast en lugar de parar | P2 | MCP-get-skill, D55 | S | No empezado. Va en la misma PR que MCP-agent-continues: misma regla y mismo check | [plan](skills_plan/PLAN.md), fase 3 |
-| MCP-skills-extension | El servidor ofrece las skills con la extensión oficial de MCP: Claude Code las ve sin el plugin | P2 | D56, MCP-plugin-skills | S | No empezado. Probado con `mcp` 2.4.1: lista y lee las 18. En beta. `claude -p` no la admite: se comprueba a mano | [plan](skills_plan/PLAN.md), fase 4 |
-| DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código), y en qué clientes vienen ya | P2 | Las cuatro filas MCP del plan | XS | No empezado. skforecast ya lo dice en su documentación | [plan](skills_plan/PLAN.md), fase 5 |
+| MCP-skills-extension | El servidor ofrece las skills con la extensión oficial de MCP: Claude Code las ve sin el plugin | P2 | D56 | S | No empezado. Probado con `mcp` 2.4.1: lista y lee las 18. En beta. `claude -p` no la admite: se comprueba a mano | [plan](skills_plan/PLAN.md), fase 4 |
+| DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código), y en qué clientes vienen ya | P2 | Las filas MCP del plan | XS | No empezado. skforecast ya lo dice en su documentación | [plan](skills_plan/PLAN.md), fase 5 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada. `mcp` 2.4 ya quita los `title` (MCP-skills-extension) | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
 | DIST-desktop-extension | Extensión `.mcpb` para la app de escritorio de Claude: lo que queda por comprobar en Windows | P3 | | XS | La extensión está hecha (sección 12) y probada en Mac y Windows. Falta un Windows sin `vcruntime140_threads.dll` (la guía da el remedio sin haberlo probado), la primera descarga de Chronos-3 y la pestaña Chat | D53 |
@@ -211,8 +210,8 @@ Nada abierto.
 ### P2, en este orden
 
 Primero, el plan de las skills, acordado para la 0.7.0 (Javier, 2026-12-28), una fase por
-sesión: MCP-plugin-skills, MCP-get-skill, MCP-skills-texts (con MCP-agent-continues),
-MCP-skills-extension y DOCS-skills-or-mcp. Después:
+sesión: MCP-get-skill, MCP-skills-texts (con MCP-agent-continues), MCP-skills-extension y
+DOCS-skills-or-mcp. Después:
 
 1. MCP-launcher-foundation: el extra opcional del lanzador.
 2. REC-weekly-baseline y REC-weekly-candidate (C2).
@@ -264,6 +263,11 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- MCP-plugin-skills, la fase 1 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el plugin de
+  Claude Code trae también las 17 skills de skforecast, copiadas en `plugin/skills/` (D54): 18 al
+  instalar y al actualizar desde la 0.6.0. Con las 18, las 9 sesiones del check siguen usando el
+  servidor y ninguna falla (informe `0.7.0-skills`):
+  [#196](https://github.com/skforecast/skforecast-ai/pull/196).
 - DIST-desktop-extension, la extensión: `packages/desktop-extension/` y
   `tools/release/build_desktop_extension.py`. Instala el servidor en la app de escritorio de
   Claude con doble clic, sin uv ni Python, con Chronos-3 y XGBoost (D53). Probada en un Mac y en un
