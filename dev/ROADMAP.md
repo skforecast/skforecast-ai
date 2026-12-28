@@ -261,7 +261,8 @@ Se vacía al publicar la versión siguiente.
   pedir permiso, exportar la consulta a un CSV dentro de `--allow-dir` sin leer las filas y
   comprobar que no falta ninguna.
 - BUG-calendar-month-multiple: con datos de menos de un día y multiplicador (`15min`,
-  `30min`, `2h`), `month` se añade desde dos años de datos, como en `h` y `min`.
+  `30min`, `2h`), `month` se añade desde dos años de datos, como en `h` y `min`:
+  [#184](https://github.com/skforecast/skforecast-ai/pull/184).
 - Extra `docs`: directo en `0.6.x` (`1ca80d1`). Versiones al día, como en skforecast, y sin el
   límite `typer<0.29`.
 - URLs canónicas de la documentación de 0.1.0 a 0.3.1 y redirección 301 en la raíz del sitio:
