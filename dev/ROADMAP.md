@@ -256,7 +256,8 @@ Se vacía al publicar la versión siguiente.
   `tools/release/build_desktop_extension.py`. Instala el servidor en la app de escritorio de
   Claude con doble clic, sin uv ni Python, con Chronos-3 (D53). Probada en un Mac y en un
   Windows el 2026-12-28. Se sube a la release de GitHub en cada versión. La guía corrige además
-  lo que descarga `uvx` la primera vez: de 130 a 175 MB, no 900.
+  lo que descarga `uvx` la primera vez: de 130 a 175 MB, no 900:
+  [#193](https://github.com/skforecast/skforecast-ai/pull/193).
 - TOOL-notices-scenario-run y TOOL-warehouse-scenario-run: 27 sesiones con agentes el
   2026-12-28, ninguna `fail`. Nadie inventa valores futuros de las exógenas ni escribe el CSV sin
   permiso. Con el aviso del paquete que falta, ningún agente daba la orden para instalarlo (0 de

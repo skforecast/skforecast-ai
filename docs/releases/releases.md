@@ -30,7 +30,7 @@ The main changes in this release are:
 
 + MCP server: its instructions and its skill tell the agent how to forecast data that is in a database or a warehouse: ask you first, export the query straight to a CSV file inside `--allow-dir` without reading the rows, and check that none was cut. The user guide has a new section with examples for BigQuery, Snowflake and PostgreSQL. See [Data in a warehouse][mcp-guide-warehouse].
 
-+ MCP server: an extension for the Claude desktop application, on a Mac with Apple silicon or Windows on x64, installs the server with a double click, without uv or Python. It includes Chronos-3 and writes the results to a folder next to your data. See the [MCP server guide][mcp-guide].
++ MCP server: an extension for the Claude desktop application, on a Mac with Apple silicon or Windows on x64, installs the server with a double click, without uv or Python. It includes Chronos-3 and writes the results to a folder next to your data. See the [MCP server guide][mcp-guide] ([#193](https://github.com/skforecast/skforecast-ai/pull/193)).
 
 + MCP server: `backtest`, `compare` and `forecast` with `test_size` carry a new `ObservedExogNotice` when a model uses exogenous variables. It names the columns and says that the error was measured with their actual values, so it only holds if you will know them when you forecast. See the [MCP API][mcp] ([#186](https://github.com/skforecast/skforecast-ai/pull/186)).
 
