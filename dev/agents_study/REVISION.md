@@ -8,6 +8,20 @@ en `revision_results/`.
 Cada dato lleva su origen: **[M]** lo he medido, **[C]** lo he leído en el código o en los
 documentos, **[D]** lo deduzco.
 
+## Comprobación posterior y decisiones (2026-12-28)
+
+Añadido después de la revisión; el resto del documento no cambia.
+
+- **En un Mac** (Apple Silicon, Python 3.13, pandas 3.1.2, LightGBM 4.7.0), `bench.py others` da
+  exactamente la segunda tabla del plan, también las cuatro filas que aquí cambian (bicis a 7 días:
+  63,5 frente a 62,1). La diferencia es de la plataforma, y el plan no tiene un error.
+- **`month` en el Mac**: los cuatro casos que tocaría el arreglo (Victoria a 30 minutos y a 2 horas,
+  España y Francia a 2 horas) dan los mismos cambios. Los otros 8 de los 12 casos son horarios, que
+  ya reciben `month`: apoyan que ayuda, pero el arreglo no los cambia.
+- **Decisiones de Javier**: D49, D51 y D52 como se recomiendan abajo, con dos diferencias. El aviso
+  de Chronos-3 no espera a BUG-macos-libomp, porque el actual ya recomienda instalarlo con `pip`:
+  basta con que advierta del choque. Y el punto 2.2 queda aparcado hasta que se pueda medir.
+
 ## Conclusión
 
 1. **Las cifras del plan son buenas.** La primera tabla se repite exacta, y también España, el 371
