@@ -22,6 +22,7 @@ from .fixtures_mcp import (
     DATA_VALUES_HINT,
     MSE_UNIT,
     RMSE_UNIT,
+    accented_dir,
     call,
     df_numeric_ids_exog,
     df_numeric_ids_future_exog,
@@ -276,6 +277,34 @@ def test_tool_forecast_invalid_argument_when_test_size_is_text_or_bool(
     )
 
     assert (error["code"], error["field"]) == ("invalid_argument", field)
+
+
+@pytest.mark.parametrize(
+    "allowed_form, path_form",
+    [("NFD", "NFC"), ("NFC", "NFD")],
+    ids=lambda dt: f"{dt}",
+)
+def test_tool_forecast_when_unicode_forms_of_the_paths_differ(
+    tmp_path, monkeypatch, allowed_form, path_form
+):
+    """
+    Test that, on macOS, `profile`, `plan` and `forecast` read `data_path` and
+    `exog_path` from an allowed directory whose accents are written in
+    another Unicode form than in the two paths.
+    """
+    paths = accented_dir(tmp_path, monkeypatch)
+    path = write_csv(paths[path_form], "sales.csv", df_single)
+    exog_path = write_csv(paths[path_form], "future.csv", df_single_future_exog)
+    server = create_server(
+        allow_dir=paths[allowed_form], output_dir=tmp_path / "out"
+    )
+    _, plan_id = profile_and_plan(server, path, target="sales", steps=10)
+
+    result = content_of(
+        call(server, "forecast", {"plan_id": plan_id, "exog_path": exog_path})
+    )
+
+    assert len(text_of(result["files"]["predictions"]).splitlines()) == 11
 
 
 def test_tool_forecast_exog_changed_while_forecasting(tmp_path, monkeypatch):

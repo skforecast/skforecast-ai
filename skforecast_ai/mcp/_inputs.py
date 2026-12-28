@@ -10,6 +10,7 @@ import gzip
 import hashlib
 import os
 import re
+import sys
 import unicodedata
 import zlib
 from dataclasses import dataclass
@@ -37,6 +38,12 @@ _NUMBER_PATTERN = re.compile(r"\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*")
 # Unicode categories of the characters that break a line or control the
 # terminal: the ones `_comment_text` escapes in the scripts.
 _CONTROL_CATEGORIES = COMMENT_ESCAPED_CATEGORIES
+
+# Whether the file system opens a name in any Unicode form. On macOS an
+# accented letter written as one character (NFC, what an agent writes) or as
+# a letter and its accent (NFD, what a folder picker gives) is the same name.
+# On Linux and Windows they are two files.
+_SAME_NAME_IN_ANY_UNICODE_FORM = sys.platform == "darwin"
 
 
 @dataclass(frozen=True)
@@ -101,7 +108,8 @@ class AllowedDir:
             Normalized absolute path.
         real : bool, default False
             Whether `path` has its links resolved, so it is compared with
-            the resolved directory only.
+            the resolved directory only, and a match that depends on the
+            Unicode form of the names is confirmed in the file system.
 
         Returns
         -------
@@ -109,8 +117,20 @@ class AllowedDir:
             Whether `path` is inside the directory.
         """
 
-        roots = (self.real,) if real else (self.path, self.real)
-        return any(_is_within(path, root) for root in roots)
+        if real:
+            return _is_within(path, self.real) and _starts_at(path, self.real)
+        return any(_is_within(path, root) for root in (self.path, self.real))
+
+
+def _comparable(path: str) -> str:
+    """
+    Return `path` as the file system compares it, without looking at it: in
+    one Unicode form on macOS and in one case on Windows.
+    """
+
+    if _SAME_NAME_IN_ANY_UNICODE_FORM:
+        path = unicodedata.normalize("NFC", path)
+    return os.path.normcase(path)
 
 
 def _is_within(path: str, root: str) -> bool:
@@ -118,12 +138,30 @@ def _is_within(path: str, root: str) -> bool:
     Whether `path` is `root` or below it, both normalized and absolute.
     """
 
-    # normcase: Windows (and macOS by default) ignore the case of paths.
-    path, root = os.path.normcase(path), os.path.normcase(root)
+    path, root = _comparable(path), _comparable(root)
     try:
         return os.path.commonpath([path, root]) == root
     except ValueError:
         # Paths on different drives (Windows).
+        return False
+
+
+def _starts_at(path: str, root: str) -> bool:
+    """
+    Whether the directory `path` goes through at the depth of `root` is
+    `root` itself, for a `path` that `_is_within` found inside it.
+
+    With the same Unicode form it is. With another one, the two directories
+    are compared in the file system: macOS can mount a disk where the two
+    forms are two directories, and only one of them is allowed.
+    """
+
+    ancestor = os.path.join(*Path(path).parts[: len(Path(root).parts)])
+    if os.path.normcase(ancestor) == os.path.normcase(root):
+        return True
+    try:
+        return os.path.samefile(ancestor, root)
+    except OSError:
         return False
 
 
