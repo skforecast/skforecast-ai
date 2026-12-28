@@ -1,7 +1,8 @@
 # Integration test: the standalone script reproduces the executed workflow
 
-import json
+import contextlib
 import re
+import runpy
 import subprocess
 import sys
 import textwrap
@@ -46,16 +47,37 @@ from tests.fixtures_datasets import df_h2o, df_items_sales_long, df_items_sales_
 from tests.fixtures_future_exog import data_long, exog_long
 
 
+def _run_script(script: str, workdir) -> dict:
+    """
+    Run a generated script as a file, in this process, and return its
+    variables.
+
+    It has its own empty namespace, so a name that it does not import fails,
+    and `workdir` as the working directory. Its warnings do not stop it when
+    a user runs it; here pytest would turn them into errors.
+    """
+    script_path = workdir / "script.py"
+    script_path.write_text(script, encoding="utf-8")
+    with contextlib.chdir(workdir), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return runpy.run_path(str(script_path))
+
+
 def _run_standalone(
-    script: str, workdir, variable: str = "predictions"
+    script: str, workdir, variable: str = "predictions", new_process: bool = False
 ) -> pd.DataFrame:
     """
-    Run a generated script in a fresh interpreter and collect `predictions`.
+    Run a generated script as a file and collect `predictions`.
 
-    The script is executed exactly as a user would run it (its own
-    process, working directory `workdir`, data loaded from CSV), which is
-    the guarantee the library makes: the code returned is the code that
-    ran. A tiny wrapper exports the `predictions` variable to CSV.
+    The script is executed as a user would run it (a file of its own, working
+    directory `workdir`, data loaded from CSV), which is the guarantee the
+    library makes: the code returned is the code that ran.
+
+    A new interpreter spends about 1 s importing skforecast and LightGBM, so
+    by default the script runs in this process. What that cannot see is a
+    module that the script needs and something else already imported, so one
+    script of each forecaster family and way of loading the data runs with
+    `new_process=True`.
 
     Parameters
     ----------
@@ -66,6 +88,8 @@ def _run_standalone(
     variable : str, default 'predictions'
         Variable of the script to export, such as `'metrics'` of a
         backtesting script.
+    new_process : bool, default False
+        Whether to run the script in a new interpreter.
 
     Returns
     -------
@@ -74,22 +98,25 @@ def _run_standalone(
         With another `variable`, that variable, read back as written.
     """
 
-    script_path = workdir / "script.py"
-    script_path.write_text(script, encoding="utf-8")
     export_path = workdir / f"{variable}.csv"
-    wrapper = workdir / "run.py"
-    wrapper.write_text(textwrap.dedent(f"""
-        import runpy
-        import pandas as pd
-        namespace = runpy.run_path({str(script_path)!r})
-        pd.DataFrame(namespace[{variable!r}]).to_csv({str(export_path)!r})
-    """))
-
-    proc = subprocess.run(
-        [sys.executable, str(wrapper)],
-        cwd=workdir, capture_output=True, text=True, timeout=600,
-    )
-    assert proc.returncode == 0, proc.stderr[-3000:]
+    if new_process:
+        script_path = workdir / "script.py"
+        script_path.write_text(script, encoding="utf-8")
+        wrapper = workdir / "run.py"
+        wrapper.write_text(textwrap.dedent(f"""
+            import runpy
+            import pandas as pd
+            namespace = runpy.run_path({str(script_path)!r})
+            pd.DataFrame(namespace[{variable!r}]).to_csv({str(export_path)!r})
+        """))
+        proc = subprocess.run(
+            [sys.executable, str(wrapper)],
+            cwd=workdir, capture_output=True, text=True, timeout=600,
+        )
+        assert proc.returncode == 0, proc.stderr[-3000:]
+    else:
+        table = _run_script(script, workdir)[variable]
+        pd.DataFrame(table).to_csv(export_path)
 
     if variable != "predictions":
         return pd.read_csv(export_path, index_col=0)
@@ -129,7 +156,8 @@ def test_standalone_script_matches_forecast_when_evaluation_mode_with_exog(tmp_p
     # The script embeds the path as a Python literal, so compare its repr
     # (backslashes are escaped on Windows).
     assert repr(str(csv_path)) in code
-    _assert_same_predictions(_run_standalone(code, tmp_path), executed.predictions)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
+    _assert_same_predictions(standalone, executed.predictions)
 
 
 def test_standalone_script_matches_forecast_when_prediction_mode(tmp_path):
@@ -178,7 +206,8 @@ def test_standalone_script_loads_future_exog_when_prediction_mode_with_exog(tmp_
     )
 
     assert "exog_future.csv" in code
-    _assert_same_predictions(_run_standalone(code, tmp_path), executed.predictions)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
+    _assert_same_predictions(standalone, executed.predictions)
 
 
 def test_standalone_script_matches_forecast_when_multi_series_long(tmp_path):
@@ -198,7 +227,7 @@ def test_standalone_script_matches_forecast_when_multi_series_long(tmp_path):
     code = assistant.forecast_code(**kwargs).code
     executed = assistant.forecast(**kwargs)
 
-    standalone = _run_standalone(code, tmp_path)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
     assert len(standalone) == len(executed.predictions)
     np.testing.assert_allclose(
         standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
@@ -272,7 +301,7 @@ def test_standalone_script_matches_forecast_when_multi_series_wide(tmp_path):
     code = assistant.forecast_code(**kwargs).code
     executed = assistant.forecast(**kwargs)
 
-    standalone = _run_standalone(code, tmp_path)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
     assert len(standalone) == len(executed.predictions)
     np.testing.assert_allclose(
         standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
@@ -345,7 +374,7 @@ def test_standalone_script_matches_forecast_when_multivariate_estimator_chosen_b
     assert script.profile.estimator == "LGBMRegressor"
     assert executed.plan.estimator == "Ridge"
     assert "from sklearn.linear_model import Ridge" in script.code
-    standalone = _run_standalone(script.code, tmp_path)
+    standalone = _run_standalone(script.code, tmp_path, new_process=True)
     _assert_same_predictions(standalone, executed.predictions)
     assert executed.predictions["pred"].nunique() > 1
 
@@ -366,7 +395,8 @@ def test_standalone_script_matches_forecast_when_statistical(tmp_path):
     code = assistant.forecast_code(**kwargs).code
     executed = assistant.forecast(**kwargs)
 
-    _assert_same_predictions(_run_standalone(code, tmp_path), executed.predictions)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
+    _assert_same_predictions(standalone, executed.predictions)
 
 
 def test_standalone_script_matches_forecast_when_arima_order_given(tmp_path):
@@ -418,7 +448,7 @@ def test_standalone_backtesting_script_matches_backtest_when_arima_order_given(
 
     code = assistant.backtest_code(**kwargs).code
     executed = assistant.backtest(**kwargs, show_progress=False)
-    standalone = _run_standalone(code, tmp_path)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
 
     np.testing.assert_allclose(
         standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
@@ -446,7 +476,8 @@ def test_standalone_script_matches_forecast_when_baseline(tmp_path):
     code = assistant.forecast_code(**kwargs).code
     executed = assistant.forecast(**kwargs)
 
-    _assert_same_predictions(_run_standalone(code, tmp_path), executed.predictions)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
+    _assert_same_predictions(standalone, executed.predictions)
 
 
 def test_standalone_backtesting_script_matches_backtest(tmp_path):
@@ -471,7 +502,7 @@ def test_standalone_backtesting_script_matches_backtest(tmp_path):
     # The script embeds the path as a Python literal, so compare its repr
     # (backslashes are escaped on Windows).
     assert repr(str(csv_path)) in code
-    standalone = _run_standalone(code, tmp_path)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
     np.testing.assert_allclose(
         standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
         rtol=1e-6,
@@ -494,15 +525,15 @@ def test_standalone_backtesting_script_matches_backtest_when_stats_and_last_fold
 
     code = assistant.backtest_code(
         data=csv_path, target="x", date_column="fecha", cv=cv,
-        forecaster="ForecasterStats",
+        forecaster="ForecasterStats", estimator_kwargs={"order": [1, 0, 0]},
     ).code
     executed = assistant.backtest(
         data=csv_path, target="x", date_column="fecha", cv=cv,
-        forecaster="ForecasterStats", show_progress=False,
+        forecaster="ForecasterStats", estimator_kwargs={"order": [1, 0, 0]},
+        show_progress=False,
     )
 
-    standalone = _run_standalone(code, tmp_path)
-    _assert_same_predictions(standalone, executed.predictions)
+    _assert_same_predictions(_run_standalone(code, tmp_path), executed.predictions)
     metrics = _run_standalone(code, tmp_path, variable="metrics")
     assert list(metrics.columns) == list(executed.metrics.columns)
     assert metrics["n_evaluated"].tolist() == [53]
@@ -1004,7 +1035,7 @@ def test_standalone_script_matches_forecast_when_long_format_future_exog(tmp_pat
 
     assert executed.plan.use_exog is True
     assert "exog_future['date'] = pd.to_datetime(exog_future['date'])" in executed.code
-    standalone = _run_standalone(executed.code, tmp_path)
+    standalone = _run_standalone(executed.code, tmp_path, new_process=True)
     assert list(standalone["level"]) == list(executed.predictions["level"])
     np.testing.assert_allclose(
         standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
@@ -1893,7 +1924,7 @@ def test_standalone_backtesting_script_matches_backtest_when_series_ids_are_numb
     executed = assistant.backtest(**kwargs, show_progress=False)
 
     assert sorted(executed.predictions["level"].unique()) == ["001", "1", "10"]
-    standalone = _run_standalone(code, tmp_path)
+    standalone = _run_standalone(code, tmp_path, new_process=True)
     assert list(standalone["level"]) == list(executed.predictions["level"])
     np.testing.assert_allclose(
         standalone["pred"].to_numpy(), executed.predictions["pred"].to_numpy(),
@@ -2039,7 +2070,7 @@ def test_standalone_script_matches_forecast_when_future_exog_file_from_excel_es(
     assert "exog_future.csv" not in executed.code
     pd.testing.assert_frame_equal(executed.predictions, in_memory.predictions)
     _assert_same_predictions(
-        _run_standalone(executed.code, run_dir), executed.predictions
+        _run_standalone(executed.code, run_dir, new_process=True), executed.predictions
     )
     assert not (run_dir / "exog_future.csv").exists()
 
@@ -2124,34 +2155,6 @@ def test_standalone_script_reads_exog_future_csv_when_future_exog_in_memory(
     )
 
 
-def _run_standalone_values(script: str, workdir, names: list[str]) -> dict:
-    """
-    Run a generated script in a fresh interpreter, as `_run_standalone`
-    does, and collect the scalar variables `names` (the metrics of a single
-    series, which the script keeps as numbers, not in a table).
-    """
-    script_path = workdir / "script.py"
-    script_path.write_text(script, encoding="utf-8")
-    export_path = workdir / "values.json"
-    wrapper = workdir / "run_values.py"
-    wrapper.write_text(textwrap.dedent(f"""
-        import json
-        import runpy
-        namespace = runpy.run_path({str(script_path)!r})
-        values = {{name: float(namespace[name]) for name in {names!r}}}
-        with open({str(export_path)!r}, "w") as file:
-            json.dump(values, file)
-    """))
-
-    proc = subprocess.run(
-        [sys.executable, str(wrapper)],
-        cwd=workdir, capture_output=True, text=True, timeout=600,
-    )
-    assert proc.returncode == 0, proc.stderr[-3000:]
-
-    return json.loads(export_path.read_text())
-
-
 def test_standalone_script_matches_forecast_when_test_dates_without_value(tmp_path):
     """
     Test that the script of a single series evaluation whose test split has
@@ -2170,9 +2173,8 @@ def test_standalone_script_matches_forecast_when_test_dates_without_value(tmp_pa
 
     with pytest.warns(MissingValuesWarning):
         executed = assistant.forecast(**kwargs)
-    values = _run_standalone_values(
-        executed.code, tmp_path, ["mae", "rmse", "mase", "mape", "n_evaluated"]
-    )
+    # The metrics of a single series are numbers in the script, not a table.
+    values = _run_script(executed.code, tmp_path)
 
     assert "evaluated = actual.notna().to_numpy()\n" in executed.code
     assert values["n_evaluated"] == 10

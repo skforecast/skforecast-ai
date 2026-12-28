@@ -1416,37 +1416,57 @@ def test_backtest_DataContentError_when_forecaster_stats_and_target_missing_in_a
 
 
 @pytest.mark.parametrize(
-    "refit", [False, True, 2], ids=lambda refit: f"refit: {refit}"
+    "refit, estimator_kwargs, metrics",
+    [
+        (
+            False,
+            None,
+            [0.06178336511099773, 0.08018344656488637, 0.6751985100258423,
+             0.0736980026520105],
+        ),
+        (
+            True,
+            {"order": [1, 0, 0]},
+            [0.22562489457752757, 0.2617416742279817, 2.4749769538646413,
+             0.25334988029948363],
+        ),
+        (
+            2,
+            {"order": [1, 0, 0]},
+            [0.22562489457752757, 0.2617416742279817, 2.4749769538646413,
+             0.25334988029948363],
+        ),
+    ],
+    ids=["refit: False, automatic order", "refit: True", "refit: 2"],
 )
 def test_backtest_output_when_forecaster_stats_and_target_missing_in_the_last_fold(
-    refit
+    refit, estimator_kwargs, metrics
 ):
     """
     Test that backtest() of ForecasterStats runs with a missing timestamp in
     the test dates of the last fold, which no fold trains on, whatever
     `refit`: skforecast leaves the date out of the metrics, which are
     measured on 53 of the 54 test dates (`n_evaluated`), and the explanation
-    says so as for any other forecaster.
+    says so as for any other forecaster. The automatic selection of the order
+    takes 100 times longer than a given one, so only one case runs it.
     """
     data = df_h2o.drop(index=df_h2o.index[200])
     cv = TimeSeriesFold(steps=12, initial_train_size=150, refit=refit)
 
     result = ForecastingAssistant().backtest(
-        data          = data,
-        target        = "x",
-        cv            = cv,
-        forecaster    = "ForecasterStats",
-        show_progress = False,
+        data             = data,
+        target           = "x",
+        cv               = cv,
+        forecaster       = "ForecasterStats",
+        estimator_kwargs = estimator_kwargs,
+        show_progress    = False,
     )
 
     assert result.metrics.loc[0, "n_evaluated"] == 53
     # The metrics come from the ARIMA fit, which differs between platforms.
     np.testing.assert_allclose(
         result.metrics.drop(columns="n_evaluated").to_numpy(),
-        [[
-            0.06178336511099773, 0.08018344656488637, 0.6751985100258423,
-            0.0736980026520105,
-        ]],
+        [metrics],
         rtol=5e-4,
     )
     assert (
@@ -1940,7 +1960,7 @@ def test_backtest_output_when_stats_ignores_cv_differentiation():
 
     result = assistant.backtest(
         df_h2o, target="x", cv=cv, forecaster="ForecasterStats",
-        show_progress=False,
+        estimator_kwargs={"order": [1, 0, 0]}, show_progress=False,
     )
 
     assert result.plan.forecaster == "ForecasterStats"
