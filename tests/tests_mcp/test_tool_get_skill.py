@@ -84,7 +84,8 @@ def test_tool_get_skill_names_are_those_of_the_package():
         "SKILL.md",
         "../SKILL.md",
         "../../drift-detection/SKILL.md",
-        "references/rolling-stats-reference.md",
+        "references/../SKILL.md",
+        "references/references/rolling-stats-reference.md",
         "./rolling-stats-reference.md",
         str(SKILLS_DIR / "drift-detection" / "SKILL.md"),
     ],
@@ -113,13 +114,36 @@ def test_tool_get_skill_invalid_argument_when_reference_is_not_a_file_of_the_ski
         "code": "invalid_argument",
         "message": (
             f"The skill 'feature-engineering' has no reference file "
-            f"{reference!r}. Its reference files: "
+            f"{reference.removeprefix('references/')!r}. Its reference files: "
             f"{FEATURE_ENGINEERING_REFERENCES}."
         ),
         "field": "reference",
         "hint": None,
         "details": None,
     }
+
+
+def test_tool_get_skill_accepts_a_reference_as_the_skill_links_it(tmp_path):
+    """
+    Test that `references/<file>`, as the SKILL.md files write their links,
+    reads the same file as its name alone.
+    """
+    server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
+    name = "rolling-stats-reference.md"
+
+    linked, alone = (
+        content_of(
+            call(
+                server,
+                "get_skill",
+                {"name": "feature-engineering", "reference": reference},
+            )
+        )
+        for reference in (f"references/{name}", name)
+    )
+
+    assert linked == alone
+    assert linked["reference"] == name
 
 
 def test_tool_get_skill_invalid_argument_when_the_skill_has_no_references(tmp_path):

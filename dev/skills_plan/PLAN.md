@@ -240,9 +240,8 @@ la herramienta nueva.
 - `test_skill_md.py` exige que el `SKILL.md` nombre todas las herramientas. Hasta la fase 3 admite
   que falte `get_skill`, y fallará cuando se añada: entonces hay que volver a pedir que no falte
   ninguna.
-- `reference` es el nombre del archivo, sin carpeta. Los `SKILL.md` lo enlazan como
-  `references/<archivo>`: si el agente lo copia así, recibe `invalid_argument` con los nombres que
-  valen. Mirar en el check de la fase 3 si gastan esa llamada.
+- `reference` es el nombre del archivo, y también vale `references/<archivo>`, como lo enlazan los
+  `SKILL.md`. Se quita ese texto y se compara con los nombres que hay: sigue sin usarse como ruta.
 
 **Terminada cuando:** pasan los tests y la llamada por stdio.
 

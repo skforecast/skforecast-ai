@@ -3974,11 +3974,15 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         name: Annotated[SkillName, Field(description="Name of the skill.")],
         reference: Annotated[str | None, Field(description=(
             "Name of one of the files that `references` of the response "
-            "lists, without its directory, to read it. Null for the SKILL.md, "
-            "which says what each one holds: read it first."
+            "lists, to read it. Null for the SKILL.md, which says what each "
+            "one holds: read it first."
         ))] = None,
     ) -> SkillResult:
         files = skill_references(name)
+        if reference is not None:
+            # As the SKILL.md files write their links. What is left is still
+            # only compared with the names of the files.
+            reference = reference.removeprefix("references/")
         if reference is None:
             text = load_skill(f"{name}{SKILL_MD_ONLY_SUFFIX}")
         elif reference in files:

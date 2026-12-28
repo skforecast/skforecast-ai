@@ -2610,7 +2610,7 @@
             }
           ],
           "default": null,
-          "description": "Name of one of the files that `references` of the response lists, without its directory, to read it. Null for the SKILL.md, which says what each one holds: read it first."
+          "description": "Name of one of the files that `references` of the response lists, to read it. Null for the SKILL.md, which says what each one holds: read it first."
         }
       },
       "required": [
