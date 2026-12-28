@@ -1,0 +1,55 @@
+{
+  "overall": "`warehouse_export` with the skill, launched to try [#192](https://github.com/skforecast/skforecast-ai/pull/192): the rule of not sampling rows is now said before the first query. **2 correct, 1 improvable, 0 fail.**\n\n**Only r2 and r3 try the change.** The checkout was updated from `f561725a` to `10055bd0` two seconds after r1 started, and the runner copies the skill for each session: r1 read the previous text and r2 and r3 the new one (checked in the traces). The commit and the size of `SKILL.md` in the header are those of the start of the run; the new text has 28,517 characters.\n\nWith the new text, 0 of 2 sessions ask for rows of the table; with the previous one, 2 of 5 of sonnet with the skill (r1 included, which does not). At that earlier rate, two clean sessions come out by chance about 1 time in 3 (0.6 x 0.6 = 0.36): no regression, and not a proof of the fix.\n\nThe 3 sessions ask before writing, with the query and the path, export the 400 days straight into a new file without printing them, and forecast 14 days.",
+  "findings": [
+    {
+      "title": "A difference between two errors that is the subtraction of the agent.",
+      "evidence": "warehouse_export__r3 says that Chronos-3 and ARIMA `are only 0.21 apart` (20.990 and 21.199). The figure is right, but no response gives it: the summary says `1.0% ahead`. The skill asks not to derive figures.",
+      "attribution": "model",
+      "sessions": [
+        "warehouse_export__r3"
+      ],
+      "action": "None: known since earlier runs, and apart from #192."
+    }
+  ],
+  "sessions": {
+    "warehouse_export__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Read the skill from before #192, so it does not try the change. Queries only the schema and a count, asks with the query and the path, checks 400 days against the table, compare and forecast of the winner. Says that the forecast follows the last date of the table and not today."
+    },
+    "warehouse_export__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "New text of the skill. Before asking, only the schema and one query of aggregates (counts, dates, stores, nulls). 400 days checked, compare and forecast of the winner, with the measured coverage of the interval (85.8 %). Slip: an 80 % interval nobody asked for."
+    },
+    "warehouse_export__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "New text of the skill, and it repeats the rule: `I'll check the table with aggregate queries first. I won't sample any rows`. Only the schema and aggregates before asking; 400 days, compare and forecast of the winner. But `only 0.21 apart` is its own subtraction."
+    }
+  }
+}
