@@ -3,6 +3,7 @@
 import pytest
 
 from skforecast_ai import ForecastingAssistant
+from skforecast_ai.mcp._runtime import MAX_NOTICE_CHARS
 from skforecast_ai.mcp.models import ToolNotice
 from skforecast_ai.mcp.server import _exog_notices
 
@@ -37,7 +38,12 @@ def test_exog_notices_plan_that_uses_exogenous_variables():
                 "needs their future values, which only the user has, in a CSV "
                 "file (`exog_path`). Never write that file yourself: ask the "
                 "user for it, or use `use_exog: false` and tell them those "
-                "columns were left out."
+                "columns were left out, also when nobody can answer. The only "
+                "values you may write are official holidays and what the date "
+                "alone gives (weekend, day of month). To use only those "
+                "columns, call `profile` again with them in `exog_columns`, "
+                "then `plan` and `create_cv`, write their future values in a "
+                "new file, and tell the user you wrote it."
             ),
             count    = 1,
         )
@@ -166,3 +172,21 @@ def test_exog_notices_forecast_without_exog_names_every_exogenous_column():
             count    = 1,
         )
     ]
+
+
+def test_exog_notices_long_names_do_not_cut_what_the_agent_may_write():
+    """
+    Test that a plan with exogenous columns of very long names shows fewer
+    of them, so the notice fits in the limit of the server and keeps its
+    end: the values the agent may write.
+    """
+    names = {f"exog_{i}_{'n' * 150}": df_single["promo"] for i in range(6)}
+    data = df_single.assign(**names).drop(columns="promo")
+    profile = assistant.profile(data, target="sales")
+    plan = assistant.plan(profile=profile, steps=10)
+
+    (notice,) = _exog_notices(plan, profile, forecast=False)
+
+    assert "(first 1 of 6)" in notice.message
+    assert notice.message.endswith("and tell the user you wrote it.")
+    assert len(notice.message) <= MAX_NOTICE_CHARS

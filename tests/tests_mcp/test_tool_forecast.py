@@ -436,11 +436,16 @@ def test_tool_forecast_invalid_argument_when_future_exog_is_missing(tmp_path):
         "Only the user has the future values: never write, copy or estimate "
         "them yourself. Ask the user for a CSV file with them, or build the "
         "plan again with `use_exog: false` and tell the user the exogenous "
-        "variables were left out. Measure that new plan before forecasting, "
-        "on the same folds with `backtest(cv_id, plan_id)`, and report its "
-        "accuracy, not that of the plan with exogenous variables. Do not pass "
-        "`test_size`: it evaluates dates already in the data, which is not "
-        "the forecast the user asked for."
+        "variables were left out, also when nobody can answer. Measure that "
+        "new plan before forecasting, on the same folds with "
+        "`backtest(cv_id, plan_id)`, and report its accuracy, not that of the "
+        "plan with exogenous variables. Do not pass `test_size`: it evaluates "
+        "dates already in the data, which is not the forecast the user asked "
+        "for. The only values you may write are official holidays and what "
+        "the date alone gives (weekend, day of month). To use only those "
+        "columns, call `profile` again with them in `exog_columns`, then "
+        "`plan` and `create_cv`, write their future values in a new file, and "
+        "tell the user you wrote it."
     )
 
 
@@ -583,7 +588,8 @@ def test_tool_forecast_invalid_argument_with_hint_when_future_exog_has_missing_v
     assert error["hint"] == (
         "The file of future values is the user's: tell them what the message "
         "says and let them correct it. Never write or change those values "
-        "yourself."
+        "yourself, except in a file of yours with only official holidays and "
+        "what the date alone gives."
     )
 
 
@@ -614,7 +620,8 @@ def test_tool_forecast_invalid_argument_with_hint_when_future_exog_has_no_date_c
     assert error["hint"] == (
         "The file of future values is the user's: tell them what the message "
         "says and let them correct it. Never write or change those values "
-        "yourself."
+        "yourself, except in a file of yours with only official holidays and "
+        "what the date alone gives."
     )
 
 
@@ -654,7 +661,8 @@ def test_tool_forecast_invalid_argument_with_hint_when_data_without_dates_and_ex
     assert error["hint"] == (
         "The file of future values is the user's: tell them what the message "
         "says and let them correct it. Never write or change those values "
-        "yourself."
+        "yourself, except in a file of yours with only official holidays and "
+        "what the date alone gives."
     )
 
 

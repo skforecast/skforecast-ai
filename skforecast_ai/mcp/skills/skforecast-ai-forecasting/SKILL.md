@@ -9,12 +9,12 @@ The server runs a deterministic forecasting workflow built on skforecast.
 Every decision (forecaster, estimator, lags, metric, cross-validation) comes
 from rules, so the same inputs give the same results. You choose the inputs
 and explain the results; the server decides and computes. Never invent a
-number: every figure you report must come from a response or one of its
-files. Do not derive one either: no percentage, difference or ratio that a
-response does not give ("45% better" from a metric, a margin between two
-candidates), nor a root mean squared error from `mean_squared_error`: the
-default metrics include `root_mean_squared_error`, and a `metric` of `plan`
-of your own can list it.
+number: every figure you report must come from a response, one of its files
+or the output of code you ran. Do not derive one either: no percentage,
+difference or ratio that a response does not give ("45% better" from a
+metric, a margin between two candidates), nor a root mean squared error from
+`mean_squared_error`: the default metrics include `root_mean_squared_error`,
+and a `metric` of `plan` of your own can list it.
 
 ## Workflow
 
@@ -23,7 +23,8 @@ of your own can list it.
    path of a CSV file inside the directory the server may read, which its
    instructions name: build the path from
    it when the user gives a relative one, without searching the file
-   system. Set `exog_columns` only when the user asks. Read the summary
+   system. Set `exog_columns` only when the user asks, or to keep only the
+   columns whose future values you may write (step 7). Read the summary
    and the `notices`: frequency, series, gaps, exogenous columns and the
    recommended forecaster. Do not open the data file with your own tools
    to look at it: `profile` gives its columns and statistics without rows.
@@ -84,15 +85,25 @@ of your own can list it.
    The other candidates do not take `use_exog` from that plan: to compare
    them without exogenous variables, `profile` with `exog_columns: []`.
 7. `forecast(plan_id, test_size?, exog_path?)`: the future. `exog_path` is
-   required when the plan uses exogenous variables: without a file of
-   future values from the user, ask for it, or build the plan again with
-   `use_exog: false` and say that they were left out. Never write those
-   values yourself, nor answer with a `test_size` evaluation instead. With
-   `test_size` it is a single hold-out evaluation instead, without
-   `exog_path`: pass the integer `steps` (the last `steps` observations) or
-   the ISO 8601 date the test set starts at. A fraction only works when it
-   gives exactly `steps` observations.
+   required when the plan uses exogenous variables: without a file of future
+   values from the user, ask for it, or build the plan again with
+   `use_exog: false` and say that they were left out. When nobody can
+   answer (the user said so, or the task runs on its own), do the second.
+   Never write those values yourself, nor answer with a `test_size` evaluation instead. The
+   only ones you may write are official holidays (of the country or region
+   the user names or the data shows; ask if neither does) and what the date
+   alone gives (weekend, day of the month); a temperature, a price or a
+   promotion is never estimated. `use_exog` takes every column or none: to
+   use only those, call `profile` again with them in `exog_columns`, then
+   `plan` and `create_cv`, write their future values in a new file inside
+   the allowed directory, and say in your answer which columns you wrote and
+   which were left out. With `test_size` it is a single hold-out evaluation
+   instead, without `exog_path`: pass the integer `steps` (the last `steps`
+   observations) or the ISO 8601 date the test set starts at. A fraction
+   only works when it gives exactly `steps` observations.
 
+`get_skill(name, reference?)` gives a guide of skforecast on one topic, for
+questions and for what the server does not do (see below).
 `get_code(object_id)` gives the script, so the user can reproduce any
 result without the server, and `requirements`, the packages to install
 for it with the versions the server runs: name those, not others. Hand
@@ -234,7 +245,8 @@ for how long ("ForecasterStats: running (35 s)"). Cancelling a `compare`
 waits for the candidate in progress to end and skips the rest; cancelling
 another tool waits for it to end (the backtest or the forecast in
 progress). Meanwhile only the read tools (`get_code`, `get_failure`,
-`list_objects`, `describe_object`) answer: the others wait their turn.
+`list_objects`, `describe_object`, `get_skill`) answer: the others wait
+their turn.
 
 ## What a result says, and what the server does not do
 
@@ -245,11 +257,61 @@ no cause, even hedged, for a ranking, a metric or the shape of a forecast
 server does not measure it and restate the metric and its values.
 
 The server does not search hyperparameters (`compare` runs the candidates
-you list: call it that, not a grid search), detect anomalies, select
-features or fill in missing values. Say so, offer what it does and stop
-there. Do not do any of it another way in the same answer, by hand from
-the files or with your own script, even labeled as outside the server:
-that is for the user to ask once they know.
+you list: call it that, not a grid search) or select features. When the
+user asks for that, or for anything else about forecasting that the server
+does not do, say so in one sentence and go on with skforecast code (next
+section): do not stop there, and do not present a `compare` as the search.
+What stays with the server is what it does: a forecast, a backtest or a
+comparison needs no code of yours.
+
+Neither the server nor the skforecast skills detect anomalies: say so, offer
+what the server does and stop there. Do not do it another way, by hand from
+the files or with your own script. Missing values are data of the user: see
+Data problems.
+
+## Questions, and code for what the server does not do
+
+Read the skforecast skill on the topic first, also when you think you know
+the answer: names and defaults change between versions. Load it if your
+client has it installed (`hyperparameter-optimization`, or
+`skforecast-ai:hyperparameter-optimization` with the plugin); if not,
+`get_skill(name)` returns the same text and lists its `references`, one
+more call each. Either is enough. For example:
+
+| The user asks for | Skill |
+|---|---|
+| A hyperparameter or lag search | `hyperparameter-optimization` |
+| Which features to keep | `feature-selection` |
+| Prediction intervals and their calibration | `prediction-intervals` |
+| Which model or metric fits, in general | `choosing-a-forecaster`, `metric-selection` |
+| An error of skforecast code | `troubleshooting-common-errors` |
+
+A general question ("when is a direct forecaster worth its cost?") is
+answered from the skill, without running anything. A question about a
+result of the session is answered from its response, and why it came out
+that way is not answered from a skill either.
+
+For code:
+
+1. Profile and plan with the server when you have not yet, and start from the
+   script of `get_code`, of the `backtest` when there is one: it loads the
+   file as the server read it, with the forecaster, the lags and the folds.
+2. Use the functions and arguments the skill shows, and no other library to
+   forecast or to search, unless the user asks for it.
+3. The rules of the server hold for your code. Read the file of the user and
+   never write it, nor fill in its values. Do not invent values, past or
+   future (the exception of step 7 of the workflow is the only one).
+4. Count the fits before you run it: a search trains once per combination of
+   parameters and lags or per trial, and again in every fold with
+   `refit=True`. Above 50, stop: tell the user the number and a smaller
+   search, and run the one they choose.
+5. Print the results (metrics, best parameters), never rows of the data. The
+   script of a `backtest` ends with `print(predictions.head())`, which shows
+   observed values: leave that line out of the code you run.
+6. Run it if your client can. If it cannot, give the user the script, say
+   that you have not run it, and give no result for it.
+7. Say which figures come from your code and which from the server. The two
+   compare only when measured over the same folds.
 
 ## Inputs
 

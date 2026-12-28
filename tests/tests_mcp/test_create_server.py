@@ -100,13 +100,12 @@ def test_create_server_instructions_name_the_allowed_dir(tmp_path):
 
     assert (
         f"The server reads CSV files only inside '{allowed}' (subdirectories "
-        f"included). Tools take absolute paths: a file the user names by a "
-        f"relative path or by its name is looked for there, so build the path "
-        f"from that directory instead of searching the file system. When "
+        f"included). Tools take absolute paths: build that of a file the user "
+        f"names by a relative path or by its name from that directory, "
+        f"without searching the file system. When "
         f"the file is outside it, stop and answer the user: only they can "
         f"copy it there or restart the server with another `--allow-dir`. "
-        f"Never copy, move or rewrite it into that directory yourself (no "
-        f"`cp`, no reading it and writing it again)."
+        f"Never copy, move or rewrite it into that directory yourself."
     ) in instructions
     assert "{allowed_dir}" not in instructions
 
@@ -328,9 +327,10 @@ def test_create_server_instructions_carry_the_rules_that_fail_most(tmp_path):
     Test that the instructions of the server, which reach the agent without
     the skill, carry the scale of trust (with the case without baseline),
     the reference of MASE, the cost threshold, the notices, the rules on the
-    data and the files of the user, what the agent can see of the data, the
-    export of data in a database and the rules on foundation models and
-    their license.
+    data and the files of the user, the only future values the agent may
+    write, what the agent can see of the data, the export of data in a
+    database, the rules on foundation models and their license, and when to
+    read a skill and go on with skforecast code, within the same limits.
     """
     server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
 
@@ -347,20 +347,22 @@ def test_create_server_instructions_carry_the_rules_that_fail_most(tmp_path):
         "Read `notices` before reporting",
         "Never modify the user's data, nor write data for them: future "
         "values of exogenous variables come from the user, or the plan leaves "
-        "them out (`use_exog: false`) and you say so",
+        "them out (`use_exog: false`) and you say so, also when nobody can "
+        "answer",
+        "You may write only official holidays and what the date alone gives "
+        "(weekend, day of month): say so",
         "only with their permission write a corrected copy",
         "Foundation models other than the default",
         "below 1 beats repeating the previous value, not a seasonal naive "
         "forecast",
         "Never copy, move or rewrite it into that directory yourself",
-        "Data in a database or a warehouse: the server cannot read it, but you "
-        "can export it. Ask the user before writing the file",
-        "The rows never pass through you: do not print them nor write them "
-        "yourself",
+        "Data in a database or a warehouse: you can export it. Ask the user "
+        "before writing the file",
+        "Never print nor write the rows yourself",
         "`bq query` returns 100 unless `--max_rows` says more",
-        "Messages, tracebacks and scripts can still show you column and series "
-        "names, a few values and the path of the file",
-        "State the license of a model only as a notice or an error gives it",
+        "Messages, tracebacks and scripts can still show you names of columns "
+        "and series, a few values and the path of the file",
+        "State a license only as a notice or an error gives it",
         "nor derive one: no percentage, ratio or difference that a response "
         "does not give",
         "stop: tell the user the number of fits and the cheaper strategies",
@@ -368,8 +370,16 @@ def test_create_server_instructions_carry_the_rules_that_fail_most(tmp_path):
         "passing that number as `confirm_cost`",
         "Never invent a number",
         "Never say why: give no cause, even hedged",
+        "Before answering a general question about forecasting or skforecast, "
+        "or writing its code, read the skill on it (`get_skill`, or loaded by "
+        "your client)",
         "The server does not search hyperparameters (it compares the "
-        "candidates you list), detect anomalies or select features",
-        "Say so and stop there: do not do them another way",
+        "candidates you list) or select features",
+        "say so in one sentence and go on with skforecast code, from the "
+        "script of `get_code`; if you cannot run it, give it to the user",
+        "No other library unless they ask",
+        "Rules 1 to 3 hold for your code (count every fit of a search), which "
+        "prints no rows of data",
+        "Neither the server nor the skills detect anomalies: say so and stop",
     ):
         assert phrase in instructions, phrase

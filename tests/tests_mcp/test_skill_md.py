@@ -73,9 +73,7 @@ def test_skill_md_names_every_tool_error_code_and_foundation_kwarg(tmp_path):
     (written as `` `name( ``) and names every error code the server can
     return (those of the core but the two of the LLM, which the server never
     calls, and those of the server) and every keyword argument a foundation
-    model takes through the server (written as `` `name` ``). It does not
-    name `get_skill` yet: phase 3 of `dev/skills_plan/PLAN.md` writes that
-    text, and then no tool may be missing.
+    model takes through the server (written as `` `name` ``).
     """
     skill = SKILL_PATH.read_text(encoding="utf-8")
     server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
@@ -90,7 +88,7 @@ def test_skill_md_names_every_tool_error_code_and_foundation_kwarg(tmp_path):
     ]
 
     assert len(tools) == 12
-    assert missing_tools == ["get_skill"]
+    assert missing_tools == []
     assert missing_names == []
 
 
@@ -255,7 +253,10 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
         "`confirm_cost` is the number of its cost",
         "Report what was measured, never why",
         "The server does not search hyperparameters",
-        "Do not do any of it another way in the same answer",
+        "say so in one sentence and go on with skforecast code",
+        "do not present a `compare` as the search",
+        "Neither the server nor the skforecast skills detect anomalies: say "
+        "so, offer what the server does and stop there",
         "Never write those values yourself, nor answer with a `test_size` "
         "evaluation instead",
         "nor as the forecast of the future: its dates are already in the data",
@@ -280,3 +281,76 @@ def test_skill_md_states_the_rules_agents_broke_in_the_agent_check(phrase):
     skill = _flat(SKILL_PATH.read_text(encoding="utf-8"))
 
     assert phrase in skill
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "Read the skforecast skill on the topic first",
+        "Load it if your client has it installed",
+        "`get_skill(name)` returns the same text and lists its `references`",
+        "Either is enough",
+        "no other library to forecast or to search, unless the user asks for it",
+        "Read the file of the user and never write it, nor fill in its values",
+        "Do not invent values, past or future",
+        f"Above {LONG_TRAINING_FITS}, stop: tell the user the number and a "
+        "smaller search",
+        "never rows of the data",
+        "If it cannot, give the user the script, say that you have not run it",
+    ],
+    ids=lambda phrase: phrase[:40],
+)
+def test_skill_md_states_the_limits_of_the_code_the_agent_writes(phrase):
+    """
+    Test that SKILL.md says to read a skill of skforecast before answering a
+    question or writing code, by either way, and that the limits of the
+    server (the data of the user, invented values, the cost of a run, the
+    rows of the data) hold for that code too.
+    """
+    skill = _flat(SKILL_PATH.read_text(encoding="utf-8"))
+
+    assert phrase in skill
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "When nobody can answer (the user said so, or the task runs on its own), "
+        "do the second",
+        "The only ones you may write are official holidays",
+        "what the date alone gives (weekend, day of the month)",
+        "a temperature, a price or a promotion is never estimated",
+        "call `profile` again with them in `exog_columns`, then `plan` and "
+        "`create_cv`",
+    ],
+    ids=lambda phrase: phrase[:40],
+)
+def test_skill_md_states_the_future_values_the_agent_may_write(phrase):
+    """
+    Test that SKILL.md gives the closed list of the future values an agent
+    may write, how it uses only those columns, and what to do with the
+    exogenous variables when nobody can answer.
+    """
+    skill = _flat(SKILL_PATH.read_text(encoding="utf-8"))
+
+    assert phrase in skill
+
+
+@pytest.mark.parametrize("path", [SKILL_PATH, GUIDE_PATH], ids=["skill", "guide"])
+def test_skill_md_and_guide_name_the_tools_that_answer_during_a_run(path, tmp_path):
+    """
+    Test that SKILL.md and the user guide name every read only tool of the
+    server as the ones that answer while another tool runs.
+    """
+    text = _flat(path.read_text(encoding="utf-8"))
+    server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
+    read_only = [
+        tool["name"]
+        for tool in tool_schemas(server)
+        if (tool["annotations"] or {}).get("readOnlyHint")
+    ]
+    listed = re.search(r"only the read tools \(([^)]*)\) answer", text)
+
+    assert listed is not None
+    assert sorted(re.findall(r"`(\w+)`", listed.group(1))) == sorted(read_only)
+    assert "get_skill" in read_only
