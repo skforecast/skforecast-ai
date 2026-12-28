@@ -209,7 +209,10 @@ def test_tool_forecast_output_when_metric_is_root_mean_squared_error(tmp_path):
         np.sqrt(metrics["mean_squared_error"].iloc[0]),
     )
     assert result["notices"][0]["category"] == "HoldoutEvaluationNotice"
-    assert [ToolNotice(**n) for n in result["notices"][1:]] == [
+    assert [
+        ToolNotice(**n) for n in result["notices"]
+        if n["category"] == "MetricUnitNotice"
+    ] == [
         ToolNotice(
             source   = "runtime",
             category = "MetricUnitNotice",
@@ -1157,3 +1160,40 @@ def test_tool_forecast_insufficient_data_when_training_partition_shorter_than_wi
         "Keeping the rest of the plan, at most 167 `steps` fit"
     )
     assert error["details"] is None
+
+
+def test_tool_forecast_observed_exog_notice_only_with_test_size(tmp_path):
+    """
+    Test that a forecast with `test_size` of a plan that uses the exogenous
+    column carries the `ObservedExogNotice` after the
+    `HoldoutEvaluationNotice`, without repeating what that one says, and
+    that the forecast of the future with the file of the user carries
+    neither.
+    """
+    path = write_csv(tmp_path, "promo.csv", df_single)
+    exog_path = write_csv(tmp_path, "future.csv", df_single_future_exog)
+    server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
+    _, plan_id = profile_and_plan(server, path, target="sales", steps=5)
+
+    evaluation = content_of(
+        call(server, "forecast", {"plan_id": plan_id, "test_size": 5})
+    )
+    future = content_of(
+        call(server, "forecast", {"plan_id": plan_id, "exog_path": exog_path})
+    )
+    messages = {n["category"]: n["message"] for n in evaluation["notices"]}
+
+    assert _categories(evaluation)[:2] == [
+        "HoldoutEvaluationNotice", "ObservedExogNotice",
+    ]
+    assert messages["ObservedExogNotice"] == (
+        "The error of this evaluation was measured with the actual values of "
+        "the exogenous columns 'promo': it holds for a forecast of the future "
+        "only if those values will be known when it is made. Give that "
+        "condition with the error, unless the user already gave you their "
+        "future values. If they will not be known, also measure the plan "
+        "without them (`refine_plan` with `use_exog: false`), with the same "
+        "`test_size`."
+    )
+    assert "ObservedExogNotice" not in _categories(future)
+    assert "HoldoutEvaluationNotice" not in _categories(future)

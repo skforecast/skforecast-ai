@@ -296,16 +296,16 @@ def _weights_repo(info: FoundationModelInfo, model_id: str) -> str:
     return repo_id if isinstance(repo_id, str) and repo_id else model_id
 
 
-def install_advice(package: str) -> str:
+def install_advice(*packages: str) -> str:
     """
-    How the user installs a package where the server runs: with pip in its
+    How the user installs packages where the server runs: with pip in its
     Python environment, or with the `--with` of the uvx command that starts
     it (the plugin starts it with uvx), and a restart either way.
 
     Parameters
     ----------
-    package : str
-        Name to pass to `pip install`, with its extras.
+    *packages : str
+        Names to pass to `pip install`, with their extras.
 
     Returns
     -------
@@ -313,10 +313,14 @@ def install_advice(package: str) -> str:
         Sentence for a `hint` or a notice.
     """
 
+    them = "it" if len(packages) == 1 else "them"
+    pip = " ".join(f'"{package}"' for package in packages)
+    uvx = " ".join(f'--with "{package}"' for package in packages)
+
     return (
-        f"Ask the user to install it where the server runs and to restart "
-        f"the server: `pip install \"{package}\"` in its Python environment, "
-        f"or `--with \"{package}\"` added to the uvx command that starts it."
+        f"Ask the user to install {them} where the server runs and to restart "
+        f"the server: `pip install {pip}` in its Python environment, "
+        f"or `{uvx}` added to the uvx command that starts it."
     )
 
 
