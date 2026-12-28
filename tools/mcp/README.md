@@ -474,6 +474,11 @@ left) are ignored by git, and so is any run whose name does not start with
 a version. Keep the final run on the released code; a pilot can be deleted
 once the release run exists.
 
+Only the runs of the last published version and of the one in development
+stay here. The older ones are deleted, and their findings stay in the log
+below; the runs of 0.4.0 to 0.5.0 are in git
+(`git show 6c9966dd:tools/mcp/agent_reports/<run>/report.md`).
+
 ## Acceptance criteria
 
 The server is ready when, in the release run (3 repetitions):
