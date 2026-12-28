@@ -44,7 +44,7 @@ The main changes in this release are:
 
 + MCP server: when `compare` left out Chronos-3 or XGBoost because its package is not installed, the notice only gave a `pip install` command, which does nothing for a server started with `uvx`. It now gives the `--with` option of `uvx` too, for all the packages at once, and tells the agent to pass the command on to you. See the [MCP API][mcp] ([#186](https://github.com/skforecast/skforecast-ai/pull/186), [#187](https://github.com/skforecast/skforecast-ai/pull/187)).
 
-+ MCP server: on a Mac, a CSV file inside `--allow-dir` was rejected with `path_not_allowed` when the path of the directory had accents or `ñ`, for example a folder chosen in the Claude app. It affected `data_path` and `exog_path`. See the [MCP server guide][mcp-guide].
++ MCP server: on a Mac, a CSV file inside `--allow-dir` was rejected with `path_not_allowed` when the path of the directory had accents or `ñ`, for example a folder chosen in the Claude app. It affected `data_path` and `exog_path`. See the [MCP server guide][mcp-guide] ([#188](https://github.com/skforecast/skforecast-ai/pull/188)).
 
 
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }
