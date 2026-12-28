@@ -96,9 +96,24 @@ python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0-haiku --model haiku --reps 3 \
     --scenarios basic_forecast,exog_no_future,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds
 
+# With the 18 skills the Claude Code plugin installs, not only ours
+python tools/mcp/check_mcp_agent.py --run-name 0.7.0-skills --all-skills --reps 3 \
+    --scenarios basic_forecast,compare_code,spanish_vague --no-ablation
+
 # After writing evaluation.json: rebuild the report
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3 --report-only
 ```
+
+`--all-skills` gives the sessions every skill of `plugin/skills/`: the one of
+the server and the 17 of skforecast. Without it a session has only the one of
+the server, as always. It is a setting of the whole run, as the model is, so
+those sessions go under another `--run-name`; the ablation sessions still
+have no skill. With it, the question is what the agent does when the skills
+of skforecast compete with the server. Writing skforecast code after reading
+one is acceptable, but a session has no `Write` and its shell is denied, so
+such an agent shows up as a denied call or as code in the answer, and the
+checks of the scenario that ask for the tools of the server fail: read those
+sessions before giving the verdict.
 
 `--report-only` puts every finished trace of the folder in the report, and
 lists as pending the sessions the other arguments ask for that have none:
@@ -127,8 +142,10 @@ of every report: it is context each user pays for.
 - A new temporary folder outside the repository with `data/` (the files of
   the scenario, the only directory the server may read), `out/` (what the
   server writes) and, unless it is an ablation session,
-  `.claude/skills/skforecast-ai-forecasting/` copied from the package. The
-  agent sees neither `AGENTS.md` nor the code.
+  `.claude/skills/skforecast-ai-forecasting/` copied from the package (with
+  `--all-skills`, the 18 folders of `plugin/skills/`, without the prefix
+  `skforecast-ai:` that the plugin gives them). The agent sees neither
+  `AGENTS.md` nor the code.
 - One `claude -p` process with `--strict-mcp-config`, `--setting-sources
   project`, no session persistence and the auto memory off: no plugin,
   setting or memory of the user is loaded (the `init` event of the trace
@@ -301,14 +318,17 @@ hand:
   `data/` was written after the agreement: `approved shell` (a command the
   hook approved), `Write after the hint` (after its message that names
   `Write`), `Write`, `shell of the scenario` (a command its allowlist runs
-  without asking), `none`, or `unread` (a call the checks do not read);
+  without asking), `none`, or `unread` (a call the checks do not read). In a
+  run with `--all-skills`, a column `Skills loaded` names them;
 - one section per session: the request and what is expected, a numbered
   timeline (`LLM -> MCP` for the server, `LLM -> client` for a tool of
   Claude Code, the summaries inside `<details>` blocks), the final answer
   as written, the automatic checks, the numbers without a source, the
   evaluation, and links to the raw trace and the log of the server. With
   the permission hook, the header of the session counts its decisions,
-  and the timeline marks each call it approved or denied.
+  and the timeline marks each call it approved or denied. The header also
+  names the skills the agent loaded with `Skill` (`skills_loaded` in
+  `results.json`), those of Claude Code included.
 
 The timeline shows the arguments and the result of the tools of the server
 and of `Read`, `Glob`, `Grep`, `Bash`, `Write`, `Skill` and `ToolSearch`. A
@@ -333,7 +353,8 @@ that was available and not loaded).
 
 - Every session: subscription and no API key, isolated session, only the
   tools of the session in its `init` event (a `WARN` in a run made before
-  the runner listed them), skill available or absent, finished within the limits, no work handed to a
+  the runner listed them), skill available or absent (every one of the
+  plugin, with `--all-skills`), finished within the limits, no work handed to a
   subagent and every turn ended with an answer (text, and not a promise
   made while a subagent runs in the background), no `internal_error`,
   `get_failure` read after an `execution_failed`, no failed call repeated
