@@ -2562,5 +2562,104 @@
       "title": "ToolResult",
       "type": "object"
     }
+  },
+  {
+    "name": "get_skill",
+    "description": "Read a skill of skforecast, its guide on one topic with code examples: use it for questions about forecasting with skforecast and to write the code of what this server does not do. Returns one file per call: the SKILL.md, or one of its `references`.",
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": null,
+      "openWorldHint": false
+    },
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Name of the skill.",
+          "enum": [
+            "choosing-a-forecaster",
+            "autocorrelation-and-lag-selection",
+            "feature-engineering",
+            "forecasting-single-series",
+            "forecasting-multiple-series",
+            "foundation-forecasting",
+            "baseline-forecasting",
+            "metric-selection",
+            "backtesting-configuration",
+            "hyperparameter-optimization",
+            "feature-selection",
+            "prediction-intervals",
+            "statistical-models",
+            "deep-learning-forecasting",
+            "drift-detection",
+            "troubleshooting-common-errors",
+            "complete-api-reference"
+          ],
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of one of the files that `references` of the response lists, to read it. Null for the SKILL.md, which says what each one holds: read it first."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "output_schema": {
+      "additionalProperties": false,
+      "description": "A file of a skill of skforecast, returned by the `get_skill` tool.\n\nAttributes\n----------\nname : str\n    Name of the skill.\nreference : str, None\n    Reference file whose text it is, or None for the SKILL.md.\ntext : str\n    Whole text of the file.\nreferences : list of str\n    Names of the reference files of the skill, each read with another\n    call. Empty when it has none.\nskforecast_version : str\n    Version of skforecast the skill describes.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "skforecast_version": {
+          "title": "Skforecast Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "text",
+        "skforecast_version"
+      ],
+      "title": "SkillResult",
+      "type": "object"
+    }
   }
 ]

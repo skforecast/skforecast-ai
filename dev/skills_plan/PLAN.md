@@ -109,7 +109,7 @@ D54 está cerrada. Las demás son propuestas, por valorar: se cierran antes de e
 | Fase | Fila del roadmap | Requiere | Esfuerzo | Estado |
 |:--|:--|:--|:-:|:--|
 | 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha ([#196](https://github.com/skforecast/skforecast-ai/pull/196)) |
-| 2. La herramienta `get_skill` | MCP-get-skill | | S | No empezada |
+| 2. La herramienta `get_skill` | MCP-get-skill | | S | Hecha ([#197](https://github.com/skforecast/skforecast-ai/pull/197)) |
 | 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | No empezada |
 | 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | No empezada |
 | 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | No empezada |
@@ -229,6 +229,19 @@ agentes para que la lance yo. /verify, commit, y pregúntame antes de subir la r
 
 **Fuera:** que `get_skill` ejecute código o elija la skill por una pregunta. Quien elige es el
 agente.
+
+**Estado (2026-12-28): hecha.** Con el paquete instalado desde el wheel en un entorno aparte, un
+cliente lee por stdio los 44 archivos de las 17 skills, idénticos a los del repositorio, con `mcp`
+2.4.1 y con 2.3.0. La respuesta más larga tiene 26.364 caracteres. El golden, con 2.3.0, solo gana
+la herramienta nueva.
+
+- `load_skill()` se importaba con pandas y skforecast. Ahora `skforecast_ai.llm` los carga solo
+  cuando hacen falta, y `get_skill` contesta sin esperarlos, también si su importación falla.
+- `test_skill_md.py` exige que el `SKILL.md` nombre todas las herramientas. Hasta la fase 3 admite
+  que falte `get_skill`, y fallará cuando se añada: entonces hay que volver a pedir que no falte
+  ninguna.
+- `reference` es el nombre del archivo, y también vale `references/<archivo>`, como lo enlazan los
+  `SKILL.md`. Se quita ese texto y se compara con los nombres que hay: sigue sin usarse como ruta.
 
 **Terminada cuando:** pasan los tests y la llamada por stdio.
 

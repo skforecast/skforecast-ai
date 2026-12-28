@@ -10,13 +10,15 @@ import logging
 import re
 from functools import lru_cache
 from pathlib import Path
-from skforecast.foundation import list_adapters
 from .._constants import (
     MAX_SKILL_TOKENS,
     RESERVED_RESPONSE_TOKENS,
 )
-from .._foundation import resolve_foundation_model
 from .prompts import _DOCUMENTATION_PREAMBLE, _STATIC_ROLE_PROMPT
+
+# skforecast loads pandas and scikit-learn, so the functions that need it
+# import it themselves: the MCP server imports this module before it answers
+# its client, and `get_skill` reads the skills without it.
 
 logger = logging.getLogger(__name__)
 
@@ -264,7 +266,7 @@ def load_skill(skill_name: str) -> str:
     if references == []:
         return content
 
-    references_dir = skill_dir / "references"
+    files = skill_references(skill_name)
     if references is not None:
         missing = _missing_references(skill_name, references)
         if missing:
@@ -273,21 +275,39 @@ def load_skill(skill_name: str) -> str:
                 "every reference of the skill instead.",
                 skill_name,
                 missing,
-                references_dir,
+                skill_dir / "references",
             )
             references = None
-    if references is not None:
-        ref_files = [references_dir / reference for reference in references]
-    elif references_dir.is_dir():
-        ref_files = sorted(f for f in references_dir.iterdir() if f.is_file())
-    else:
-        ref_files = []
 
-    for ref_file in ref_files:
-        ref_content = ref_file.read_text(encoding="utf-8")
-        content += f"\n\n---\n\n## Reference: {ref_file.name}\n\n{ref_content}"
+    for name in files if references is None else references:
+        ref_content = files[name].read_text(encoding="utf-8")
+        content += f"\n\n---\n\n## Reference: {name}\n\n{ref_content}"
 
     return content
+
+
+def skill_references(skill_name: str) -> dict[str, Path]:
+    """
+    Find the reference files of a skill.
+
+    Parameters
+    ----------
+    skill_name : str
+        Name of the skill directory under `skforecast_ai/skills/`.
+
+    Returns
+    -------
+    references : dict
+        Path of each file of the `references/` directory of the skill by its
+        name, sorted by name. Empty when the skill has none.
+    """
+    references_dir = _SKILLS_DIR / skill_name / "references"
+    if not references_dir.is_dir():
+        return {}
+
+    return {
+        file.name: file for file in sorted(references_dir.iterdir()) if file.is_file()
+    }
 
 
 def _split_skill_name(skill_name: str) -> tuple[str, list[str] | None]:
@@ -315,13 +335,8 @@ def _missing_references(skill_name: str, references: list[str]) -> list[str]:
     `references/` directory of the skill. A name with a directory in it is
     never one, so a skill name cannot reach a file outside the skill.
     """
-    references_dir = _SKILLS_DIR / skill_name / "references"
-    return [
-        reference
-        for reference in references
-        if Path(reference).name != reference
-        or not (references_dir / reference).is_file()
-    ]
+    files = skill_references(skill_name)
+    return [reference for reference in references if reference not in files]
 
 
 @lru_cache(maxsize=1)
@@ -536,6 +551,8 @@ def _foundation_references_of_models(model_ids: list[str]) -> list[str]:
     Reference files of the adapters that serve `model_ids`, in that order.
     An ID that skforecast does not resolve gives none.
     """
+    from .._foundation import resolve_foundation_model
+
     references: list[str] = []
     for model_id in model_ids:
         try:
@@ -571,6 +588,8 @@ def _foundation_adapter_patterns() -> dict[str, re.Pattern[str]]:
     while a false keyword would also remove the lag, feature and interval
     skills.
     """
+    from skforecast.foundation import list_adapters
+
     patterns: dict[str, re.Pattern[str]] = {}
     for info in list_adapters():
         names = {info.adapter.removesuffix("Adapter").lower()}

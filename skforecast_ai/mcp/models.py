@@ -23,6 +23,7 @@ from .._constants import (
     WindowStat,
 )
 from .._validation import _CALENDAR_FEATURES, _validate_window_features
+from ..llm.skills import ALL_SKILLS
 
 ObjectKind = Literal["profile", "plan", "cv", "backtest", "comparison", "forecast"]
 """Kinds of the objects the server registers, the first part of their id."""
@@ -37,6 +38,9 @@ ForecasterName = Literal[
     "ForecasterEquivalentDate",
 ]
 """Forecasters a plan can name (the keys of `FORECASTER_TASK_TYPES`)."""
+
+SkillName = Literal[tuple(ALL_SKILLS)]
+"""Skills of skforecast that ship with the package, which `get_skill` reads."""
 
 # Descriptions of the arguments shared by `plan`, `refine_plan` and the
 # candidates of `compare`, written for the agent: the schema of a tool is
@@ -546,6 +550,34 @@ class FailureResult(BaseModel):
     text: str
     text_truncated: bool = False
     files: dict[str, str] = Field(default_factory=dict)
+
+
+class SkillResult(BaseModel):
+    """
+    A file of a skill of skforecast, returned by the `get_skill` tool.
+
+    Attributes
+    ----------
+    name : str
+        Name of the skill.
+    reference : str, None
+        Reference file whose text it is, or None for the SKILL.md.
+    text : str
+        Whole text of the file.
+    references : list of str
+        Names of the reference files of the skill, each read with another
+        call. Empty when it has none.
+    skforecast_version : str
+        Version of skforecast the skill describes.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    reference: str | None = None
+    text: str
+    references: list[str] = Field(default_factory=list)
+    skforecast_version: str
 
 
 class ObjectInfo(BaseModel):

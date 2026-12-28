@@ -57,6 +57,7 @@ def test_create_server_tool_schemas_match_golden(tmp_path):
         "get_failure",
         "list_objects",
         "describe_object",
+        "get_skill",
     ]
     assert all(
         tool["input_schema"]["additionalProperties"] is False for tool in schemas

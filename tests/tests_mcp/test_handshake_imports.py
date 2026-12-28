@@ -43,4 +43,4 @@ def test_handshake_does_not_load_pandas_scikit_learn_scipy_or_skforecast(
     )
 
     assert proc.returncode == 0, proc.stderr[-2000:]
-    assert proc.stdout.strip() == "11 []"
+    assert proc.stdout.strip() == "12 []"

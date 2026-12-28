@@ -49,6 +49,12 @@ from ..exceptions import (
     MissingBackendWarning,
     SkforecastAIError,
 )
+from ..llm.skills import (
+    SKILL_MD_ONLY_SUFFIX,
+    load_skill,
+    skforecast_docs_version,
+    skill_references,
+)
 from . import _inputs
 from ._errors import (
     ServerError,
@@ -100,6 +106,8 @@ from .models import (
     ObjectKind,
     ObjectList,
     RefinePlanArgs,
+    SkillName,
+    SkillResult,
     TargetTransformer,
     ToolNotice,
     ToolResult,
@@ -110,8 +118,9 @@ from .models import (
 # scikit-learn, scipy and skforecast, most of the start of the server: every
 # function imports what it needs from it, so the server answers `initialize`
 # and `tools/list` without them, and `_preload` imports them in a background
-# thread that `run_server` starts as it starts serving. Every tool waits for
-# it, and starts it when nothing did (`create_server`).
+# thread that `run_server` starts as it starts serving. Every tool but
+# `get_skill`, which only reads files of the package, waits for it, and
+# starts it when nothing did (`create_server`).
 if TYPE_CHECKING:
     from ..assistant import ForecastingAssistant
     from ..schemas import ComparisonCost
@@ -1498,7 +1507,14 @@ class _StrictTool(Tool):
     The SDK ignores unknown arguments and coerces types (`'12'` to `12`). A
     misspelled argument would then be dropped without notice, so the
     argument model rejects unknown arguments and converts no type.
+
+    Attributes
+    ----------
+    needs_core : bool
+        Whether a call waits for the core, imported in the background.
     """
+
+    needs_core: bool = True
 
     @classmethod
     def build(
@@ -1507,6 +1523,7 @@ class _StrictTool(Tool):
         name: str,
         description: str,
         read_only: bool = False,
+        needs_core: bool = True,
     ) -> _StrictTool:
         """
         Build the tool of a function.
@@ -1521,6 +1538,9 @@ class _StrictTool(Tool):
             Description shown to the agent.
         read_only : bool, default False
             Whether the tool only reads the objects of the server.
+        needs_core : bool, default True
+            Whether a call waits for the core, imported in the background.
+            False for a tool that uses nothing of it.
 
         Returns
         -------
@@ -1540,6 +1560,7 @@ class _StrictTool(Tool):
             annotations       = annotations,
             structured_output = True,
         )
+        tool.needs_core = needs_core
         loose = tool.fn_metadata
 
         class StrictArguments(loose.arg_model):
@@ -1575,7 +1596,33 @@ class _StrictTool(Tool):
 
         It first waits for the core, imported in the background since the
         server started (`_preload.PRELOAD`), so no part of a call runs during
-        that import and an import that failed is the error of the call.
+        that import and an import that failed is the error of the call. A
+        tool that does not need the core only waits for it to describe
+        arguments that do not match its schema: the schemas of the core do it.
+        """
+
+        if self.needs_core:
+            await self._wait_for_core()
+        try:
+            return await super().run(arguments, context, convert_result=convert_result)
+        except ToolError as exc:
+            # The SDK raises a ToolError caused by the ValidationError of the
+            # arguments; the errors of the tool itself are caused by another
+            # ToolError.
+            cause = exc.__cause__
+            if isinstance(exc, UnexpectedToolError) or not isinstance(
+                cause, ValidationError
+            ):
+                raise
+            if not self.needs_core:
+                await self._wait_for_core()
+            payload = json.dumps(argument_error_payload(cause), ensure_ascii=True)
+            raise ToolError(f"Error executing tool {self.name}: {payload}") from cause
+
+    async def _wait_for_core(self) -> None:
+        """
+        Wait for the background import of the core, and report one that failed
+        as the error of the call.
         """
 
         preload = _preload.PRELOAD
@@ -1591,19 +1638,6 @@ class _StrictTool(Tool):
             raise ToolError(
                 f"Error executing tool {self.name}: {tool_error(exc.__cause__)}"
             ) from exc
-        try:
-            return await super().run(arguments, context, convert_result=convert_result)
-        except ToolError as exc:
-            # The SDK raises a ToolError caused by the ValidationError of the
-            # arguments; the errors of the tool itself are caused by another
-            # ToolError.
-            cause = exc.__cause__
-            if isinstance(exc, UnexpectedToolError) or not isinstance(
-                cause, ValidationError
-            ):
-                raise
-            payload = json.dumps(argument_error_payload(cause), ensure_ascii=True)
-            raise ToolError(f"Error executing tool {self.name}: {payload}") from cause
 
 
 def _report(ctx: Context | None) -> Callable[..., Awaitable[None]] | None:
@@ -3935,6 +3969,44 @@ def _build_tools(state: _ServerState) -> list[Tool]:
     ) -> ToolResult:
         return store.get(object_id, "object_id").envelope
 
+    @_reported
+    async def get_skill(
+        name: Annotated[SkillName, Field(description="Name of the skill.")],
+        reference: Annotated[str | None, Field(description=(
+            "Name of one of the files that `references` of the response "
+            "lists, to read it. Null for the SKILL.md, which says what each "
+            "one holds: read it first."
+        ))] = None,
+    ) -> SkillResult:
+        files = skill_references(name)
+        if reference is not None:
+            # As the SKILL.md files write their links. What is left is still
+            # only compared with the names of the files.
+            reference = reference.removeprefix("references/")
+        if reference is None:
+            text = load_skill(f"{name}{SKILL_MD_ONLY_SUFFIX}")
+        elif reference in files:
+            text = files[reference].read_text(encoding="utf-8")
+        else:
+            available = (
+                f"Its reference files: {list(files)}." if files
+                else "It has none: leave `reference` null."
+            )
+            raise ServerError(
+                f"The skill {name!r} has no reference file {reference!r}. "
+                f"{available}",
+                code  = "invalid_argument",
+                field = "reference",
+            )
+
+        return SkillResult(
+            name               = name,
+            reference          = reference,
+            text               = text,
+            references         = list(files),
+            skforecast_version = skforecast_docs_version(),
+        )
+
     return [
         _StrictTool.build(profile, "profile", (
             "Profile a CSV file: frequency, series, exogenous columns and the "
@@ -4005,6 +4077,12 @@ def _build_tools(state: _ServerState) -> list[Tool]:
             "use `get_code`; for a failure, `get_failure`. An id the server "
             "no longer keeps is `unknown_id`: create the object again."
         ), read_only=True),
+        _StrictTool.build(get_skill, "get_skill", (
+            "Read a skill of skforecast, its guide on one topic with code "
+            "examples: use it for questions about forecasting with skforecast and "
+            "to write the code of what this server does not do. Returns one "
+            "file per call: the SKILL.md, or one of its `references`."
+        ), read_only=True, needs_core=False),
     ]
 
 
