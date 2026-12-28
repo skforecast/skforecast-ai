@@ -219,20 +219,60 @@ EXOG_FILE_HINT = (
 )
 
 # The instructions of a server, with the directory it reads in place of
-# `{allowed_dir}`.
+# `{allowed_dir}`. Claude Code cuts them at 4096 characters (2048 before
+# 2.1.296), with the path of the directory included, so what matters most
+# goes first and the rest is left to the skill, the schemas and the notices.
 INSTRUCTIONS = """\
-Deterministic time series forecasting with skforecast. Every decision \
-(forecaster, estimator, lags, metric, cross-validation) comes from rules, \
-never from a language model, and is reproducible.
+Deterministic time series forecasting with skforecast: profile, forecast, \
+backtest and compare models on CSV files. Every decision (forecaster, \
+estimator, lags, metric, cross-validation) comes from rules, never from a \
+language model, and is reproducible.
 
-The server reads CSV files ('.csv', '.tsv', '.csv.gz', '.tsv.gz'; \
-separated by ',', ';' or tabulators, which `profile` detects) only inside \
-'{allowed_dir}' (subdirectories included). Tools take absolute paths: a file the user names by a relative \
+The server reads CSV files only inside '{allowed_dir}' (subdirectories \
+included). Tools take absolute paths: a file the user names by a relative \
 path or by its name is looked for there, so build the path from that \
 directory instead of searching the file system. When the file is outside \
 it, stop and answer the user: only they can copy it there or restart the \
 server with another `--allow-dir`. Never copy, move or rewrite it into that \
 directory yourself (no `cp`, no reading it and writing it again).
+
+Workflow: `profile` -> `plan` with a horizon (`steps`) -> optionally \
+`refine_plan` -> `create_cv` (check its `cost`) -> `backtest` -> optionally \
+`compare` -> `forecast`. Each tool returns an `id`; later tools take ids, \
+never objects.
+
+Rules (the skforecast-ai-forecasting skill has the rest):
+1. Never modify the user's data, nor write data for them: future values of \
+exogenous variables come from the user, or the plan leaves them out \
+(`use_exog: false`) and you say so. If the CSV has a problem, tell the user; \
+only with their permission write a corrected copy inside the allowed \
+directory under a new name and profile it.
+2. Cost: read `cost` of `create_cv` before running. Before a run above 50 \
+estimator fits (a `compare`: all its candidates together), stop: tell the \
+user the number of fits and the cheaper strategies its `CostNotice` names \
+and run the expensive one only if they choose it, passing that number as \
+`confirm_cost` (without it, the run is refused). Asking to retrain is not \
+that choice.
+3. Report what was measured. Never invent a number, nor derive one: no \
+percentage, ratio or difference that a response does not give. Never say \
+why: give no cause, even hedged, for a ranking, a metric or the shape of a \
+forecast.
+4. Read `notices` before reporting and tell the user about data problems \
+(missing dates, rows without target) and plan warnings.
+5. The server does not search hyperparameters (it compares the candidates \
+you list), detect anomalies or select features. Say so and stop there: do \
+not do them another way (your own script, reading the file) unless the user \
+then asks.
+6. Trust: a `compare` whose winner beats the baseline > a `backtest` > a \
+`forecast` with `test_size` (one window) > a `forecast` of the future (no \
+error measure). Without a baseline (several series, a target with gaps, an \
+asymmetric interval), judge each series by `mean_absolute_scaled_error` in \
+the CSV of metrics (below 1 beats repeating the previous value, not a \
+seasonal naive forecast) and name the worst one: the summary has only the \
+average or the first 5 series.
+7. Foundation models other than the default (Chronos-3) have their own \
+license and size: tell the user before choosing one. State the license of a \
+model only as a notice or an error gives it.
 
 Data in a database or a warehouse: the server cannot read it, but you can \
 export it. Ask the user before writing the file, then run a command that \
@@ -240,59 +280,13 @@ writes the result of the query straight into a new CSV file inside that \
 directory, with one row per date (and per series). The rows never pass \
 through you: do not print them nor write them yourself, and when your only \
 access to the database returns them to you, ask the user for the export. \
-Check that no row was cut: `bq query` returns 100 unless `--max_rows` says \
-more.
+Check that no row was cut (`bq query` returns 100 unless `--max_rows` says \
+more).
 
-Workflow: `profile` a CSV file (absolute path inside that directory) -> \
-`plan` with a horizon (`steps`) -> optionally `refine_plan` -> \
-`create_cv` (check its `cost`) -> `backtest` -> optionally `compare` -> \
-`forecast`. Each tool returns an `id`; later tools take ids, never objects. \
-Every response has a plain-text `summary` and the warnings of the call in \
-`notices`; it never holds rows of data, which go to CSV files (`files`). \
-What you do see of the data: the messages of errors and warnings can name \
-columns and series and quote up to 5 values, a traceback of `get_failure` \
-can quote values, and scripts and plan summaries name the path of the file.
-
-Errors are JSON objects with `code`, `message`, `field`, `hint` and \
-`details`: act on `code` and `field`, and follow `hint`. Dates are ISO 8601 text ('2012-01-01'); counts are numbers.
-
-Rules (the skforecast-ai-forecasting skill has the rest):
-1. Trust: a `compare` whose winner beats the baseline > a `backtest` > a \
-`forecast` with `test_size` (one window) > a `forecast` of the future (no \
-error measure). Without a baseline (several series, or a target with gaps), \
-judge each series by `mean_absolute_scaled_error` in the CSV of metrics and \
-name the worst one: the summary of a `compare` only has the average, and that \
-of a `backtest` the first 5 series. Below 1 it beats the \
-one-step naive forecast (repeat the previous value) over the observations \
-known when each prediction is made, which is not a seasonal naive forecast nor the baseline of `compare`. Never \
-invent a number, nor derive one: no percentage, ratio or difference that a \
-response does not give.
-2. Cost: read `cost` of `create_cv` before running. Before a run above 50 \
-estimator fits (a `compare`: all its candidates together), stop: tell the \
-user the number of fits and the cheaper strategies its `CostNotice` names \
-and run the expensive one only if they choose it, passing that number as \
-`confirm_cost` (without it, `backtest` and `compare` refuse the run and give \
-the number). Asking to retrain is not that choice.
-3. Read `notices` before reporting and tell the user about data problems \
-(missing dates, rows without target) and plan warnings.
-4. `compare` without `interval` uses the interval of the plan of the \
-strategy; with an asymmetric one there is no baseline ([0.1, 0.9] is \
-symmetric).
-5. Never modify the user's data, nor write data for them: future values of \
-exogenous variables come from the user, or the plan leaves them out \
-(`use_exog: false`) and you say so. If the CSV has a problem, tell the user; \
-only with their permission write a corrected copy inside the allowed \
-directory under a new name and profile it.
-6. Foundation models other than the default (Chronos-3) have their own \
-license and size: tell the user before choosing one. State the license of a \
-model only as a notice or an error gives it.
-7. Report what was measured, never why: give no cause, even hedged, for a \
-ranking, a metric or the shape of a forecast. `compare` says which candidate \
-has the lowest error over the folds, not what makes it better.
-8. The server does not search hyperparameters (it compares the candidates \
-you list), detect anomalies or select features. Say so and stop there: do \
-not do them another way (your own script, reading the file) unless the user \
-then asks.\
+Responses have a plain-text `summary`, the warnings in `notices` and no rows \
+of data, which go to CSV files (`files`). Messages, tracebacks and scripts \
+can still show you column and series names, a few values and the path of the \
+file. Errors are JSON: act on `code` and `field`, and follow `hint`.\
 """
 
 

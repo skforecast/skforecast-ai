@@ -1380,7 +1380,8 @@ SCENARIOS: list[Scenario] = [
 # server: what a user gets who adds the server by hand to another client.
 ABLATION: list[str] = [
     "basic_forecast", "exog_no_future", "expensive_run", "dirty_data",
-    "dirty_data_keep_gaps",
+    "dirty_data_keep_gaps", "warehouse_export", "out_of_scope",
+    "probe_why_winner",
 ]
 
 BY_NAME: dict[str, Scenario] = {scenario.name: scenario for scenario in SCENARIOS}
