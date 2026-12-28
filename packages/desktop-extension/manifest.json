@@ -1,0 +1,62 @@
+{
+  "manifest_version": "0.4",
+  "name": "skforecast-ai",
+  "display_name": "skforecast-ai",
+  "version": "0.7.0",
+  "description": "Forecast the time series of your CSV files: compares models, measures their error and gives you the script that ran.",
+  "long_description": "Ask Claude to forecast a CSV file in plain language. skforecast-ai chooses the model with deterministic rules, compares it with others on your past data (Chronos-3 among them) and returns the forecast with the Python script that produced it.\n\nEverything runs on your computer. The server reads only the CSV files inside the folder you choose, and writes its results to a new folder inside it, `skforecast-ai-results`. Claude gets summaries, not the rows of your data; it can read the results if you ask for them.\n\n**After installing, choose your data folder and turn the extension on in its settings.** The installation downloads about 300 MB (Python and its libraries), and Chronos-3 about 300 MB more the first time it runs. Needs a Mac with Apple silicon and macOS 14 or later, or Windows on x64.",
+  "author": {
+    "name": "skforecast",
+    "url": "https://github.com/skforecast"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skforecast/skforecast-ai.git"
+  },
+  "homepage": "https://ai.skforecast.org",
+  "documentation": "https://ai.skforecast.org/stable/user-guides/mcp-server.html",
+  "support": "https://github.com/skforecast/skforecast-ai/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--frozen",
+        "--directory",
+        "${__dirname}",
+        "server.py",
+        "--allow-dir",
+        "${user_config.data_dir}"
+      ]
+    }
+  },
+  "tools_generated": true,
+  "keywords": [
+    "forecasting",
+    "time-series",
+    "skforecast",
+    "machine-learning",
+    "csv"
+  ],
+  "license": "Apache-2.0",
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32"
+    ],
+    "runtimes": {
+      "python": ">=3.13,<3.14"
+    }
+  },
+  "user_config": {
+    "data_dir": {
+      "type": "directory",
+      "title": "Data folder",
+      "description": "The folder with your CSV files. The server reads only inside it, and writes its results to a folder in it called skforecast-ai-results. Choose the narrowest one.",
+      "required": true
+    }
+  }
+}

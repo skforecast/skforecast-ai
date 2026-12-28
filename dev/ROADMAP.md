@@ -135,6 +135,7 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 | MCP-launcher-foundation | Un extra opcional en el lanzador, `skforecast-ai-mcp[foundation]`, para que `compare` no deje fuera a Chronos-3 | P2 | | S | El aviso de `compare` ya da la orden de `uvx` (sección 12). Falta el extra. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
+| DIST-desktop-extension | Extensión `.mcpb` para la app de escritorio de Claude: lo que queda por comprobar en Windows | P3 | | XS | La extensión está hecha (sección 12) y probada en Mac y Windows. Falta un Windows sin `vcruntime140_threads.dll` (la guía da el remedio sin haberlo probado), la primera descarga de Chronos-3 y la pestaña Chat | D53 |
 | DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código) | P3 | | XS | No empezado. skforecast ya lo dice en su documentación. Revisar la regla si antes se hace MCP-agent-continues | AGENTS punto 4 |
 | DIST-directories | Fichas en directorios: awesome-mcp-servers, cursor.directory (después de DIST-manual-checks) y que la de mcprush.com siga la versión publicada | P4 | | XS | La PR de awesome-mcp-servers sigue abierta el 2026-12-27 | [punkpeye/awesome-mcp-servers#16493](https://github.com/punkpeye/awesome-mcp-servers/pull/16493) |
 | MCP-glama-tdqs-descriptions | Subir la nota de Glama (TDQS) con las descripciones de las herramientas: primero `get_code`, que fija el mínimo; después `profile` y `create_cv` | P4 | | S | No empezado. Con la 0.6.0, el servidor tiene un 4,1; techo estimado, 4,4. Pide repetir el check con agentes | [detalle](roadmap_detalle/MCP-glama-tdqs-descriptions.md) |
@@ -176,7 +177,7 @@ prioridad es la de su roadmap.
 ## 8. Decisiones pendientes
 
 Se cierran antes de implementar el elemento. Al cerrarse, si la decisión sigue condicionando
-el código pasa a la sección 10; si no, a la fila de su elemento. La siguiente es D53.
+el código pasa a la sección 10; si no, a la fila de su elemento. La siguiente es D54.
 
 | ID | Elemento | Pregunta y propuesta |
 |:--|:--|:--|
@@ -235,6 +236,7 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 | D46 | El techo del prompt de rol es de 1.350 tokens (`MAX_STATIC_PROMPT_TOKENS`) |
 | D47 | El modelo de foundation por defecto es `amazon/chronos-3-small` |
 | D52 | El lanzador `skforecast-ai-mcp` no instala PyTorch por defecto (2026-12-28, Javier): en Linux son más de 2,6 GB de descarga, y el primer arranque puede superar el tiempo de espera del cliente. Chronos-3 va en un extra opcional |
+| D53 | La extensión de la app de escritorio de Claude incluye Chronos-3 (2026-12-28, Javier): en Mac y Windows son unos 150 MB más de descarga, la app no tiene el tiempo de espera de D52 y a una extensión instalada no se le puede añadir un paquete. Escribe los resultados en `skforecast-ai-results`, dentro de la carpeta de datos; los demás clientes siguen con la carpeta temporal |
 
 ## 11. Aparcado y descartado (para no repetir trabajo)
 
@@ -250,6 +252,11 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- DIST-desktop-extension, la extensión: `packages/desktop-extension/` y
+  `tools/release/build_desktop_extension.py`. Instala el servidor en la app de escritorio de
+  Claude con doble clic, sin uv ni Python, con Chronos-3 (D53). Probada en un Mac y en un
+  Windows el 2026-12-28. Se sube a la release de GitHub en cada versión. La guía corrige además
+  lo que descarga `uvx` la primera vez: de 130 a 175 MB, no 900.
 - TOOL-notices-scenario-run y TOOL-warehouse-scenario-run: 27 sesiones con agentes el
   2026-12-28, ninguna `fail`. Nadie inventa valores futuros de las exógenas ni escribe el CSV sin
   permiso. Con el aviso del paquete que falta, ningún agente daba la orden para instalarlo (0 de

@@ -7,13 +7,15 @@ itself. They are not part of the `skforecast-ai` distribution
 | Path | Purpose |
 |:-----|:--------|
 | [`skforecast-ai-mcp/`](skforecast-ai-mcp/) | Launcher of the MCP server: depends on `skforecast-ai[mcp]` at the same version and runs `skforecast-ai mcp`. It is the package that `server.json`, the entry of the server in the [MCP registry](https://registry.modelcontextprotocol.io), names: the registry accepts a package, not one of its extras. |
+| [`desktop-extension/`](desktop-extension/) | Extension of the Claude desktop application (`.mcpb`). It is not on PyPI: `tools/release/build_desktop_extension.py` builds it and each GitHub release carries it (step 7). It depends on the launcher and on `skforecast-ai[foundation]` at the same version, since Chronos-3 cannot be added to an installed extension. |
 
 ## Versions
 
 `skforecast-ai-mcp`, its pin of `skforecast-ai[mcp]` and the two versions of
 `server.json` follow `pyproject.toml`
-(`tests/test_mcp_registry_distribution.py`). The `release-bump` skill
-updates them.
+(`tests/test_mcp_registry_distribution.py`), and so do the versions and pins
+of `desktop-extension/` (`tests/test_desktop_extension.py`). The
+`release-bump` skill updates them.
 
 ## A release, step by step
 
@@ -64,9 +66,12 @@ updates them.
 5. Publish the entry of the MCP registry (see below) and check that the
    command of the plugin starts with the new version.
 6. Merge the pull request into `main`.
-7. Select **Publish** for the new version in the plugin directory of
+7. Build the desktop extension and upload it to the GitHub release (see
+   below). The user guide links to the file of the latest release, so the
+   link is broken until this step: do it in every release.
+8. Select **Publish** for the new version in the plugin directory of
    Anthropic (see below).
-8. Optional: **Deploy** and **Make Release** in Glama, so its listing
+9. Optional: **Deploy** and **Make Release** in Glama, so its listing
    tests and scans the new version (see below).
 
 ## The publishing workflow
@@ -188,7 +193,28 @@ fails until the launcher is there. A published version of the entry cannot
 be changed, so run `mcp-publisher validate` and read `server.json` once
 more before publishing it.
 
-## The plugin directory of Anthropic (step 7)
+## The desktop extension (step 7)
+
+In the checkout of the release, once both packages are on PyPI, since the
+`uv.lock` of the extension takes them from there. It needs uv and Node.js:
+
+```bash
+python tools/release/build_desktop_extension.py
+gh release upload vX.Y.Z dist/skforecast-ai.mcpb
+```
+
+Then open the file in the application, on a Mac or on Windows, and run a
+comparison: nothing else tests the extension with the published packages.
+To try it before the release, `--trial 1` builds it with the wheels of the
+checkout, as the version `X.Y.Z-dev.1`.
+
+The name of the file has no version so that this link always works:
+`https://github.com/skforecast/skforecast-ai/releases/latest/download/skforecast-ai.mcpb`.
+GitHub does not count a pre-release as the latest one. An extension
+installed from a file does not update itself: the user downloads the new
+one.
+
+## The plugin directory of Anthropic (step 8)
 
 The plugin (`plugin/`) is listed in the plugin directory of Anthropic,
 submitted on 2026-10-09 from <https://claude.ai/directory/manage>. The
@@ -215,7 +241,7 @@ So, in every release, once the release branch is merged into `main`:
 
 Both settings can be changed in the **Settings** tab of the plugin.
 
-## Glama (step 8)
+## Glama (step 9)
 
 The server is listed in Glama (<https://glama.ai/mcp/servers/skforecast/skforecast-ai>),
 claimed through `glama.json`, which names the maintainers by their GitHub

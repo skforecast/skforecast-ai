@@ -115,7 +115,7 @@ change that touches several groups runs the checks of each one:
   `LICENSE`, `MANIFEST.in`):
 
   ```bash
-  PY -m pytest tests/test_plugin_distribution.py tests/test_mcp_registry_distribution.py tests/tests_mcp/test_skill_md.py tests/tests_mcp/test_handshake_imports.py tests/tests_mcp/test_stdio_integration.py -q -p no:cacheprovider
+  PY -m pytest tests/test_plugin_distribution.py tests/test_mcp_registry_distribution.py tests/test_desktop_extension.py tests/tests_mcp/test_skill_md.py tests/tests_mcp/test_handshake_imports.py tests/tests_mcp/test_stdio_integration.py -q -p no:cacheprovider
   ```
 
 - Hooks (`.claude/hooks/`, `.claude/settings.json`): the harness check of

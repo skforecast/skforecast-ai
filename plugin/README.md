@@ -33,7 +33,7 @@ There are no hooks, no commands and no other scripts in the plugin.
 
 ## The first start
 
-The first start downloads about 900 MB, and Claude Code waits 30 seconds for the server to connect. To install it before, run this once in a terminal, with the version of the plugin (`claude plugin list` shows it):
+The first start downloads 130 to 175 MB, depending on the system (500 to 600 MB on disk), and Claude Code waits 30 seconds for the server to connect. To install it before, run this once in a terminal, with the version of the plugin (`claude plugin list` shows it):
 
 ```bash
 uvx skforecast-ai-mcp==<version> --help
