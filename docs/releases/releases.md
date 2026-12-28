@@ -46,7 +46,7 @@ The main changes in this release are:
 
 + MCP server: on a Mac, a CSV file inside `--allow-dir` was rejected with `path_not_allowed` when the path of the directory had accents or `ñ`, for example a folder chosen in the Claude app. It affected `data_path` and `exog_path`. See the [MCP server guide][mcp-guide] ([#188](https://github.com/skforecast/skforecast-ai/pull/188)).
 
-+ MCP server: its instructions were longer than the 4,096 characters Claude Code keeps, so without the skill the agent did not get the last rules, such as what the server does not do. They now fit with an `--allow-dir` path of up to 250 characters, and the most important rules go first. See the [MCP server guide][mcp-guide].
++ MCP server: its instructions were longer than the 4,096 characters Claude Code keeps, so without the skill the agent did not get the last rules, such as what the server does not do. They now fit with an `--allow-dir` path of up to 250 characters, and the most important rules go first. See the [MCP server guide][mcp-guide] ([#190](https://github.com/skforecast/skforecast-ai/pull/190)).
 
 
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }
