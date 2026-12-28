@@ -39,7 +39,7 @@ The main changes in this release are:
 
 + MCP server: the description of `compare` tells the agent that a request for a hyperparameter or grid search is no reason to run it: it has to say that the server does not search and ask you which candidates to compare. See the [MCP API][mcp] ([#191](https://github.com/skforecast/skforecast-ai/pull/191)).
 
-+ The [MCP server guide][mcp-guide] explains how to connect opencode and the ChatGPT desktop app.
++ The [MCP server guide][mcp-guide] explains how to connect opencode and the ChatGPT desktop app ([#194](https://github.com/skforecast/skforecast-ai/pull/194)).
 
 
 **Fixed**
