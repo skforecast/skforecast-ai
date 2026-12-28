@@ -239,11 +239,11 @@ def test_select_skills_trims_to_budget():
     result = select_skills(
         task_type="single_series",
         question="How to add prediction intervals and hyperparameter tuning?",
-        token_budget=7000,
+        token_budget=9000,
     )
-    # Budget of 7000 fits choosing-a-forecaster (4711) +
-    # forecasting-single-series (1636) = 6347, but not the next skill by
-    # priority, hyperparameter-optimization (6943), nor its SKILL.md alone.
+    # Budget of 9000 fits choosing-a-forecaster (4798) +
+    # forecasting-single-series (3314) = 8112, but not the next skill by
+    # priority, hyperparameter-optimization (6942), nor its SKILL.md alone.
     assert "choosing-a-forecaster" in result
     assert "forecasting-single-series" in result
     assert "prediction-intervals" not in result

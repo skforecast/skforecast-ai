@@ -126,23 +126,23 @@ _SKILL_TOKEN_ESTIMATES: dict[str, int] = {
     "autocorrelation-and-lag-selection": 2035,
     "backtesting-configuration": 3274,
     "baseline-forecasting": 2387,
-    "choosing-a-forecaster": 4712,
-    "complete-api-reference": 13318,
+    "choosing-a-forecaster": 4798,
+    "complete-api-reference": 13319,
     "deep-learning-forecasting": 6301,
     "drift-detection": 1256,
     "feature-engineering": 11661,
     "feature-selection": 1768,
-    "forecasting-multiple-series": 2214,
-    "forecasting-single-series": 1636,
-    "foundation-forecasting": 26046,
-    "hyperparameter-optimization": 6944,
+    "forecasting-multiple-series": 3670,
+    "forecasting-single-series": 3314,
+    "foundation-forecasting": 26089,
+    "hyperparameter-optimization": 6942,
     "metric-selection": 6485,
     "prediction-intervals": 5187,
     "statistical-models": 4734,
-    "troubleshooting-common-errors": 4170,
+    "troubleshooting-common-errors": 4275,
 }
 
-_REFERENCE_TOKEN_ESTIMATE = 15266  # llms-base.txt measured size
+_REFERENCE_TOKEN_ESTIMATE = 15566  # llms-base.txt measured size
 
 # A skill named with this suffix (`'hyperparameter-optimization/SKILL.md'`)
 # is loaded without its `references/`. The budget trimming sends it this
