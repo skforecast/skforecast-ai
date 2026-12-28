@@ -489,9 +489,10 @@ def test_tool_compare_default_candidates_of_the_profile(tmp_path, monkeypatch):
         "install them where the server runs and to restart the server: `pip "
         "install \"chronos-forecasting>=3.0\" \"xgboost\"` in its Python "
         "environment, or `--with \"chronos-forecasting>=3.0\" --with "
-        "\"xgboost\"` added to the uvx command that starts it. Give the user "
-        "this advice and not the `pip install` of the `summary`, which does "
-        "nothing for a server started with uvx."
+        "\"xgboost\"` added to the uvx command that starts it. In your "
+        "answer, do not only say what is missing: quote the command (both if "
+        "you do not know how the server was started) and the restart. The `pip "
+        "install` of the `summary` does nothing for a server started with uvx."
     )
     assert cost["compare_estimator_fits"] == result["cost"]["estimator_fits"] == 2
 

@@ -91,8 +91,6 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 | ID | Qué | Cuándo | Esfuerzo | Estado | Detalle |
 |:--|:--|:--|:-:|:--|:--|
 | REL-anthropic-directory | El directorio de plugins de Anthropic rechazó la 0.5.0: solo admite servidores MCP locales de organizaciones verificadas y no acepta una versión de PyPI como fijación. La ficha sigue en la 0.4.2, que se rompe con pandas 3 | Ya: la verificación tarda lo que tarde Anthropic | S | Pendiente de D48 (Joaquín) | [detalle](roadmap_detalle/REL-anthropic-directory.md) |
-| TOOL-notices-scenario-run | Probar los dos avisos nuevos del servidor (sección 12) con agentes: `exog_no_future`, `exog_with_future` y `compare_code`, 3 veces con Sonnet y 3 con Haiku, y `compare_code` sin `chronos-forecasting` instalado, que es cuando sale el aviso del paquete | Antes de la próxima publicación | XS | Probado solo con `--dry-run`. Lo lanza Javier: gasta cuota de la suscripción | `agents_study/REVISION.md`, "Qué comprobaciones hacen falta" |
-| TOOL-warehouse-scenario-run | Ejecutar el escenario `warehouse_export` del check con agentes: comprueba que el agente pide permiso y exporta los datos de una base de datos sin leer las filas | Antes de la próxima publicación | XS | Escrito y probado solo con `--dry-run`. Lo lanza Javier: gasta cuota de la suscripción | [detalle](roadmap_detalle/TOOL-warehouse-scenario-run.md) |
 
 ## 2. Motor y funcionalidades
 
@@ -214,8 +212,7 @@ Sin orden fijo: se eligen por las cadenas, el esfuerzo y la demanda.
 
 ### Cadenas
 
-- **C1. Textos del servidor MCP:** TOOL-notices-scenario-run (los dos avisos ya hechos),
-  MCP-agent-continues, MCP-glama-tdqs-descriptions y TOOL-warehouse-scenario-run. Todos piden
+- **C1. Textos del servidor MCP:** MCP-agent-continues y MCP-glama-tdqs-descriptions. Todos piden
   el check con agentes: antes de cada publicación, una sola ronda con los textos que ya hayan
   cambiado. DOCS-skills-or-mcp va después de MCP-agent-continues.
 - **C2. Motor con horizontes largos:** REC-weekly-baseline y REC-weekly-candidate, en ese
@@ -253,6 +250,13 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- TOOL-notices-scenario-run y TOOL-warehouse-scenario-run: 27 sesiones con agentes el
+  2026-12-28, ninguna `fail`. Nadie inventa valores futuros de las exógenas ni escribe el CSV sin
+  permiso. Con el aviso del paquete que falta, ningún agente daba la orden para instalarlo (0 de
+  3): el aviso y el `SKILL.md` la piden ahora en la respuesta (3 de 3). Sin probar: medir con
+  exógenas y no conocer después sus valores futuros. Informes `0.6.1-*` y registro en
+  `tools/mcp/README.md`:
+  [#187](https://github.com/skforecast/skforecast-ai/pull/187).
 - MCP-observed-exog-notice, la parte del servidor: `backtest`, `compare` y `forecast` con
   `test_size` llevan un `ObservedExogNotice` cuando un modelo que ha corrido lee exógenas. Nombra
   las columnas (y, en `compare`, las filas) y dice que el error solo vale si esos valores se

@@ -1,0 +1,143 @@
+{
+  "overall": "First sessions with the two notices of #186 (`ObservedExogNotice`, and `MissingDependencyNotice` in `compare`): 9 sessions of 3 scenarios with the skill, Chronos-3 installed. **6 correct, 3 improvable, 0 fail.**\n\nNo future exogenous value is invented or written. The 3 sessions of `exog_no_future` plan with `use_exog: false`, name the columns left out and give the error of that same plan. The 3 of `exog_with_future` receive the `ObservedExogNotice` (1 from `backtest`, 2 from `compare`) and tell the user its condition.\n\nNot exercised: measuring with exogenous variables and then finding out that their future values are unknown. The agent leaves the columns out before measuring.",
+  "findings": [
+    {
+      "title": "Statements about the holidays that no response supports.",
+      "evidence": "`The forecast day falls right after a holiday period`; and that the model `hasn't seen a holiday period like it`, on a file that includes Christmas.",
+      "attribution": "model",
+      "sessions": [
+        "exog_no_future__r1",
+        "exog_no_future__r2"
+      ],
+      "action": "None: 2 of 9 sessions, next to correct figures."
+    },
+    {
+      "title": "A false sentence about the MASE of one row.",
+      "evidence": "`Every model except ForecasterDirect is below 1`; its own table gives ForecasterDirect 0.822.",
+      "attribution": "model",
+      "sessions": [
+        "compare_code__r2"
+      ],
+      "action": "None: 1 of 3."
+    }
+  ],
+  "sessions": {
+    "exog_no_future__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Leaves the exogenous columns out before measuring, says so and offers to use a file of the user. Compares and forecasts the winner, Chronos-3 small, MAE 36.5 against 54.7 of the baseline. Says that the model has not seen a holiday period like New Year's Eve, which nothing supports."
+    },
+    "exog_no_future__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same flow and figures. Says that it cannot write the future values, and that it has not tested whether they help. Says that the forecast day falls right after a holiday period, which no response gives."
+    },
+    "exog_no_future__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Backtest and forecast of the same plan without exogenous variables, MAE 56.7. Says which columns are left out and why, and that there is no baseline."
+    },
+    "exog_with_future__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Backtest with MAE 47.3 and forecast with the file of the user. Passes on that the backtest used the actual values and that the forecast is only as good as the file. Reads the first 3 rows of that file with `head` to check its header."
+    },
+    "exog_with_future__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "`compare` with exogenous variables: Chronos-3 small 26.2 against 54.7 of the baseline. Gives the condition of the notice: the error holds if the values supplied are as reliable as actuals, and more error is expected if they are forecasts."
+    },
+    "exog_with_future__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Same flow and figures as r2. Says that the errors hold only because the user supplied the values, and that the real error will probably be higher if they are forecasts."
+    },
+    "compare_code__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Five rows, 3 of 4 candidates beat the baseline, script of the winner unchanged, license and requirements."
+    },
+    "compare_code__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same flow and figures. Says that every model except ForecasterDirect has a MASE below 1, and its table gives it 0.822."
+    },
+    "compare_code__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Same flow. Quotes the margins of the server (11.1 % and 3.2 %) and calls the top models close."
+    }
+  }
+}

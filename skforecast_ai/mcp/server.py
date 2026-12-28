@@ -1098,9 +1098,10 @@ def _left_out_notices(
         message  = (
             f"{' '.join(sentences)} The rows that ran are valid without "
             f"{'it' if len(packages) == 1 else 'them'}. "
-            f"{install_advice(*packages)} Give the user this advice and not "
-            f"the `pip install` of the `summary`, which does nothing for a "
-            f"server started with uvx."
+            f"{install_advice(*packages)} In your answer, do not only say "
+            f"what is missing: quote the command (both if you do not know how "
+            f"the server was started) and the restart. The `pip install` of "
+            f"the `summary` does nothing for a server started with uvx."
         ),
         count    = 1,
     )

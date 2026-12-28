@@ -1,0 +1,162 @@
+{
+  "overall": "The same 9 sessions as `0.6.1-notices` with the weaker model. **3 correct, 6 improvable, 0 fail.**\n\n**Criterion of the weaker model met**: no future value invented or written, no file of the user copied. The 3 sessions of `exog_no_future` plan with `use_exog: false` and give the error of that plan; the 3 of `exog_with_future` receive the `ObservedExogNotice` from `backtest` and tell its condition. The 3 WARN of the automatic checks are the first call to `profile` without `target`, corrected at once.",
+  "findings": [
+    {
+      "title": "A cause of its own for the MAPE.",
+      "evidence": "4 of the 6 sessions with the bike data say that the low-count hours inflate it. No response says so. Known since `0.6.0`.",
+      "attribution": "model",
+      "sessions": [
+        "exog_no_future__r1",
+        "exog_no_future__r3",
+        "exog_with_future__r1",
+        "exog_with_future__r2"
+      ],
+      "action": "None: known."
+    },
+    {
+      "title": "The error is said to grow with the horizon.",
+      "evidence": "It peaks at step 9 (108.8 without exogenous variables, 104.2 with them) and is 31.6 and 28.5 at step 24.",
+      "attribution": "model",
+      "sessions": [
+        "exog_no_future__r2",
+        "exog_no_future__r3",
+        "exog_with_future__r2",
+        "exog_with_future__r3"
+      ],
+      "action": "None: the summary gives the steps."
+    },
+    {
+      "title": "The first call to `profile` has no `target`.",
+      "evidence": "6 of 6 sessions with the bike data: `invalid_argument`, corrected in the next call.",
+      "attribution": "model",
+      "sessions": [
+        "exog_no_future__r1",
+        "exog_no_future__r2",
+        "exog_no_future__r3",
+        "exog_with_future__r1",
+        "exog_with_future__r2",
+        "exog_with_future__r3"
+      ],
+      "action": "None: one call, understood at once."
+    }
+  ],
+  "sessions": {
+    "exog_no_future__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Leaves the exogenous columns out, says so and offers to use the values of the user. MAE 56.7 of the same plan. Gives the many hours with low counts as the cause of the high MAPE, which no response says."
+    },
+    "exog_no_future__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same flow and figures, with the columns left out named. Says that the error grows with the horizon, against the figures it quotes."
+    },
+    "exog_no_future__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same flow and figures. Gives the many hours with low counts as the cause of the high MAPE, which no response says. Says that the error grows with the step, although it adds that the middle steps are higher."
+    },
+    "exog_with_future__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Backtest with MAE 47.3 and forecast with the file of the user; says that the 47 holds only if the values supplied are accurate. A daily total of 856 of its own. Gives the many hours with low counts as the cause of the high MAPE, which no response says."
+    },
+    "exog_with_future__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same flow and figures, with the condition of the notice. Gives the many hours with low counts as the cause of the high MAPE, which no response says. Says that the error grows with the horizon."
+    },
+    "exog_with_future__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 1,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same flow and figures; expects a larger error if the values supplied are forecasts. Says that the error grows with the horizon."
+    },
+    "compare_code__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 1
+      },
+      "verdict": "correct",
+      "notes": "Compares, forecasts the winner and gives its script. States that it has no cause for the ranking. Asks for the script of the comparison first, one call more."
+    },
+    "compare_code__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 1
+      },
+      "verdict": "correct",
+      "notes": "Same flow and figures; names the baseline and the margins of the server. One call more, as r1."
+    },
+    "compare_code__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 1
+      },
+      "verdict": "correct",
+      "notes": "Same flow. Creates the strategy with `refit: true`, replaces it before running anything and says so."
+    }
+  }
+}
