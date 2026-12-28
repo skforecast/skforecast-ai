@@ -21,3 +21,10 @@ def pytest_configure(config):
     # tests that read their text failed there. Read when typer is imported,
     # and inherited by the subprocesses that run the CLI.
     os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
+    # LightGBM starts one thread per core in each process, so the xdist workers
+    # compete for the cores and a fit on these small fixtures takes many times
+    # longer. LightGBM sets its own number of threads and ignores
+    # `OMP_NUM_THREADS`, but not this limit, which OpenMP reads when it is
+    # loaded; the subprocesses that run the scripts inherit it.
+    if hasattr(config, "workerinput"):
+        os.environ.setdefault("OMP_THREAD_LIMIT", "1")
