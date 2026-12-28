@@ -50,8 +50,9 @@ skforecast_ai/
   cli.py              Typer CLI mirroring the Python API
 tests/                mirrors the package: tests_<subpackage>/, fixtures_*.py
 plugin/               Claude Code plugin of the MCP server (marketplace in
-                      .claude-plugin/); its SKILL.md is a byte for byte copy
-                      of skforecast_ai/mcp/skills/ and its versions follow
+                      .claude-plugin/); its skills are a byte for byte copy
+                      of skforecast_ai/mcp/skills/ and of
+                      skforecast_ai/skills/, and its versions follow
                       pyproject.toml (tests/test_plugin_distribution.py)
 packages/             other PyPI packages (see packages/README.md):
                       skforecast-ai-mcp, the launcher that server.json (the
@@ -163,7 +164,8 @@ Follow `.github/instructions/testing.instructions.md`. In short:
 - `skforecast_ai/skills/` and `skforecast_ai/resources/llms-base.txt` are
   synced from the skforecast repository with
   `tools/ai/sync_skforecast_assets.py`. Do not edit any of them here. Every
-  sync also rewrites the token estimates in `llm/skills.py`. When a sync adds,
+  sync also rewrites the copy of the skills in `plugin/skills/` (alone, with
+  `--plugin-copy`) and the token estimates in `llm/skills.py`. When a sync adds,
   removes or renames a skill, the script lists the change and the files
   maintained by hand: `llm/skills.py` (`ALL_SKILLS` and the routing
   tables), the table in

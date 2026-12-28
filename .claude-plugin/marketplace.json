@@ -5,14 +5,14 @@
     "url": "https://github.com/skforecast"
   },
   "metadata": {
-    "description": "Deterministic time series forecasting for coding agents: the skforecast-ai MCP server and its skill.",
+    "description": "Deterministic time series forecasting for coding agents: the skforecast-ai MCP server, its skill and the skforecast skills.",
     "version": "0.7.0"
   },
   "plugins": [
     {
       "name": "skforecast-ai",
       "source": "./plugin",
-      "description": "Forecast time series in CSV files with deterministic skforecast workflows: the skforecast-ai MCP server (profile, plan, backtest, compare, forecast) and the skill that teaches the agent to use it.",
+      "description": "Forecast time series in CSV files with deterministic skforecast workflows: the skforecast-ai MCP server (profile, plan, backtest, compare, forecast), the skill that teaches the agent to use it and the 17 skforecast skills to write forecasting code.",
       "version": "0.7.0"
     }
   ]

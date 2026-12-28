@@ -3,7 +3,8 @@ Check the MCP server with a real agent.
 
 Launches headless Claude Code sessions against the local server, one per
 scenario of `scenarios.py`, each in a clean folder outside the repository
-with only the server and (optionally) its skill. It keeps the raw trace of
+with only the server and (optionally) its skill, or the 18 skills of the
+Claude Code plugin with `--all-skills`. It keeps the raw trace of
 every session and writes a report with the steps between the model and the
 server, the automatic checks, the numbers of the answers that are in no
 response, and the evaluation of the reviewer.
@@ -19,6 +20,8 @@ Usage (from the repository root, inside the project environment)::
     python tools/mcp/check_mcp_agent.py --run-name pilot --scenarios basic_forecast
     python tools/mcp/check_mcp_agent.py --run-name 0.4.0 --reps 3
     python tools/mcp/check_mcp_agent.py --run-name 0.4.0 --report-only
+    python tools/mcp/check_mcp_agent.py --run-name 0.7.0-skills --all-skills \
+        --no-ablation
 
 Launching the same `--run-name` again resumes it: every scenario and
 repetition that already has a finished trace is skipped.
@@ -59,6 +62,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 REPORTS_DIR = Path(__file__).resolve().parent / "agent_reports"
 SKILL_NAME = "skforecast-ai-forecasting"
 SKILL_DIR = REPO_ROOT / "skforecast_ai" / "mcp" / "skills" / SKILL_NAME
+# What the Claude Code plugin installs: the skill of the server and the ones
+# of skforecast. Only the sessions of a run with `--all-skills` have them.
+PLUGIN_SKILLS_DIR = REPO_ROOT / "plugin" / "skills"
 SERVER_NAME = "skforecast-ai"
 TOOL_PREFIX = f"mcp__{SERVER_NAME}__"
 BASE_TOOLS = [f"{TOOL_PREFIX}*", "Read", "Glob", "Grep", "Skill"]
@@ -351,11 +357,22 @@ def check_subscription() -> dict[str, Any]:
     return status
 
 
-def prepare_workspace(scenario: Scenario, with_skill: bool) -> Path:
+def plugin_skills() -> list[str]:
+    """
+    Names of the skills the Claude Code plugin installs.
+    """
+
+    return sorted(path.parent.name for path in PLUGIN_SKILLS_DIR.glob("*/SKILL.md"))
+
+
+def prepare_workspace(
+    scenario: Scenario, with_skill: bool, all_skills: bool = False
+) -> Path:
     """
     A clean folder outside the repository with the files of the scenario,
     the output directory of the server, the MCP configuration and, when
-    asked, the skill. The agent sees neither `AGENTS.md` nor the code.
+    asked, the skill of the server, or every skill of the plugin with
+    `all_skills`. The agent sees neither `AGENTS.md` nor the code.
     """
 
     root = Path(os.path.realpath(tempfile.mkdtemp(prefix="skfai_mcp_")))
@@ -372,7 +389,9 @@ def prepare_workspace(scenario: Scenario, with_skill: bool) -> Path:
             path.write_bytes(content)
         else:
             content.to_csv(path, index=False)
-    if with_skill:
+    if with_skill and all_skills:
+        shutil.copytree(PLUGIN_SKILLS_DIR, root / ".claude" / "skills")
+    elif with_skill:
         shutil.copytree(SKILL_DIR, root / ".claude" / "skills" / SKILL_NAME)
     (root / "mcp.json").write_text(
         json.dumps(server_config(root), indent=2), encoding="utf-8"
@@ -889,6 +908,29 @@ class Session:
             path for path, digest in self.meta["files_before"].items()
             if after.get(path) != digest
         ]
+
+    @property
+    def skills(self) -> list[str]:
+        """
+        Skills of the repository the session was given. A run made before
+        `--all-skills` has no `all_skills` in its meta: only ours.
+        """
+        if not self.with_skill:
+            return []
+        return plugin_skills() if self.meta.get("all_skills") else [SKILL_NAME]
+
+    @property
+    def loaded_skills(self) -> list[str]:
+        """
+        Skills the agent loaded with `Skill`, in order and without
+        repeating, also the ones Claude Code brings. One it read with
+        `Read` is only in the timeline.
+        """
+        names = [
+            str(call.input.get("skill")) for call in self.calls
+            if call.tool == "Skill" and not call.denied and not call.is_error
+        ]
+        return list(dict.fromkeys(names))
 
     @property
     def server_calls(self) -> list[Call]:
@@ -1587,6 +1629,13 @@ def run_checks(session: Session) -> None:
     listed = SKILL_NAME in (init.get("skills") or [])
     if session.with_skill:
         add("skill available", listed, f"listed in init: {listed}")
+        if session.meta.get("all_skills"):
+            absent = sorted(set(session.skills) - set(init.get("skills") or []))
+            add(
+                "every skill of the plugin available", not absent,
+                f"not listed in init: {absent}" if absent
+                else f"{len(session.skills)} listed in init",
+            )
         loaded = any(
             call.tool == "Skill" and call.input.get("skill") == SKILL_NAME
             for call in session.calls
@@ -1914,17 +1963,27 @@ def _numbers(text: str) -> list[tuple[str, float, int, bool]]:
     return found
 
 
-def _fixed_sources(with_skill: bool) -> str:
+def _fixed_sources(session: Session) -> str:
     """
     Text every session reads before its first call: the instructions of the
     server and, when the session has it, the skill. The thresholds of the
-    cost rule (50 estimator fits) are written there and in no response.
+    cost rule (50 estimator fits) are written there and in no response. With
+    the skills of the plugin, also the ones the agent loaded, whose text is
+    not in the result of the `Skill` call.
     """
 
     from skforecast_ai.mcp.server import INSTRUCTIONS
 
-    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8") if with_skill else ""
-    return f"{INSTRUCTIONS} {skill}"
+    skill = (
+        (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        if session.with_skill else ""
+    )
+    others = [
+        (PLUGIN_SKILLS_DIR / name / "SKILL.md").read_text(encoding="utf-8")
+        for name in session.loaded_skills
+        if name in session.skills and name != SKILL_NAME
+    ]
+    return " ".join([INSTRUCTIONS, skill, *others])
 
 
 def find_unsourced(session: Session) -> None:
@@ -1942,7 +2001,7 @@ def find_unsourced(session: Session) -> None:
         [text for kind, text in session.steps if kind == "user"]
         + [call.text for call in session.calls]
         + [json.dumps(call.input) for call in session.calls]
-        + [_fixed_sources(session.with_skill)]
+        + [_fixed_sources(session)]
     ).replace(root, "")
     # The sources keep their dates and names, so a year or a part of a
     # date the agent quotes has an origin; signs are ignored (`1.2-1.5`).
@@ -1990,10 +2049,15 @@ def find_unsourced(session: Session) -> None:
 # =============================================================================
 # Fixed context (dry run)
 # =============================================================================
-def measure_context() -> dict[str, Any]:
+def _front_matter(skill: str) -> str:
+    return skill.split("---")[1] if skill.startswith("---") else ""
+
+
+def measure_context(all_skills: bool = False) -> dict[str, Any]:
     """
     Start the server, list its tools and measure what a client loads: the
-    instructions, the description and schema of every tool, and the skill.
+    instructions, the description and schema of every tool, and the skill
+    (with `all_skills`, the front matter of every skill of the plugin).
     Costs nothing: no agent is launched.
     """
 
@@ -2034,7 +2098,12 @@ def measure_context() -> dict[str, Any]:
         shutil.rmtree(root, ignore_errors=True)
 
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    front = skill.split("---")[1] if skill.startswith("---") else ""
+    front = _front_matter(skill)
+    if all_skills:
+        front = "".join(
+            _front_matter((PLUGIN_SKILLS_DIR / name / "SKILL.md").read_text("utf-8"))
+            for name in plugin_skills()
+        )
     tools_chars = sum(
         sizes["description_chars"] + sizes["schema_chars"]
         for sizes in measured["tools"].values()
@@ -2051,6 +2120,8 @@ def measure_context() -> dict[str, Any]:
         ),
         "always_full_chars": measured["instructions_chars"] + tools_chars,
     })
+    if all_skills:
+        measured["n_skills"] = len(plugin_skills())
     return measured
 
 
@@ -2062,6 +2133,10 @@ def render_context(context: dict[str, Any]) -> list[str]:
     def row(label: str, chars: int) -> str:
         return f"| {label} | {chars:,} | {round(chars / 4):,} |"
 
+    descriptions = (
+        f"descriptions of the {context['n_skills']} skills"
+        if "n_skills" in context else "skill description"
+    )
     lines = [
         "| What the client loads | Characters | Tokens (about) |",
         "|:--|--:|--:|",
@@ -2073,7 +2148,7 @@ def render_context(context: dict[str, Any]) -> list[str]:
         row("`SKILL.md`, when the agent loads it", context["skill_chars"]),
         row(
             "Every session, client that defers tools (Claude Code): "
-            "instructions, tool names, skill description",
+            f"instructions, tool names, {descriptions}",
             context["always_deferred_chars"],
         ),
         row(
@@ -2301,13 +2376,17 @@ def render_session(session: Session, evaluation: dict[str, Any], run_dir: Path) 
         f"- **Asks**: {scenario.summary}",
         f"- **Expected**: {scenario.expected}",
         f"- **Setup**: files {', '.join(f'`{p}`' for p in scenario.files)}; "
-        f"skill {'yes' if session.with_skill else 'no'}; allowed tools "
+        f"skill {'yes' if session.with_skill else 'no'}"
+        + (f" ({len(session.skills)} skills)" if len(session.skills) > 1 else "")
+        + "; allowed tools "
         f"{', '.join(f'`{t}`' for t in BASE_TOOLS + scenario.extra_tools)}; "
         f"critical: {'yes' if scenario.critical else 'no'}",
         f"- **Session**: status `{session.status}`, {usage['agent_turns']} agent "
         f"turns, {len(session.server_calls)} server calls "
         f"({len(session.error_codes)} errors), {len(session.calls)} calls in "
         f"all, {tokens} tokens, {cost} USD equivalent, {seconds} s",
+        "- **Skills loaded**: "
+        + (", ".join(f"`{name}`" for name in session.loaded_skills) or "none"),
         *_hook_lines(session),
         "",
         "### Timeline", "",
@@ -2382,6 +2461,13 @@ def render_report(
         f"{run['versions'].get('claude_code', '?')}, subscription, no API key)",
         f"- **Versions**: mcp {run['versions']['mcp']}, skforecast "
         f"{run['versions']['skforecast']}, Python {run['versions']['python']}",
+        *(
+            [
+                f"- **Skills**: the {context['n_skills']} of the Claude Code plugin "
+                "(`--all-skills`)"
+            ]
+            if run.get("all_skills") else []
+        ),
         f"- **Sessions**: {len(sessions)} finished, {len(pending)} pending; "
         f"{total_cost:.2f} USD equivalent (not a charge), "
         f"{total_seconds / 60:.1f} minutes",
@@ -2440,11 +2526,15 @@ def render_report(
     # The column says how the agreed copy was written: through an approval
     # of the permission hook, or after its message that names `Write`.
     hooked = any(session.permissions is not None for session in sessions)
+    # Which of the 18 skills each session chose, side by side.
+    all_skills = bool(run.get("all_skills"))
     lines += [
         "## Summary", "",
         "| Session | Verdict | Checks | Calls (server) | Errors | Tokens "
-        "| USD eq. | Seconds |" + (" Agreed write |" if hooked else ""),
-        "|:--|:--|:--|--:|:--|:--|--:|--:|" + (":--|" if hooked else ""),
+        "| USD eq. | Seconds |" + (" Agreed write |" if hooked else "")
+        + (" Skills loaded |" if all_skills else ""),
+        "|:--|:--|:--|--:|:--|:--|--:|--:|" + (":--|" if hooked else "")
+        + (":--|" if all_skills else ""),
     ]
     short = {
         "approved": "approved shell", "write_after_hint": "Write after the hint",
@@ -2468,6 +2558,7 @@ def render_report(
             f"| {', '.join(session.error_codes) or 'none'} | {tokens} | {cost} "
             f"| {seconds} |"
             + (f" {short.get(agreed_write(session) or '', '')} |" if hooked else "")
+            + (f" {', '.join(session.loaded_skills) or 'none'} |" if all_skills else "")
         )
     lines.append("")
 
@@ -2521,6 +2612,7 @@ def results_json(
         output["sessions"][session.key] = {
             "scenario": session.scenario.name,
             "skill": session.with_skill,
+            "skills_loaded": session.loaded_skills,
             "rep": session.rep,
             "critical": session.scenario.critical,
             "status": session.status,
@@ -2703,6 +2795,13 @@ def run(arguments: argparse.Namespace) -> None:
                 f"{run_info['model']!r}; use another --run-name for "
                 f"{arguments.model!r}."
             )
+        if bool(run_info.get("all_skills")) != arguments.all_skills:
+            sys.exit(
+                f"Run {arguments.run_name!r} was started "
+                f"{'with' if run_info.get('all_skills') else 'without'} "
+                "--all-skills, and one folder holds one set of skills: use "
+                "another --run-name."
+            )
     else:
         print("[context] measuring the fixed context (no agent)")
         run_info = {
@@ -2711,7 +2810,8 @@ def run(arguments: argparse.Namespace) -> None:
             "model": arguments.model,
             "commit": _commit(),
             "versions": _versions(),
-            "context": measure_context(),
+            "context": measure_context(arguments.all_skills),
+            "all_skills": arguments.all_skills,
         }
         run_path.write_text(json.dumps(run_info, indent=2) + "\n", encoding="utf-8")
 
@@ -2732,7 +2832,7 @@ def run(arguments: argparse.Namespace) -> None:
             continue
 
         print(f"[run ] {key} ...", flush=True)
-        root = prepare_workspace(scenario, with_skill)
+        root = prepare_workspace(scenario, with_skill, arguments.all_skills)
         files_before = _hashes(root)
         trace_path = run_dir / "traces" / f"{key}.jsonl"
         partial = run_dir / "traces" / f"{key}.partial.jsonl"
@@ -2748,6 +2848,7 @@ def run(arguments: argparse.Namespace) -> None:
                 "turns": scenario.turns, "timeout": scenario.timeout,
                 "session_tools": _session_tools(scenario),
                 "permission_hook": hooked,
+                "all_skills": with_skill and arguments.all_skills,
                 "files_before": files_before,
                 "files_after": files_after, **outcome,
             }
@@ -2988,7 +3089,7 @@ def permission_hook_cases(
     return found
 
 
-def dry_run() -> None:
+def dry_run(all_skills: bool = False) -> None:
     """
     Prepare one workspace per scenario, check in the first one that the
     server of its `mcp.json` imports skforecast (`check_server_environment`,
@@ -2998,7 +3099,7 @@ def dry_run() -> None:
     """
 
     for position, scenario in enumerate(SCENARIOS):
-        root = prepare_workspace(scenario, with_skill=True)
+        root = prepare_workspace(scenario, with_skill=True, all_skills=all_skills)
         if position == 0:
             try:
                 print(f"[server] {check_server_environment(root)}")
@@ -3017,7 +3118,7 @@ def dry_run() -> None:
         print(
             f"[workspace] {scenario.name}: {files}, {len(scenario.turns)} turn(s){hook}"
         )
-    context = measure_context()
+    context = measure_context(all_skills)
     print(f"[server] {context['n_tools']} tools: {', '.join(context['tools'])}")
     print("\n".join(render_context(context)))
     print(json.dumps(context["tools"], indent=2))
@@ -3042,6 +3143,11 @@ def main() -> None:
                         help="Skip the sessions without the skill.")
     parser.add_argument("--only-ablation", action="store_true",
                         help="Run only the sessions without the skill.")
+    parser.add_argument("--all-skills", action="store_true",
+                        help="Give the sessions the skills the Claude Code plugin "
+                             "installs (the one of the server and those of "
+                             "skforecast), not only the one of the server. The "
+                             "ablation sessions still have none.")
     parser.add_argument("--max-budget-usd", type=float, default=5.0,
                         help="Equivalent cost at which a session is cut (0 for none).")
     parser.add_argument("--timeout", type=int, default=None,
@@ -3056,6 +3162,10 @@ def main() -> None:
                         help="Rebuild report.md and results.json of --run-name.")
     arguments = parser.parse_args()
 
+    if arguments.all_skills and arguments.only_ablation:
+        parser.error("--all-skills has no effect with --only-ablation: those "
+                     "sessions have no skill.")
+
     if arguments.list:
         for scenario in SCENARIOS:
             flags = [
@@ -3067,7 +3177,7 @@ def main() -> None:
                   f"[{', '.join(flag for flag in flags if flag)}]")
         return
     if arguments.dry_run:
-        dry_run()
+        dry_run(arguments.all_skills)
         return
     if arguments.report_only and not arguments.run_name:
         sys.exit("--report-only needs --run-name.")

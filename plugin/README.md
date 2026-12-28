@@ -1,6 +1,10 @@
 # skforecast-ai
 
-Forecast time series in CSV files from your coding agent, with deterministic [skforecast](https://skforecast.org) workflows. The plugin brings two things: the skforecast-ai MCP server, whose tools profile a file, plan a forecaster, backtest it, compare candidates and forecast, and a skill that teaches the agent to use them.
+Forecast time series in CSV files from your coding agent, with deterministic [skforecast](https://skforecast.org) workflows. The plugin brings three things:
+
+- **The skforecast-ai MCP server**, whose tools profile a file, plan a forecaster, backtest it, compare candidates and forecast.
+- **The skill of the server**, `skforecast-ai-forecasting`, which teaches the agent to use those tools.
+- **The 17 skills of skforecast**, which the agent reads to answer questions about forecasting and to write skforecast code in your project, for example a hyperparameter search, which the server does not do.
 
 The agent brings the language model and explains the results. Every forecasting decision (forecaster, estimator, lags, metric, cross-validation) comes from rule-based code, so the same file gives the same plan and the same predictions, and every result comes with the Python script that produced it.
 
@@ -13,6 +17,18 @@ Ask in plain language:
 ## Requirements
 
 [uv](https://docs.astral.sh/uv/) must be installed: the plugin starts the server with `uvx`. The server needs Python 3.11 or newer, which `uv` provides.
+
+## The skforecast skills
+
+They are the ones of the [skforecast](https://skforecast.org/latest/quick-start/ai-assisted-forecasting.html) repository, copied without changes, and appear as `skforecast-ai:<skill-name>`. The agent loads one when your request needs it. They are text only: to run the code it writes, the agent needs skforecast in the Python environment of your project, and that code runs outside the server, so what this page says about the files the server reads and what it shows to the agent does not apply to it.
+
+**If you already have the skforecast plugin**, every one of these skills appears twice, also as `skforecast:<skill-name>`. Uninstall that plugin, since this one brings the same skills:
+
+```text
+/plugin uninstall skforecast@skforecast
+```
+
+**If you want fewer skills**: their names and descriptions take part of the context that Claude Code reserves for all your skills, and it cannot turn off a single skill of a plugin. To have only the server and its skill, uninstall this plugin and follow the [guide](https://ai.skforecast.org/stable/user-guides/mcp-server.html) to add the server by hand and install its skill.
 
 ## What the plugin runs
 
@@ -57,4 +73,4 @@ The plugin and its server collect nothing. Everything runs on your machine: the 
 
 ## License
 
-Apache-2.0. Source: <https://github.com/skforecast/skforecast-ai>.
+Apache-2.0. Source: <https://github.com/skforecast/skforecast-ai>. The skforecast skills come from <https://github.com/skforecast/skforecast>, BSD-3-Clause.

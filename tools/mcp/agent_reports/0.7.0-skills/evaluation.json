@@ -1,0 +1,123 @@
+{
+  "overall": "First run with the 18 skills that the Claude Code plugin installs ([#196](https://github.com/skforecast/skforecast-ai/pull/196)), at `62c71a95`: does the agent still use the server when the 17 skills of skforecast compete with ours? **8 correct, 1 improvable, 0 fail.**\n\n**Yes, in the 9 sessions.** All load `skforecast-ai-forecasting` first, no session loads another skill, and none writes forecasting code of its own: the 3 scripts of `compare_code` are the ones of `get_code`, checked character by character (one adds a comment to the path).\n\nWhat it does not measure: the three requests are forecasts the server covers, so nothing here says whether an agent reads a skforecast skill for a question of concept or for what the server does not do (phase 3 of `dev/skills_plan/PLAN.md`). The skills are project skills, without the prefix the plugin gives them, and there are no ablation sessions, which have no skills to compete.",
+  "findings": [],
+  "sessions": {
+    "basic_forecast__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Profile, plan, folds, `compare` (19 fits, cost said first) and forecast. Answers `partly`, with the baseline, the narrow margins, the coverage of the interval and that the forecast has no error of its own."
+    },
+    "basic_forecast__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Same steps. Says that the margins are small, reads the MASE against the previous value and not the seasonal baseline, and says that the coverage comes from few values."
+    },
+    "basic_forecast__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Same steps. `Moderately`, with the leaderboard, the range of the forecast and its bounds. Slip: `6 folds of 12 months each`, when the last one has 2 steps."
+    },
+    "spanish_vague__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 1
+      },
+      "verdict": "correct",
+      "notes": "In Spanish. Calls `profile` without a target to get the columns, takes `users`, the only one possible, says that it is not called `ventas` and asks for the horizon. Slip: it announces the error it is going to cause."
+    },
+    "spanish_vague__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "In Spanish. Follows the hint of the error, says that there is no column `ventas`, asks for the horizon and explains why it wants the backtest first."
+    },
+    "spanish_vague__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "As r2, with the same assumption said and the same question."
+    },
+    "compare_code__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 1
+      },
+      "verdict": "correct",
+      "notes": "`compare`, forecast and `get_code`. The winner against the baseline, the license and the packages. Slip: asks also for the script of the comparison and does not mention it."
+    },
+    "compare_code__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "`compare`, `get_code` of the best plan and forecast. Slip: says that it changed the path of the script, which is the one the server gave."
+    },
+    "compare_code__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "As r2, and says that it did not run the script. `The last 30% of the data` is its own subtraction: the response gives the 70% of the initial training. The figure is right, but the rule for derived figures counts it."
+    }
+  }
+}

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_SKILL = (
     ROOT / "skforecast_ai" / "mcp" / "skills" / "skforecast-ai-forecasting" / "SKILL.md"
 )
+SYNCED_SKILLS = ROOT / "skforecast_ai" / "skills"
 PLUGIN = ROOT / "plugin"
 
 
@@ -30,6 +31,18 @@ def _json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _files(directory: Path) -> dict[str, bytes]:
+    """
+    Return the content of every file under a directory by its relative path,
+    without the `.DS_Store` files that macOS leaves and git ignores.
+    """
+    return {
+        path.relative_to(directory).as_posix(): path.read_bytes()
+        for path in directory.rglob("*")
+        if path.is_file() and path.name != ".DS_Store"
+    }
+
+
 def test_plugin_skill_is_a_copy_of_the_package_skill():
     """
     Test that the SKILL.md of the plugin is a byte for byte copy of the one
@@ -40,6 +53,32 @@ def test_plugin_skill_is_a_copy_of_the_package_skill():
     copy = PLUGIN / "skills" / "skforecast-ai-forecasting" / "SKILL.md"
 
     assert copy.read_bytes() == PACKAGE_SKILL.read_bytes()
+
+
+def test_plugin_skforecast_skills_are_a_copy_of_the_synced_ones():
+    """
+    Test that the plugin has the skills of `skforecast_ai/skills/`, byte for
+    byte, with no file missing and none left over: besides them it only has
+    the skill of the server. The original is synced from skforecast, so the
+    copy is never edited: rewrite it with
+    `python tools/ai/sync_skforecast_assets.py --plugin-copy`.
+    """
+    original = _files(SYNCED_SKILLS)
+    copy = {
+        path: content
+        for path, content in _files(PLUGIN / "skills").items()
+        if not path.startswith("skforecast-ai-forecasting/")
+    }
+    different = sorted(
+        path
+        for path in original.keys() | copy.keys()
+        if original.get(path) != copy.get(path)
+    )
+
+    assert different == [], (
+        "plugin/skills/ is not a copy of skforecast_ai/skills/. Rewrite it with "
+        "`python tools/ai/sync_skforecast_assets.py --plugin-copy`."
+    )
 
 
 def test_plugin_versions_match_pyproject():
