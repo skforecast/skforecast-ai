@@ -96,11 +96,11 @@ quita primero las descripciones de las skills que menos se usan.
 
 ## Decisiones
 
-Propuestas, por valorar. Se cierran antes de empezar su fase.
+D54 está cerrada. Las demás son propuestas, por valorar: se cierran antes de empezar su fase.
 
 | ID | Pregunta | Propuesta |
 |:--|:--|:--|
-| D54 (fase 1) | ¿Copia dentro del plugin o dependencia? | **Copia.** Es la única que llega a quien ya tiene el plugin, y funciona también en el directorio de Anthropic. Coste: 0,4 MB repetidos en el repositorio, vigilados por un test, y skills repetidas para quien tenga además el plugin de skforecast (el README le dice que desinstale uno) |
+| D54 (fase 1) | ¿Copia dentro del plugin o dependencia? | **Copia** (cerrada: Javier, 2026-12-28). Es la única que llega a quien ya tiene el plugin, y funciona también en el directorio de Anthropic. Coste: 0,4 MB repetidos en el repositorio, vigilados por un test, y skills repetidas para quien tenga además el plugin de skforecast (el README le dice que desinstale uno) |
 | D55 (fase 3) | Cuando piden algo que el servidor no hace, ¿el agente para o sigue con código? | **Sigue con código de skforecast**, si el usuario lo ha pedido y el cliente puede ejecutar código; si no, se lo escribe. Antes dice en una frase que el servidor no lo hace. Cambia la regla 5, que hoy manda parar |
 | D56 (fase 4) | La extensión está en beta en la librería `mcp`. ¿Entra ya? | **Sí, con red**: mínimo `mcp>=2.4.1` y, si la API cambia en una versión posterior, el servidor arranca sin la extensión y lo escribe en su log. Sin esa red, una versión nueva de `mcp` podría impedir el arranque a todos los usuarios de `uvx` |
 
@@ -108,7 +108,7 @@ Propuestas, por valorar. Se cierran antes de empezar su fase.
 
 | Fase | Fila del roadmap | Requiere | Esfuerzo | Estado |
 |:--|:--|:--|:-:|:--|
-| 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | No empezada |
+| 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha, a falta del check con agentes |
 | 2. La herramienta `get_skill` | MCP-get-skill | | S | No empezada |
 | 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | No empezada |
 | 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | No empezada |
@@ -157,6 +157,29 @@ quien ya tiene el plugin las recibe al actualizar.
 - Las descripciones de las skills de skforecast ("Use when the user wants to forecast...")
   compiten con la nuestra. No se editan aquí; si hace falta, se cambia la de
   `skforecast-ai-forecasting`.
+
+**Estado (2026-12-28): hecha, a falta del punto 3.** Comprobado con Claude Code 2.1.358, una
+configuración vacía y un servidor git local:
+
+| Caso | Skills del plugin |
+|:--|:--|
+| Instalación nueva | 18 |
+| Actualizar desde la 0.6.0 publicada | de 1 a 18 |
+| Actualizar desde el plugin de `0.7.x` anterior a esta fase, que ya dice 0.7.0 | **Sigue en 1**: Claude Code compara versiones y contesta que ya es la última |
+| Lo mismo, con el nuevo como 0.7.1 solo en la prueba | de 1 a 18 |
+| Con el plugin de skforecast instalado, y tras desinstalarlo | 35, y luego 18 |
+
+El tercer caso solo afecta a quien instaló el plugin desde la rama `0.7.x`: tiene que
+desinstalarlo y volver a instalarlo. Los usuarios vienen de la 0.6.0 o anterior.
+
+`claude plugin details` estima en 2.543 tokens lo que el plugin añade a cada sesión: más que los
+2.000 que Claude Code reserva con un contexto de 200.000. Claude Code no deja desactivar una
+sola skill de un plugin, y el README lo dice.
+
+Las sesiones del check no pueden escribir archivos ni usar la shell. Un agente que opte por
+escribir código sale en el informe con una llamada denegada o con el código en la respuesta, y
+las comprobaciones que piden las herramientas del servidor le dan `FAIL`: hay que leer esas
+sesiones con la tabla del criterio antes de darlas por fallo.
 
 **Terminada cuando:** la instalación y la actualización dan 18 skills y el check no tiene fallos.
 
@@ -376,7 +399,7 @@ rama. No mergees.
 |:--|:--|
 | El agente deja el servidor y escribe código en una previsión normal | Se mide en la fase 1. Aceptable si usa skforecast (criterio de Javier) |
 | El agente no llama a `get_skill` | Se mide en la fase 3, con un segundo intento ya pensado. En Claude Code no depende de ella |
-| Las 17 descripciones ocupan el contexto de otras skills del usuario | El README del plugin dice cómo desactivar las que no se usen. Se mira con `/context` en la fase 1 |
+| Las 17 descripciones ocupan el contexto de otras skills del usuario | Unos 2.500 tokens, medidos en la fase 1. No se puede desactivar una sola skill de un plugin: el README del plugin explica cómo quedarse solo con el servidor y su skill |
 | La extensión cambia mientras está en beta | El servidor arranca sin ella (D56) |
 | La copia del plugin se queda atrás | Un test la compara con el original en cada PR |
 
