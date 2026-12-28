@@ -35,7 +35,7 @@ The main changes in this release are:
 
 **Changed**
 
-+ MCP server: the description of `compare` tells the agent that a request for a hyperparameter or grid search is no reason to run it: it has to say that the server does not search and ask you which candidates to compare. See the [MCP API][mcp].
++ MCP server: the description of `compare` tells the agent that a request for a hyperparameter or grid search is no reason to run it: it has to say that the server does not search and ask you which candidates to compare. See the [MCP API][mcp] ([#191](https://github.com/skforecast/skforecast-ai/pull/191)).
 
 
 **Fixed**
