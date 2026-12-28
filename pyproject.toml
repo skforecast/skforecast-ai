@@ -172,6 +172,11 @@ docstring-code-format = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# With `-n`, xdist queues runs of consecutive tests on each worker, so one
+# worker got nearly all the standalone scripts (about 1 s each) and the
+# others finished long before it. One test at a time keeps them balanced;
+# without `-n` it has no effect.
+addopts = "--maxschedchunk=1"
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
 ]
