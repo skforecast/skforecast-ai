@@ -73,6 +73,7 @@ Las referencias `Hn` son hallazgos del check con agentes de la 0.4.0 (registro d
 |:--|:--|:--|
 | `ROADMAP.md` | Este documento | Nunca |
 | `agents_study/` | Qué cambiar aquí tras el estudio de agentes de código hecho en skforecast (2026-12-27): `PLAN.md`, con las medidas y el diseño de cada cambio; `bench.py`, que repite las medidas del motor; y `REVISION.md`, la revisión independiente del plan, con sus experimentos (`revision_bench.py` y `revision_results/`) | Se cierren MCP-observed-exog-notice, MCP-agent-continues, MCP-launcher-foundation, REC-weekly-baseline, REC-weekly-candidate y DOCS-skills-or-mcp |
+| `skills_plan/` | Que el agente use las skills de skforecast junto al servidor MCP: `PLAN.md`, con las seis fases, lo que se ha probado de cada vía y el mensaje para abrir cada sesión | Se cierren MCP-plugin-skills, MCP-get-skill, MCP-skills-texts, MCP-skills-extension, DOCS-skills-or-mcp y REL-skills-check |
 | `roadmap_detalle/` | Un fichero `<ID>.md` por cada fila cuyo detalle no cabe en ella | Cada fichero, con la PR que cierra su fila |
 
 Los `dev/handoff_*.md` que escribe `/handoff` no se versionan: lo que siga pendiente pasa a
@@ -91,6 +92,7 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 | ID | Qué | Cuándo | Esfuerzo | Estado | Detalle |
 |:--|:--|:--|:-:|:--|:--|
 | REL-anthropic-directory | El directorio de plugins de Anthropic rechazó la 0.5.0: solo admite servidores MCP locales de organizaciones verificadas y no acepta una versión de PyPI como fijación. La ficha sigue en la 0.4.2, que se rompe con pandas 3 | Ya: la verificación tarda lo que tarde Anthropic | S | Pendiente de D48 (Joaquín) | [detalle](roadmap_detalle/REL-anthropic-directory.md) |
+| REL-skills-check | Comprobación final del plan de las skills: el check con agentes con los escenarios nuevos, y la extensión `.mcpb` en la app, en Mac (Javier) y en Windows (Joaquín) | Antes de publicar la 0.7.0, con las cinco filas del plan cerradas | S | No empezado | [plan](skills_plan/PLAN.md), fase 6 |
 
 ## 2. Motor y funcionalidades
 
@@ -133,10 +135,14 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 | MCP-observed-exog-notice | Decir también en Python y la CLI que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir: una frase en la explicación, no un `warning` | P2 | | S | El aviso del servidor está hecho (sección 12). La frase cambia lo que lee el LLM: goldens y check de pago (C3) | AGENTS punto 1 |
 | MCP-agent-continues | Que la regla 5 del servidor deje escribir los festivos y lo que se calcula solo con la fecha, y diga qué hacer con las exógenas si nadie contesta. Lo demás sigue prohibido | P2 | | S | No empezado. Pide dos escenarios nuevos del check, con `Write`. No está probado que retenga al agente | AGENTS puntos 2.1 y 2.3 |
 | MCP-launcher-foundation | Un extra opcional en el lanzador, `skforecast-ai-mcp[foundation]`, para que `compare` no deje fuera a Chronos-3 | P2 | | S | El aviso de `compare` ya da la orden de `uvx` (sección 12). Falta el extra. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
-| MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada | R06 "Las descripciones de los esquemas de salida del MCP" |
+| MCP-plugin-skills | El plugin de Claude Code trae también las 17 skills de skforecast. Hoy el paquete las lleva, pero solo las usa `ask()`, y el agente no sabe que existen | P2 | D54 | S | No empezado. Probado: copiarlas dentro del plugin llega también a quien actualiza; una dependencia, no | [plan](skills_plan/PLAN.md), fase 1 |
+| MCP-get-skill | Una herramienta `get_skill` que devuelve una skill de skforecast, para los clientes que no las cargan, como la app de escritorio con el `.mcpb` | P2 | | S | No empezado. `load_skill()` ya lee los archivos. Sin datos de cuánto la usaría un agente | [plan](skills_plan/PLAN.md), fase 2 |
+| MCP-skills-texts | La regla 5 y el `SKILL.md` dicen cuándo leer una skill, y que lo que el servidor no hace se haga con código de skforecast en lugar de parar | P2 | MCP-get-skill, D55 | S | No empezado. Va en la misma PR que MCP-agent-continues: misma regla y mismo check | [plan](skills_plan/PLAN.md), fase 3 |
+| MCP-skills-extension | El servidor ofrece las skills con la extensión oficial de MCP: Claude Code las ve sin el plugin | P2 | D56, MCP-plugin-skills | S | No empezado. Probado con `mcp` 2.4.1: lista y lee las 18. En beta. `claude -p` no la admite: se comprueba a mano | [plan](skills_plan/PLAN.md), fase 4 |
+| DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código), y en qué clientes vienen ya | P2 | Las cuatro filas MCP del plan | XS | No empezado. skforecast ya lo dice en su documentación | [plan](skills_plan/PLAN.md), fase 5 |
+| MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada. `mcp` 2.4 ya quita los `title` (MCP-skills-extension) | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
 | DIST-desktop-extension | Extensión `.mcpb` para la app de escritorio de Claude: lo que queda por comprobar en Windows | P3 | | XS | La extensión está hecha (sección 12) y probada en Mac y Windows. Falta un Windows sin `vcruntime140_threads.dll` (la guía da el remedio sin haberlo probado), la primera descarga de Chronos-3 y la pestaña Chat | D53 |
-| DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código) | P3 | | XS | No empezado. skforecast ya lo dice en su documentación. Revisar la regla si antes se hace MCP-agent-continues | AGENTS punto 4 |
 | DIST-directories | Fichas en directorios: awesome-mcp-servers, cursor.directory (después de DIST-manual-checks) y que la de mcprush.com siga la versión publicada | P4 | | XS | La PR de awesome-mcp-servers sigue abierta el 2026-12-27 | [punkpeye/awesome-mcp-servers#16493](https://github.com/punkpeye/awesome-mcp-servers/pull/16493) |
 | MCP-glama-tdqs-descriptions | Subir la nota de Glama (TDQS) con las descripciones de las herramientas: primero `get_code`, que fija el mínimo; después `profile` y `create_cv` | P4 | | S | No empezado. Con la 0.6.0, el servidor tiene un 4,1; techo estimado, 4,4. Pide repetir el check con agentes | [detalle](roadmap_detalle/MCP-glama-tdqs-descriptions.md) |
 
@@ -177,12 +183,15 @@ prioridad es la de su roadmap.
 ## 8. Decisiones pendientes
 
 Se cierran antes de implementar el elemento. Al cerrarse, si la decisión sigue condicionando
-el código pasa a la sección 10; si no, a la fila de su elemento. La siguiente es D54.
+el código pasa a la sección 10; si no, a la fila de su elemento. La siguiente es D57.
 
 | ID | Elemento | Pregunta y propuesta |
 |:--|:--|:--|
 | D48 | REL-anthropic-directory | Decide Joaquín. (A) Pedir la verificación de la organización y fijar las versiones con un `uv.lock` dentro del plugin; (B) dejar la ficha en la 0.4.2; (C) quitar el servidor del plugin del directorio, que no se recomienda. |
 | D50 | FEAT-parquet, FEAT-excel | Un extra por formato o uno solo, que en ningún caso entra en el lanzador, y si se aceptan URLs. Para Excel, además, qué hoja se lee por defecto. Opciones en R06 "Leer Parquet y Excel por ruta". |
+| D54 | MCP-plugin-skills | Decide Javier. Las skills de skforecast en el plugin: (A) copiadas dentro, con un test que las compara, que es la propuesta; (B) como dependencia de otro plugin, que no llega a quien actualiza. Pruebas en el [plan](skills_plan/PLAN.md). |
+| D55 | MCP-skills-texts | Decide Javier. Cuando el usuario pide algo que el servidor no hace, el agente sigue con código de skforecast, que es la propuesta, o para, como manda hoy la regla 5. |
+| D56 | MCP-skills-extension | Decide Javier. La extensión está en beta en la librería `mcp`: que entre ya con `mcp>=2.4.1` y el servidor arranque sin ella si falla, que es la propuesta, o esperar a que sea estable. |
 
 ## 9. Orden de trabajo
 
@@ -202,10 +211,13 @@ Nada abierto.
 
 ### P2, en este orden
 
+Primero, el plan de las skills, acordado para la 0.7.0 (Javier, 2026-12-28), una fase por
+sesión: MCP-plugin-skills, MCP-get-skill, MCP-skills-texts (con MCP-agent-continues),
+MCP-skills-extension y DOCS-skills-or-mcp. Después:
+
 1. MCP-launcher-foundation: el extra opcional del lanzador.
 2. REC-weekly-baseline y REC-weekly-candidate (C2).
-3. MCP-agent-continues (C1).
-4. MCP-observed-exog-notice: la frase en Python y la CLI, con la pasada de pago de C3.
+3. MCP-observed-exog-notice: la frase en Python y la CLI, con la pasada de pago de C3.
 
 ### P3 y P4
 
@@ -213,9 +225,9 @@ Sin orden fijo: se eligen por las cadenas, el esfuerzo y la demanda.
 
 ### Cadenas
 
-- **C1. Textos del servidor MCP:** MCP-agent-continues y MCP-glama-tdqs-descriptions. Todos piden
-  el check con agentes: antes de cada publicación, una sola ronda con los textos que ya hayan
-  cambiado. DOCS-skills-or-mcp va después de MCP-agent-continues.
+- **C1. Textos del servidor MCP:** MCP-skills-texts, MCP-agent-continues y
+  MCP-glama-tdqs-descriptions. Todos piden el check con agentes: antes de cada publicación, una
+  sola ronda con los textos que ya hayan cambiado.
 - **C2. Motor con horizontes largos:** REC-weekly-baseline y REC-weekly-candidate, en ese
   orden. Cambian el resumen de `compare`, que lee el LLM: van antes que la pasada de pago de C3.
 - **C3. Contexto del LLM:** las filas de la sección 3 y la frase de MCP-observed-exog-notice en
@@ -244,7 +256,7 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 |:--|:--|:--|
 | Referencias de los skills a demanda: `ask()` leería con una herramienta una sección de `references/` | Aparcado hasta que un check con un modelo real muestre respuestas a las que les falten esos detalles. En contra: ayuda poco a los modelos alojados, Ollama es donde peor van las herramientas, lo que ve el modelo deja de ser reproducible y puede no leer la sección que importa | R06 "Referencias de los skills a demanda" (D39, D40) |
 | Conectores a bases de datos y warehouses (BigQuery, Snowflake, PostgreSQL) en el servidor MCP o la CLI | Descartado (2026-12-22, Javier): habría que gestionar credenciales, red, SQL y un driver por sistema, y el servidor promete no abrir conexiones por su cuenta. El fichero exportado además fija los datos (`data_changed` compara su hash) y el script se puede repetir. Se exporta la consulta a un CSV: lo explican la guía y el SKILL.md. Sin peticiones de usuarios hasta la fecha | MCP-warehouse-export, sección 12 |
-| Que el servidor invite al agente a mejorar el script de `get_code` | Aparcado (2026-12-28, Javier) hasta poder medirlo: el check con agentes no les da shell, así que no puede ver si dejan el servidor. Choca además con la regla 8 de las instrucciones | AGENTS punto 2.2 |
+| Que el servidor invite al agente a mejorar el script de `get_code` | Aparcado (2026-12-28, Javier) hasta poder medirlo: el check con agentes no les da shell, así que no puede ver si dejan el servidor. Choca además con la regla 8 de las instrucciones. D55 propone reabrirlo en parte: solo para lo que el servidor no hace | AGENTS punto 2.2 |
 | Renombrar las herramientas del MCP para que sigan un mismo patrón (Glama puntúa los nombres con 3) | Descartado: rompe la API | R06 "Lo que queda de la 0.5.0", punto 3 |
 | `ForecasterRnn`, `select_features` y guardar el modelo entrenado | Aparcado: sin demanda, y poco valor para un asistente determinista frente a su coste | |
 
