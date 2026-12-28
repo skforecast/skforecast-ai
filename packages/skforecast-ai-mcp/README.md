@@ -2,7 +2,7 @@
 
 <!-- mcp-name: io.github.skforecast/skforecast-ai -->
 
-The MCP server of [skforecast-ai](https://github.com/skforecast/skforecast-ai): deterministic time series forecasting as tools for coding agents (Claude Code, Cursor, VS Code, Codex, Claude Desktop and other MCP clients).
+The MCP server of [skforecast-ai](https://github.com/skforecast/skforecast-ai): deterministic time series forecasting as tools for coding agents (Claude Code, Cursor, VS Code, Codex, opencode, Claude Desktop and other MCP clients).
 
 The agent brings the language model and calls skforecast-ai as tools: profile a CSV file, plan a forecaster, backtest it, compare candidates and forecast. Every decision comes from rule-based code, every result comes with the script that produced it, and responses never carry rows of your data.
 
