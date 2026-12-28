@@ -256,11 +256,13 @@ Se vacía al publicar la versión siguiente.
 - MCP-observed-exog-notice, la parte del servidor: `backtest`, `compare` y `forecast` con
   `test_size` llevan un `ObservedExogNotice` cuando un modelo que ha corrido lee exógenas. Nombra
   las columnas (y, en `compare`, las filas) y dice que el error solo vale si esos valores se
-  conocerán al predecir. Queda la frase en Python y la CLI (sección 4).
+  conocerán al predecir. Queda la frase en Python y la CLI (sección 4):
+  [#186](https://github.com/skforecast/skforecast-ai/pull/186).
 - MCP-launcher-foundation, el aviso: `compare` sin `candidates` da un `MissingDependencyNotice`
   con la orden de pip y la de `uvx --with` para todos los paquetes que faltan (Chronos-3 y
   XGBoost). El resumen es el de la librería y sigue nombrando solo `pip install`: el aviso dice
-  cuál vale. Queda el extra opcional (sección 4).
+  cuál vale. Queda el extra opcional (sección 4):
+  [#186](https://github.com/skforecast/skforecast-ai/pull/186).
 - BUG-macos-libomp: en un Mac sin Homebrew, LightGBM no encontraba la librería libomp. En
   macOS, el servidor MCP (con el lanzador o con `skforecast-ai mcp`) y toda la CLI se relanzan
   al arrancar con `DYLD_LIBRARY_PATH` hacia la copia de scikit-learn, que también evita el

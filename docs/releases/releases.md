@@ -30,7 +30,7 @@ The main changes in this release are:
 
 + MCP server: its instructions and its skill tell the agent how to forecast data that is in a database or a warehouse: ask you first, export the query straight to a CSV file inside `--allow-dir` without reading the rows, and check that none was cut. The user guide has a new section with examples for BigQuery, Snowflake and PostgreSQL. See [Data in a warehouse][mcp-guide-warehouse].
 
-+ MCP server: `backtest`, `compare` and `forecast` with `test_size` carry a new `ObservedExogNotice` when a model uses exogenous variables. It names the columns and says that the error was measured with their actual values, so it only holds if you will know them when you forecast. See the [MCP API][mcp].
++ MCP server: `backtest`, `compare` and `forecast` with `test_size` carry a new `ObservedExogNotice` when a model uses exogenous variables. It names the columns and says that the error was measured with their actual values, so it only holds if you will know them when you forecast. See the [MCP API][mcp] ([#186](https://github.com/skforecast/skforecast-ai/pull/186)).
 
 
 **Changed**
@@ -42,7 +42,7 @@ The main changes in this release are:
 
 + [<code>ForecastingAssistant.plan()</code>][assistant] added `month` to data under a day only with far more than two years when the frequency had a multiplier (60 years at `'30min'`). The plan, script and predictions of those series change; pass `calendar_features` without `month` to keep the previous ones ([#184](https://github.com/skforecast/skforecast-ai/pull/184)).
 
-+ MCP server: when `compare` left out Chronos-3 or XGBoost because its package is not installed, the notice only gave a `pip install` command, which does nothing for a server started with `uvx`. It now gives the `--with` option of `uvx` too, for all the packages at once. See the [MCP API][mcp].
++ MCP server: when `compare` left out Chronos-3 or XGBoost because its package is not installed, the notice only gave a `pip install` command, which does nothing for a server started with `uvx`. It now gives the `--with` option of `uvx` too, for all the packages at once. See the [MCP API][mcp] ([#186](https://github.com/skforecast/skforecast-ai/pull/186)).
 
 
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }
