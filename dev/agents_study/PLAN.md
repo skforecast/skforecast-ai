@@ -1,7 +1,7 @@
 # Qué cambiar en skforecast-ai tras el estudio de agentes
 
-Plan del 2026-12-27, sobre `3355796`. **Nada empezado.** La prioridad, el estado y el orden de
-cada cambio están en [`dev/ROADMAP.md`](../ROADMAP.md) (secciones 2, 4 y 9), que cita este
+Plan del 2026-12-27, sobre `3355796`. **Hecho:** los avisos del servidor de los puntos 1 y 2.4,
+y el punto 3.3. La prioridad, el estado y el orden de cada cambio están en [`dev/ROADMAP.md`](../ROADMAP.md) (secciones 2, 4 y 9), que cita este
 documento como "AGENTS punto N". La carpeta se borra con la PR que cierre la última de sus filas.
 
 **Revisado el 2026-12-27** en [`REVISION.md`](REVISION.md). Los puntos de "Qué hacer" recogen ya
@@ -88,16 +88,16 @@ El orden está en la sección 9 del roadmap.
   reales. `forecast` con `test_size` hace lo mismo. Si no se van a conocer al predecir, el error
   anunciado puede no cumplirse: en Victoria se anuncia 226, y con la temperatura habitual de esas
   fechas sale 280. Los 313 sin exógenas no miden ese optimismo, sino cuánto ayudan.
-- **Lo que ya hay**: `FutureExogNotice` (`_exog_notices` en `skforecast_ai/mcp/server.py`), en
+- **Lo que ya había**: `FutureExogNotice` (`_exog_notices` en `skforecast_ai/mcp/server.py`), en
   `plan`, `refine_plan` y, desde la 0.5.0, en `compare`. Dice qué necesita `forecast`, no que el
-  error sea optimista. `backtest` no lleva ese aviso y la API de Python tampoco avisa.
-- **Cambio en el servidor**: en `backtest`, `compare` y `forecast` con `test_size`, un aviso en
-  forma de condición y con el nombre de las columnas, porque a veces sí se conocen (festivos,
+  error sea optimista. `backtest` no lo llevaba, y la API de Python tampoco avisa.
+- **Cambio en el servidor** (hecho: `ObservedExogNotice`, en `_observed_exog_notices`): en
+  `backtest`, `compare` y `forecast` con `test_size`, un aviso en forma de condición y con el nombre de las columnas, porque a veces sí se conocen (festivos,
   precios): "el error se ha medido con los valores reales de estas columnas; solo vale si se
   conocerán al predecir; si no, mide también el plan sin ellas". No debe decir que el error real
   será siempre mayor.
-- **Cambio en Python y la CLI**: la misma condición como una frase de la explicación, no como un
-  `warning`, que saltaría también cuando se conocen. Cambia lo que lee el LLM: goldens y check de
+- **Cambio en Python y la CLI** (pendiente): la misma condición como una frase de la
+  explicación, no como un `warning`, que saltaría también cuando se conocen. Cambia lo que lee el LLM: goldens y check de
   pago.
 - **Hallazgo relacionado**: H11 del check de la 0.4.0 (dar el error del plan con exógenas para el
   forecast del plan sin ellas).
@@ -123,16 +123,16 @@ El orden está en la sección 9 del roadmap.
    frente a 313, en su propio `compare`. Pesa más que cualquier ajuste de lags. La guía ya
    explica `uvx --with`, pero con el plugin no se puede usar. **Decidido (D52)**: no se incluye por
    defecto, porque trae PyTorch (en Linux, más de 2,6 GB de descarga). Se hacen dos cosas:
-   - que el aviso de `compare` use el texto con `uvx --with` que ya tienen los errores
-     (`install_advice`);
-   - un extra opcional en el lanzador, `uvx "skforecast-ai-mcp[foundation]"`. Quien usa el
-     plugin tiene que añadir el servidor a mano.
+   - hecho: que el aviso de `compare` use el texto con `uvx --with` que ya tienen los errores
+     (`install_advice`). El resumen de `compare` es el de la librería y sigue proponiendo solo
+     `pip install`; el aviso dice que esa orden no sirve con `uvx`;
+   - pendiente: un extra opcional en el lanzador, `uvx "skforecast-ai-mcp[foundation]"`. Quien
+     usa el plugin tiene que añadir el servidor a mano.
 
    Medido para el artículo py84 (bicis por horas, 147 bloques de 36 horas, MAE): Chronos-3 small
    sin exógenas da 39,0 y su banda del 80 % contiene el 85 %; el ganador de `compare`, LightGBM
    con el tiempo observado, da 50,9 y contiene el 62,5 %. Los datos son públicos, de 2011 y 2012,
-   y Chronos-3 puede haberlos visto al entrenarse. El aviso actual propone
-   `pip install skforecast-ai[foundation]`, que con el plugin no sirve.
+   y Chronos-3 puede haberlos visto al entrenarse.
 
 **Riesgo**: relajar la regla 5 puede traer valores inventados. El escenario `exog_no_future` de
 `tools/mcp/scenarios.py` da por bueno que el agente pregunte o use `use_exog: false`, y supone un

@@ -460,14 +460,7 @@ def test_tool_compare_default_candidates_of_the_profile(tmp_path, monkeypatch):
     cost = content_of(call(server, "describe_object", {"object_id": cv_id}))["cost"]
     notices = {notice["category"]: notice["message"] for notice in result["notices"]}
 
-    assert result["summary"] == expected.describe()
-    assert text_of(result["files"]["leaderboard"]) == csv_of(expected.results)
-    assert sorted(expected.results["name"]) == [
-        "ForecasterRecursiveMultiSeries+LGBMRegressor",
-        "ForecasterRecursiveMultiSeries+Ridge",
-    ]
-    assert expected.failures == {}
-    assert notices["MissingBackendWarning"] == (
+    note = (
         "ForecasterFoundation left out: its default model "
         "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
         "which is not installed (pip install skforecast-ai[foundation]). "
@@ -475,7 +468,31 @@ def test_tool_compare_default_candidates_of_the_profile(tmp_path, monkeypatch):
         "needs the 'xgboost' package, which is not installed (pip install "
         "xgboost)."
     )
-    assert notices["MissingBackendWarning"] in result["summary"]
+
+    assert result["summary"] == expected.describe()
+    assert text_of(result["files"]["leaderboard"]) == csv_of(expected.results)
+    assert sorted(expected.results["name"]) == [
+        "ForecasterRecursiveMultiSeries+LGBMRegressor",
+        "ForecasterRecursiveMultiSeries+Ridge",
+    ]
+    assert expected.failures == {}
+    # The summary is the one of the library; the notice replaces its warning
+    # and says that the command of the summary is not the one to give.
+    assert note in result["summary"]
+    assert "MissingBackendWarning" not in notices
+    assert notices["MissingDependencyNotice"] == (
+        "ForecasterFoundation was left out: its default model "
+        "'amazon/chronos-3-small' needs the 'chronos-forecasting>=3.0' package, "
+        "which is not installed. ForecasterRecursiveMultiSeries+XGBRegressor "
+        "was left out: XGBRegressor needs the 'xgboost' package, which is not "
+        "installed. The rows that ran are valid without them. Ask the user to "
+        "install them where the server runs and to restart the server: `pip "
+        "install \"chronos-forecasting>=3.0\" \"xgboost\"` in its Python "
+        "environment, or `--with \"chronos-forecasting>=3.0\" --with "
+        "\"xgboost\"` added to the uvx command that starts it. Give the user "
+        "this advice and not the `pip install` of the `summary`, which does "
+        "nothing for a server started with uvx."
+    )
     assert cost["compare_estimator_fits"] == result["cost"]["estimator_fits"] == 2
 
 
@@ -1444,3 +1461,77 @@ def test_tool_compare_future_exog_notice_when_the_winner_uses_exog(
             "count": 1,
         }
     ]
+
+
+def test_tool_compare_observed_exog_notice_names_a_candidate_that_does_not_win(
+    tmp_path, monkeypatch
+):
+    """
+    Test that `compare` carries the `ObservedExogNotice` when only a
+    candidate that does not win reads the exogenous column, naming its row
+    and not that of the winner nor of the baseline, and that there is no
+    `FutureExogNotice`, which is about the plan of the winner.
+    """
+    server, cv_id = _promo_cv(tmp_path, monkeypatch, use_exog=False)
+    candidates = [
+        {"name": "without_promo", "config": {"use_exog": False}},
+        {
+            "name": "with_promo",
+            "config": {"use_exog": True, "estimator_kwargs": {"alpha": 1e6}},
+        },
+    ]
+
+    result = content_of(
+        call(server, "compare", {"cv_id": cv_id, "candidates": candidates})
+    )
+    notices = {n["category"]: n for n in result["notices"]}
+
+    assert "- Winner: without_promo\n" in result["summary"]
+    assert "FutureExogNotice" not in notices
+    assert notices["ObservedExogNotice"] == {
+        "source": "runtime",
+        "category": "ObservedExogNotice",
+        "message": (
+            "The errors of the rows 'with_promo' were measured with the actual "
+            "values of the exogenous columns they read ('promo'): they hold for "
+            "a forecast of the future only if those values will be known when "
+            "it is made. The other rows that ran read none. Give that condition "
+            "with the error, unless the user already gave you their future "
+            "values. If they will not be known, also measure those candidates "
+            "without them: `compare` with this `cv_id` and `use_exog: false` in "
+            "the `config` of each one."
+        ),
+        "count": 1,
+    }
+
+
+def test_tool_compare_no_observed_exog_notice_when_the_candidate_with_exog_fails(
+    tmp_path, monkeypatch
+):
+    """
+    Test that `compare` whose only candidate with exogenous variables fails
+    carries no `ObservedExogNotice`: it has no error to put a condition on.
+    """
+    server, cv_id = _promo_cv(tmp_path, monkeypatch, use_exog=False)
+    candidates = [
+        {"name": "without_promo", "config": {"use_exog": False}},
+        {
+            "name": "with_promo",
+            "config": {"use_exog": True, "estimator": "NoSuchEstimator"},
+        },
+    ]
+
+    result = content_of(
+        call(server, "compare", {"cv_id": cv_id, "candidates": candidates})
+    )
+
+    failure = content_of(
+        call(
+            server,
+            "get_failure",
+            {"object_id": result["id"], "candidate": "with_promo"},
+        )
+    )
+
+    assert failure["text"].startswith("Candidate 'with_promo' failed: ")
+    assert "ObservedExogNotice" not in [n["category"] for n in result["notices"]]

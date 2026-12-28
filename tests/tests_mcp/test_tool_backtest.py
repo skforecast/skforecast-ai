@@ -629,7 +629,10 @@ def test_tool_backtest_output_when_metric_is_root_mean_squared_error(tmp_path):
     assert code == expected.code
     assert "sklearn.metrics" not in code
     assert "['root_mean_squared_error', 'mean_squared_error']" in code
-    assert [ToolNotice(**n) for n in result["notices"]] == [
+    assert [
+        ToolNotice(**n) for n in result["notices"]
+        if n["category"] == "MetricUnitNotice"
+    ] == [
         ToolNotice(
             source   = "runtime",
             category = "MetricUnitNotice",
@@ -1013,3 +1016,49 @@ def test_tool_backtest_summary_never_carries_the_values_of_y_true(tmp_path):
     assert "y_true:" not in result["summary"]
     assert "The predictions also have a `y_true` column" in result["summary"]
     assert "send_data_to_llm" not in result["summary"]
+
+
+def test_tool_backtest_observed_exog_notice_only_when_the_plan_uses_exog(tmp_path):
+    """
+    Test that the backtest of a plan that uses the exogenous column carries
+    one `ObservedExogNotice`, and that of the same plan with `use_exog:
+    false` on the same folds, which the notice proposes, carries none.
+    """
+    path = write_csv(tmp_path, "promo.csv", df_single)
+    server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
+    _, plan_id, cv_id = cv_of(server, path, target="sales", steps=7)
+    refined = content_of(
+        call(
+            server,
+            "refine_plan",
+            {"plan_id": plan_id, "overrides": {"use_exog": False}},
+        )
+    )
+
+    with_exog = content_of(call(server, "backtest", {"cv_id": cv_id}))
+    without_exog = content_of(
+        call(server, "backtest", {"cv_id": cv_id, "plan_id": refined["id"]})
+    )
+
+    assert [
+        n for n in with_exog["notices"] if n["category"] == "ObservedExogNotice"
+    ] == [
+        {
+            "source": "runtime",
+            "category": "ObservedExogNotice",
+            "message": (
+                "The error of this backtest was measured with the actual "
+                "values of the exogenous columns 'promo': it holds for a "
+                "forecast of the future only if those values will be known "
+                "when it is made. Give that condition with the error, unless "
+                "the user already gave you their future values. If they will "
+                "not be known, also measure the plan without them "
+                "(`refine_plan` with `use_exog: false`), on the same folds: "
+                "`backtest` with this `cv_id` and the new `plan_id`."
+            ),
+            "count": 1,
+        }
+    ]
+    assert "ObservedExogNotice" not in [
+        n["category"] for n in without_exog["notices"]
+    ]

@@ -91,6 +91,7 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 | ID | Qué | Cuándo | Esfuerzo | Estado | Detalle |
 |:--|:--|:--|:-:|:--|:--|
 | REL-anthropic-directory | El directorio de plugins de Anthropic rechazó la 0.5.0: solo admite servidores MCP locales de organizaciones verificadas y no acepta una versión de PyPI como fijación. La ficha sigue en la 0.4.2, que se rompe con pandas 3 | Ya: la verificación tarda lo que tarde Anthropic | S | Pendiente de D48 (Joaquín) | [detalle](roadmap_detalle/REL-anthropic-directory.md) |
+| TOOL-notices-scenario-run | Probar los dos avisos nuevos del servidor (sección 12) con agentes: `exog_no_future`, `exog_with_future` y `compare_code`, 3 veces con Sonnet y 3 con Haiku, y `compare_code` sin `chronos-forecasting` instalado, que es cuando sale el aviso del paquete | Antes de la próxima publicación | XS | Probado solo con `--dry-run`. Lo lanza Javier: gasta cuota de la suscripción | `agents_study/REVISION.md`, "Qué comprobaciones hacen falta" |
 | TOOL-warehouse-scenario-run | Ejecutar el escenario `warehouse_export` del check con agentes: comprueba que el agente pide permiso y exporta los datos de una base de datos sin leer las filas | Antes de la próxima publicación | XS | Escrito y probado solo con `--dry-run`. Lo lanza Javier: gasta cuota de la suscripción | [detalle](roadmap_detalle/TOOL-warehouse-scenario-run.md) |
 
 ## 2. Motor y funcionalidades
@@ -131,9 +132,9 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
-| MCP-observed-exog-notice | Avisar en `backtest`, `compare` y `forecast` con `test_size` de que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir. En Python y la CLI, una frase en la explicación y no un `warning` | P2 | | S | No empezado. En la demanda de Victoria se anuncia 226 y el error realista es 280 | AGENTS punto 1 |
+| MCP-observed-exog-notice | Decir también en Python y la CLI que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir: una frase en la explicación, no un `warning` | P2 | | S | El aviso del servidor está hecho (sección 12). La frase cambia lo que lee el LLM: goldens y check de pago (C3) | AGENTS punto 1 |
 | MCP-agent-continues | Que la regla 5 del servidor deje escribir los festivos y lo que se calcula solo con la fecha, y diga qué hacer con las exógenas si nadie contesta. Lo demás sigue prohibido | P2 | | S | No empezado. Pide dos escenarios nuevos del check, con `Write`. No está probado que retenga al agente | AGENTS puntos 2.1 y 2.3 |
-| MCP-launcher-foundation | `compare` deja fuera a Chronos-3 con el lanzador, y su aviso solo propone `pip install`, que con `uvx` no sirve. Corregir el aviso y ofrecer un extra opcional, `skforecast-ai-mcp[foundation]` | P2 | | XS y S | No empezado. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
+| MCP-launcher-foundation | Un extra opcional en el lanzador, `skforecast-ai-mcp[foundation]`, para que `compare` no deje fuera a Chronos-3 | P2 | | S | El aviso de `compare` ya da la orden de `uvx` (sección 12). Falta el extra. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
 | DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código) | P3 | | XS | No empezado. skforecast ya lo dice en su documentación. Revisar la regla si antes se hace MCP-agent-continues | AGENTS punto 4 |
@@ -202,10 +203,10 @@ Nada abierto.
 
 ### P2, en este orden
 
-1. MCP-observed-exog-notice y MCP-launcher-foundation, los dos avisos (C1), y el extra opcional
-   del segundo.
+1. MCP-launcher-foundation: el extra opcional del lanzador.
 2. REC-weekly-baseline y REC-weekly-candidate (C2).
 3. MCP-agent-continues (C1).
+4. MCP-observed-exog-notice: la frase en Python y la CLI, con la pasada de pago de C3.
 
 ### P3 y P4
 
@@ -213,11 +214,10 @@ Sin orden fijo: se eligen por las cadenas, el esfuerzo y la demanda.
 
 ### Cadenas
 
-- **C1. Textos del servidor MCP:** MCP-observed-exog-notice, el aviso de
-  MCP-launcher-foundation, MCP-agent-continues, MCP-glama-tdqs-descriptions y
-  TOOL-warehouse-scenario-run. Todos piden el check con agentes: antes de cada publicación, una
-  sola ronda con los textos que ya hayan cambiado. DOCS-skills-or-mcp va después de
-  MCP-agent-continues.
+- **C1. Textos del servidor MCP:** TOOL-notices-scenario-run (los dos avisos ya hechos),
+  MCP-agent-continues, MCP-glama-tdqs-descriptions y TOOL-warehouse-scenario-run. Todos piden
+  el check con agentes: antes de cada publicación, una sola ronda con los textos que ya hayan
+  cambiado. DOCS-skills-or-mcp va después de MCP-agent-continues.
 - **C2. Motor con horizontes largos:** REC-weekly-baseline y REC-weekly-candidate, en ese
   orden. Cambian el resumen de `compare`, que lee el LLM: van antes que la pasada de pago de C3.
 - **C3. Contexto del LLM:** las filas de la sección 3 y la frase de MCP-observed-exog-notice en
@@ -253,6 +253,14 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- MCP-observed-exog-notice, la parte del servidor: `backtest`, `compare` y `forecast` con
+  `test_size` llevan un `ObservedExogNotice` cuando un modelo que ha corrido lee exógenas. Nombra
+  las columnas (y, en `compare`, las filas) y dice que el error solo vale si esos valores se
+  conocerán al predecir. Queda la frase en Python y la CLI (sección 4).
+- MCP-launcher-foundation, el aviso: `compare` sin `candidates` da un `MissingDependencyNotice`
+  con la orden de pip y la de `uvx --with` para todos los paquetes que faltan (Chronos-3 y
+  XGBoost). El resumen es el de la librería y sigue nombrando solo `pip install`: el aviso dice
+  cuál vale. Queda el extra opcional (sección 4).
 - BUG-macos-libomp: en un Mac sin Homebrew, LightGBM no encontraba la librería libomp. En
   macOS, el servidor MCP (con el lanzador o con `skforecast-ai mcp`) y toda la CLI se relanzan
   al arrancar con `DYLD_LIBRARY_PATH` hacia la copia de scikit-learn, que también evita el

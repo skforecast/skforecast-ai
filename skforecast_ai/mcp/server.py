@@ -34,6 +34,7 @@ from mcp.types import ToolAnnotations
 from pydantic import ConfigDict, Field, ValidationError
 from .. import __version__
 from .._constants import (
+    DEFAULT_FOUNDATION_MODEL_ID,
     FORECASTER_TASK_TYPES,
     LONG_INFERENCE_WINDOWS,
     LONG_TRAINING_FITS,
@@ -339,6 +340,19 @@ def _leave_to_user(
         exc.hint = hints[exc.field]
 
 
+def _shown_columns(columns: list[str], limit: int = 5) -> str:
+    """
+    The first names of a list of columns, quoted, and how many there are
+    when some are not shown.
+    """
+
+    shown = ", ".join(repr(column) for column in columns[:limit])
+    if len(columns) > limit:
+        shown += f" (first {limit} of {len(columns)})"
+
+    return shown
+
+
 def _exog_notices(
     plan: Any,
     profile: Any,
@@ -388,9 +402,7 @@ def _exog_notices(
     )
     if not columns:
         return []
-    shown = ", ".join(repr(column) for column in columns[:5])
-    if len(columns) > 5:
-        shown += f" (first 5 of {len(columns)})"
+    shown = _shown_columns(columns)
     if forecast:
         return [
             ToolNotice(
@@ -416,6 +428,110 @@ def _exog_notices(
                 f"the user for it, or use `use_exog: false` and tell them "
                 f"those columns were left out."
             ),
+            count    = 1,
+        )
+    ]
+
+
+def _observed_exog_notices(
+    plans: dict[str, Any],
+    profile: Any,
+    run: str,
+) -> list[ToolNotice]:
+    """
+    Notice of `backtest`, `compare` and `forecast` with `test_size` that the
+    error was measured with the actual values of the exogenous columns, so
+    it stands for a forecast only when those values will be known.
+
+    It is a condition and not a problem: they often are known (holidays,
+    prices set in advance), or the user already gave them. So the notice
+    does not say that the error of the forecast will be larger, and gives
+    the way to measure the other case, never that of writing the values.
+
+    Parameters
+    ----------
+    plans : dict
+        Plans that ran, by the name of their row in a comparison. The key
+        is not shown for a backtest or a forecast, which run one plan.
+    profile : ForecastingProfile
+        Profile the plans come from.
+    run : str
+        `'backtest'`, `'compare'` or `'forecast'`.
+
+    Returns
+    -------
+    notices : list of ToolNotice
+        One notice (source `'runtime'`) with the columns the models read
+        (`used_exog_columns`) and, in a comparison, the rows that read them;
+        none when no model reads any.
+    """
+
+    from .._future_exog import used_exog_columns
+
+    read = {
+        name: used_exog_columns(plan, profile.data_profile)
+        for name, plan in plans.items()
+    }
+    rows = [name for name, columns in read.items() if columns]
+    if not rows:
+        return []
+    # Two rows can read different columns: those of any, as the data has them.
+    columns = [
+        column for column in profile.data_profile.exog_columns
+        if any(column in read[name] for name in rows)
+    ]
+
+    def message_of(n_rows: int, n_columns: int) -> str:
+        shown = _shown_columns(columns, n_columns)
+        if run == "compare":
+            measured = (
+                f"The errors of the rows {_shown_columns(rows, n_rows)} were "
+                f"measured with the actual values of the exogenous columns "
+                f"they read ({shown}): they hold"
+            )
+            others = (
+                " The other rows that ran read none."
+                if len(rows) < len(plans) and n_rows >= len(rows) else ""
+            )
+            measure = (
+                "those candidates without them: `compare` with this `cv_id` "
+                "and `use_exog: false` in the `config` of each one"
+            )
+        else:
+            # A forecast that gets here is the one of `HoldoutEvaluationNotice`.
+            name = "backtest" if run == "backtest" else "evaluation"
+            measured = (
+                f"The error of this {name} was measured with the actual values "
+                f"of the exogenous columns {shown}: it holds"
+            )
+            others = ""
+            again = (
+                "on the same folds: `backtest` with this `cv_id` and the new "
+                "`plan_id`" if run == "backtest" else "with the same `test_size`"
+            )
+            measure = (
+                f"the plan without them (`refine_plan` with `use_exog: "
+                f"false`), {again}"
+            )
+        return (
+            f"{measured} for a forecast of the future only if those values will "
+            f"be known when it is made.{others} Give that condition with the error, "
+            f"unless the user already gave you their future values. If they "
+            f"will not be known, also measure {measure}."
+        )
+
+    # Long names are shown in part rather than cutting the end of the
+    # notice, which says what to do.
+    for n_rows, n_columns in ((len(rows), 5), (5, 5), (3, 3), (1, 1)):
+        message = message_of(n_rows, n_columns)
+        if len(message) <= MAX_NOTICE_CHARS:
+            break
+
+    return [
+        ToolNotice(
+            source   = "runtime",
+            category = "ObservedExogNotice",
+            message  = message,
             count    = 1,
         )
     ]
@@ -901,6 +1017,90 @@ def _missing_dependency_notices(
             f"server runs: until it is, `backtest` and `forecast` with this "
             f"plan fail with `missing_dependency`, and its row of `compare` "
             f"fails and is ranked last. {install_advice(package)}"
+        ),
+        count    = 1,
+    )
+
+    return kept, [notice]
+
+
+def _left_out_notices(
+    records: list[warnings.WarningMessage],
+    profile: Any,
+    skip_folds: Any,
+) -> tuple[list[warnings.WarningMessage], list[ToolNotice]]:
+    """
+    Turn the `MissingBackendWarning` of `compare` without `candidates` (the
+    foundation model, and the estimators, left out because their package is
+    not installed) into one notice with the advice of `install_advice` for
+    all of them. The warning of the library only gives the `pip install`,
+    which does nothing for a server started with uvx, and the summary of the
+    comparison repeats it: the notice says which command to give.
+
+    Parameters
+    ----------
+    records : list of warnings.WarningMessage
+        Warnings emitted by the call.
+    profile : ForecastingProfile
+        Profile whose candidates were compared.
+    skip_folds : int, list, None
+        `skip_folds` of the strategy, which leaves ForecasterStats out.
+
+    Returns
+    -------
+    records : list of warnings.WarningMessage
+        The warnings without the `MissingBackendWarning`.
+    notices : list of ToolNotice
+        One `MissingDependencyNotice` (source `'runtime'`) when a candidate
+        was left out for that reason, else empty.
+    """
+
+    from .._foundation import resolve_foundation_model
+    from ..execution.comparison import (
+        missing_foundation_backend,
+        resolve_compare_candidates,
+        stats_skip_folds_exclusion,
+    )
+
+    kept = [
+        record for record in records
+        if not issubclass(record.category, MissingBackendWarning)
+    ]
+    if len(kept) == len(records):
+        return records, []
+    # The candidates are resolved as `resolve_default_candidates` does.
+    sentences, packages = [], []
+    excluded, _ = missing_foundation_backend(profile)
+    if excluded:
+        info = resolve_foundation_model(DEFAULT_FOUNDATION_MODEL_ID)
+        model = f"its default model '{info.model_id}'"
+        sentences.append(
+            f"ForecasterFoundation was left out: "
+            f"{missing_package_message(model, info.backend_package)}."
+        )
+        packages.append(info.backend_package)
+    skipped, _ = stats_skip_folds_exclusion(profile, skip_folds)
+    for name, config in resolve_compare_candidates(
+        None, profile, exclude=excluded | skipped
+    ):
+        package = missing_estimator_package(config.get("estimator"))
+        if package is not None:
+            sentences.append(
+                f"{name} was left out: "
+                f"{missing_package_message(config['estimator'], package)}."
+            )
+            packages.append(package)
+    if not packages:
+        return records, []
+    notice = ToolNotice(
+        source   = "runtime",
+        category = "MissingDependencyNotice",
+        message  = (
+            f"{' '.join(sentences)} The rows that ran are valid without "
+            f"{'it' if len(packages) == 1 else 'them'}. "
+            f"{install_advice(*packages)} Give the user this advice and not "
+            f"the `pip install` of the `summary`, which does nothing for a "
+            f"server started with uvx."
         ),
         count    = 1,
     )
@@ -3108,6 +3308,11 @@ def _build_tools(state: _ServerState) -> list[Tool]:
                                 *_metric_notices(
                                     result.metrics, cv_entry.profile.data_profile
                                 ),
+                                *_observed_exog_notices(
+                                    {"backtest": result.plan},
+                                    cv_entry.profile,
+                                    "backtest",
+                                ),
                             ],
                         ),
             source    = cv_entry,
@@ -3386,6 +3591,9 @@ def _build_tools(state: _ServerState) -> list[Tool]:
             "inference_windows": result.cost.inference_windows,
         }
         records, coverage_notices = _coverage_notices(outcome.warnings)
+        records, left_out_notices = _left_out_notices(
+            records, profile_obj, cv_entry.obj.cv.skip_folds
+        )
 
         return _register(
             state,
@@ -3410,6 +3618,17 @@ def _build_tools(state: _ServerState) -> list[Tool]:
                                            *_unit_notices(
                                                result.results,
                                                cv_entry.profile.data_profile,
+                                           ),
+                                           *left_out_notices,
+                                           # A failed candidate has no error.
+                                           *_observed_exog_notices(
+                                               {
+                                                   name: candidate.plan
+                                                   for name, candidate
+                                                   in result.candidates.items()
+                                               },
+                                               cv_entry.profile,
+                                               "compare",
                                            ),
                                            # The winner can need the future
                                            # values that the plan of the
@@ -3538,6 +3757,14 @@ def _build_tools(state: _ServerState) -> list[Tool]:
                                     result.plan, plan_entry.profile, "forecast"
                                 ),
                                 *_holdout_notices(result.predictions, test_size),
+                                *(
+                                    [] if test_size is None
+                                    else _observed_exog_notices(
+                                        {"forecast": result.plan},
+                                        plan_entry.profile,
+                                        "forecast",
+                                    )
+                                ),
                                 *unmeasured,
                                 *_metric_notices(
                                     result.metrics, plan_entry.profile.data_profile
