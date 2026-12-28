@@ -7,6 +7,8 @@ import pytest
 from skforecast_ai.exceptions import InvalidInputError
 from skforecast_ai.mcp._inputs import project_dir_from_environment
 
+from .fixtures_mcp import accented_dir
+
 
 def test_project_dir_from_environment_output(tmp_path, monkeypatch):
     """
@@ -83,3 +85,23 @@ def test_project_dir_from_environment_InvalidInputError_when_home_or_root(
         project_dir_from_environment()
 
     assert excinfo.value.field == "allow_project_dir"
+
+
+def test_project_dir_from_environment_InvalidInputError_when_home_in_another_form(
+    tmp_path, monkeypatch
+):
+    """
+    Test that, on macOS, the home directory is rejected too when
+    `CLAUDE_PROJECT_DIR` writes its accents in another Unicode form.
+    """
+    paths = accented_dir(tmp_path, monkeypatch)
+    monkeypatch.setenv("HOME", str(paths["NFD"]))
+    monkeypatch.setenv("USERPROFILE", str(paths["NFD"]))
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(paths["NFC"]))
+
+    err_msg = re.escape(
+        f"`--allow-project-dir` does not accept {str(paths['NFC'])!r}: the home "
+        f"directory"
+    )
+    with pytest.raises(InvalidInputError, match=err_msg):
+        project_dir_from_environment()

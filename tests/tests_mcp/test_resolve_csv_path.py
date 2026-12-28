@@ -2,10 +2,15 @@
 
 import os
 import re
+import sys
+import unicodedata
 import pytest
 
+from skforecast_ai.mcp import _inputs
 from skforecast_ai.mcp._errors import ServerError
 from skforecast_ai.mcp._inputs import AllowedDir, resolve_csv_path
+
+from .fixtures_mcp import accented_dir
 
 
 def _layout(tmp_path):
@@ -260,3 +265,119 @@ def test_resolve_csv_path_checks_the_real_path_of_a_link_to_a_compressed_file(
 
     assert result == os.path.realpath(allowed / "real.csv.gz")
 
+
+
+@pytest.mark.parametrize("field", ["data_path", "exog_path"])
+@pytest.mark.parametrize(
+    "allowed_form, path_form",
+    [("NFD", "NFC"), ("NFC", "NFD"), ("NFC", "NFC"), ("NFD", "NFD")],
+    ids=lambda dt: f"{dt}",
+)
+def test_resolve_csv_path_output_when_unicode_forms_differ(
+    tmp_path, monkeypatch, allowed_form, path_form, field
+):
+    """
+    Test that, where the file system opens a name in any Unicode form
+    (macOS), a file inside the allowed directory is accepted when the two
+    paths write the accents in different forms, also in a subdirectory, and
+    that a missing file is `data_not_found` and not `path_not_allowed`.
+    """
+    paths = accented_dir(tmp_path, monkeypatch)
+    (paths["NFD"] / "sub").mkdir()
+    for name in ("data.csv", "sub/data.csv"):
+        (paths["NFD"] / name).write_text("date,y\n2020-01-01,1\n")
+    allowed_dir = AllowedDir.from_path(paths[allowed_form])
+
+    for name in ("data.csv", "sub/data.csv"):
+        result = resolve_csv_path(str(paths[path_form] / name), allowed_dir, field)
+        assert os.path.samefile(result, paths["NFD"] / name)
+    with pytest.raises(ServerError) as excinfo:
+        resolve_csv_path(str(paths[path_form] / "missing.csv"), allowed_dir, field)
+
+    assert excinfo.value.code == "data_not_found"
+
+
+def test_resolve_csv_path_ServerError_when_outside_in_another_unicode_form(
+    tmp_path, monkeypatch
+):
+    """
+    Test that comparing the paths in any Unicode form does not open the
+    parent of the allowed directory, a sibling whose name starts like it, or
+    a file reached with '..'.
+    """
+    paths = accented_dir(tmp_path, monkeypatch)
+    sibling = tmp_path / (paths["NFC"].name + " 2")
+    sibling.mkdir()
+    for directory in (tmp_path, sibling):
+        (directory / "secret.csv").write_text("date,y\n2020-01-01,1\n")
+    allowed_dir = AllowedDir.from_path(paths["NFD"])
+
+    for raw in (
+        tmp_path / "secret.csv",
+        sibling / "secret.csv",
+        paths["NFC"] / ".." / "secret.csv",
+    ):
+        with pytest.raises(ServerError) as excinfo:
+            resolve_csv_path(str(raw), allowed_dir, "data_path")
+        assert excinfo.value.code == "path_not_allowed"
+
+
+def test_resolve_csv_path_ServerError_when_link_outside_in_another_unicode_form(
+    tmp_path, monkeypatch
+):
+    """
+    Test that a link inside the allowed directory to a file outside it is
+    still `path_not_allowed` when the path is written in another form.
+    """
+    names = {
+        form: unicodedata.normalize(form, "Previsi\u00f3n") for form in ("NFC", "NFD")
+    }
+    allowed = tmp_path / names["NFD"]
+    allowed.mkdir()
+    if sys.platform != "darwin":
+        os.symlink(allowed, tmp_path / names["NFC"])
+        monkeypatch.setattr(_inputs, "_SAME_NAME_IN_ANY_UNICODE_FORM", True)
+    (tmp_path / "secret.csv").write_text("date,y\n2020-01-01,1\n")
+    os.symlink(tmp_path / "secret.csv", allowed / "link.csv")
+    raw = str(tmp_path / names["NFC"] / "link.csv")
+
+    with pytest.raises(
+        ServerError,
+        match=re.escape(
+            f"The path {raw!r} is a link to a file outside the directory the "
+            f"server may read, or to a file that is not a CSV."
+        ),
+    ) as excinfo:
+        resolve_csv_path(raw, AllowedDir.from_path(allowed), "data_path")
+
+    assert excinfo.value.code == "path_not_allowed"
+
+
+@pytest.mark.skipif(
+    sys.platform == "darwin", reason="macOS cannot hold both directories."
+)
+@pytest.mark.parametrize("any_form", [False, True], ids=lambda dt: f"any_form: {dt}")
+def test_resolve_csv_path_ServerError_when_unicode_forms_are_two_directories(
+    tmp_path, monkeypatch, any_form
+):
+    """
+    Test that when the two forms name two different directories the other one
+    is `path_not_allowed`: on Linux and Windows, where they always do, and on
+    macOS with a disk that tells them apart, since the directory itself is
+    compared and not only its name.
+    """
+    names = [unicodedata.normalize(form, "Previsi\u00f3n") for form in ("NFC", "NFD")]
+    for name in names:
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "data.csv").write_text("date,y\n2020-01-01,1\n")
+    if any_form:
+        monkeypatch.setattr(_inputs, "_SAME_NAME_IN_ANY_UNICODE_FORM", True)
+
+    for allowed, other in (names, names[::-1]):
+        with pytest.raises(ServerError) as excinfo:
+            resolve_csv_path(
+                str(tmp_path / other / "data.csv"),
+                AllowedDir.from_path(tmp_path / allowed),
+                "data_path",
+            )
+        assert excinfo.value.code == "path_not_allowed"

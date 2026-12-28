@@ -1,13 +1,18 @@
 # Fixtures for the tests of the MCP server
 
 import json
+import os
 import re
+import sys
+import unicodedata
 from pathlib import Path
 
 import anyio
 import numpy as np
 import pandas as pd
 from mcp import Client
+
+from skforecast_ai.mcp import _inputs
 
 from ..fixtures_assistant import df_multi_long_numeric_ids
 from ..fixtures_datasets import df_h2o
@@ -197,6 +202,31 @@ def write_csv(directory: Path, name: str, frame: pd.DataFrame) -> str:
     frame.to_csv(path, index=False)
 
     return str(path)
+
+
+def accented_dir(parent: Path, monkeypatch) -> dict[str, Path]:
+    """
+    Create a directory with accents in its name and return its path in the
+    Unicode forms NFC and NFD, both of which open it, as on macOS.
+
+    The file system of macOS does it by itself. On the others the directory
+    is NFD, a link gives the NFC name, and `realpath` keeps the path as
+    written, as that of macOS does with the form of the names.
+    """
+
+    paths = {
+        form: Path(parent) / unicodedata.normalize(form, "Previsi\u00f3n a\u00f1o")
+        for form in ("NFC", "NFD")
+    }
+    paths["NFD"].mkdir()
+    if sys.platform != "darwin":
+        os.symlink(paths["NFD"], paths["NFC"])
+        monkeypatch.setattr(_inputs, "_SAME_NAME_IN_ANY_UNICODE_FORM", True)
+        monkeypatch.setattr(
+            os.path, "realpath", lambda path, **kwargs: os.path.abspath(path)
+        )
+
+    return paths
 
 
 def run_session(server, steps):
