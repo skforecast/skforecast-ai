@@ -110,7 +110,7 @@ D54 y D55 están cerradas. D56 es una propuesta, por valorar: se cierra antes de
 |:--|:--|:--|:-:|:--|
 | 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha ([#196](https://github.com/skforecast/skforecast-ai/pull/196)) |
 | 2. La herramienta `get_skill` | MCP-get-skill | | S | Hecha ([#197](https://github.com/skforecast/skforecast-ai/pull/197)) |
-| 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha, a falta del check |
+| 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha, a falta del check ([#199](https://github.com/skforecast/skforecast-ai/pull/199)) |
 | 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | No empezada |
 | 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | No empezada |
 | 6. Comprobación final | REL-skills-check | Fases 1 a 5 | S | No empezada |
