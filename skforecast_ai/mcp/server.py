@@ -3967,7 +3967,9 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         _StrictTool.build(compare, "compare", (
             "Backtest several configurations on the folds of a cv id of "
             "`create_cv` and rank them by `metric`; for one plan, use "
-            "`backtest`. Reports progress per "
+            "`backtest`. A request for a hyperparameter or grid search is no "
+            "reason to call it: say that the server does not search and ask "
+            "which candidates to compare. Reports progress per "
             "candidate and can be cancelled between candidates. Returns a "
             "comparison id and the plan of the winner in "
             "`links.best_plan_id`, which `forecast` takes."
