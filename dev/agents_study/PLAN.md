@@ -124,10 +124,9 @@ El orden está en la sección 9 del roadmap.
    explica `uvx --with`, pero con el plugin no se puede usar. **Decidido (D52)**: no se incluye por
    defecto, porque trae PyTorch (en Linux, más de 2,6 GB de descarga). Se hacen dos cosas:
    - que el aviso de `compare` use el texto con `uvx --with` que ya tienen los errores
-     (`install_advice`) y advierta del choque de PyTorch con LightGBM en macOS mientras siga
-     abierto BUG-macos-libomp;
-   - un extra opcional en el lanzador, `uvx "skforecast-ai-mcp[foundation]"`, después de
-     BUG-macos-libomp. Quien usa el plugin tiene que añadir el servidor a mano.
+     (`install_advice`);
+   - un extra opcional en el lanzador, `uvx "skforecast-ai-mcp[foundation]"`. Quien usa el
+     plugin tiene que añadir el servidor a mano.
 
    Medido para el artículo py84 (bicis por horas, 147 bloques de 36 horas, MAE): Chronos-3 small
    sin exógenas da 39,0 y su banda del 80 % contiene el 85 %; el ganador de `compare`, LightGBM

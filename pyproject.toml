@@ -147,7 +147,7 @@ Download = "https://pypi.org/project/skforecast-ai/#files"
 Tracker = "https://github.com/skforecast/skforecast-ai/issues"
 
 [project.scripts]
-skforecast-ai = "skforecast_ai.cli:app"
+skforecast-ai = "skforecast_ai.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["skforecast_ai*"]

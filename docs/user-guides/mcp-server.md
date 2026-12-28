@@ -201,6 +201,13 @@ You ask, for example, *"Forecast the next 12 months of `/path/to/data/h2o.csv` a
 
 Each of these tools returns an id for the next ones, a plain-text summary (the one `describe()` gives in Python) and the warnings of the call. The summary of a backtest or a forecast carries its metrics and statistics of the predictions, and that of a comparison its leaderboard; the predictions themselves, row by row, go to CSV files in the output directory, listed in `files`. `get_code` returns the script that ran, which you can run yourself without the server. The [API reference](../api/mcp.md) lists every tool, its arguments and its errors.
 
+!!! note "Running the scripts on a Mac"
+    LightGBM needs the OpenMP library (libomp), which macOS does not include. The server and the `skforecast-ai` command use the copy that scikit-learn installs, so they need nothing else. A script or a notebook that you run with your own Python does not: if it fails with `Library not loaded: @rpath/libomp.dylib`, install the library once with [Homebrew](https://brew.sh):
+
+    ```bash
+    brew install libomp
+    ```
+
 To see it with a real agent, watch [a recorded session](../img/agent-session.gif) of the agent check of skforecast-ai 0.6.0: Claude Code with the server and its skill, asked to compare models for the next 12 months of a monthly series and to hand over the script of the best one. It is the session `compare_code__r3` of the run `0.6.0-agent-session`, in [`tools/mcp/agent_reports/`](https://github.com/skforecast/skforecast-ai/tree/main/tools/mcp/agent_reports); the responses of the server and the script are trimmed where an ellipsis marks it, and nothing else is edited.
 
 **Long calls.** `compare` sends a progress notification when each candidate starts and ends. Any long call (a backtest, a forecast, a candidate of `compare`) also sends one every 5 seconds while it runs, naming what runs and for how long ("ForecasterStats: running (35 s)"), so a client does not give up on a request that is still working, as long as it asked for progress. Cancelling a call waits for the candidate or the backtest in progress to end: a cancelled `compare` skips its remaining candidates, and a cancelled call registers nothing. Until it ends, only the read tools (`get_code`, `get_failure`, `list_objects`, `describe_object`) answer; the others wait their turn.
@@ -379,6 +386,7 @@ In the checks of this release a small model tried to copy a file from outside th
 | `invalid_path` or `url_not_allowed` | The path is relative, does not end in `.csv`, `.tsv`, `.csv.gz` or `.tsv.gz`, or is a URL | Give the absolute path of a CSV file; download a URL first |
 | `model_not_allowed` | The license of the foundation model restricts its use | Read its license and add `--allow-model` with its prefix |
 | `missing_dependency` | The package of the estimator (XGBoost, CatBoost) or the backend of a foundation model is not installed where the server runs | Install the package the hint names, or add it with `--with` to `uvx`, and restart the server |
+| `Library not loaded: @rpath/libomp.dylib`, on a Mac | A script or a notebook run with your own Python uses LightGBM, or an XGBoost older than 3.5, without the OpenMP library | `brew install libomp`, and restart Python |
 | `unknown_id` | The server restarted, or removed the object to stay within its limits | Ask the agent to profile the data again |
 | A tool times out in Codex | A comparison takes longer than the default 60 seconds | Set `tool_timeout_sec` |
 | Two skforecast-ai servers in `/mcp` of Claude Code | The plugin and a server added by hand both run | Disable one of them |

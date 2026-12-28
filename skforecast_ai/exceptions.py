@@ -288,6 +288,8 @@ class ForecastExecutionError(SkforecastAIError):
         lines included (only the header of a `for`, `if` or `with`
         statement, and only the line when the code does not compile). None
         when it cannot be located.
+    hint : str, default None
+        Optional remedy, not part of `str(exc)`.
 
     Attributes
     ----------
@@ -301,6 +303,8 @@ class ForecastExecutionError(SkforecastAIError):
         Line of `generated_code` (1-based) where the error was raised.
     failed_statement : str, None
         Source of the statement of `generated_code` that failed.
+    hint : str, None
+        Optional remedy, such as how to install a missing system library.
     """
 
     default_code: ErrorCode = "execution_failed"
@@ -312,6 +316,7 @@ class ForecastExecutionError(SkforecastAIError):
         execution_traceback: str,
         failed_line: int | None = None,
         failed_statement: str | None = None,
+        hint: str | None = None,
     ) -> None:
         self.original_error = original_error
         self.generated_code = generated_code
@@ -325,7 +330,7 @@ class ForecastExecutionError(SkforecastAIError):
             f"Error executing generated forecasting code.\n\n"
             f"  {error_type}: {error_msg}"
         )
-        super().__init__(message)
+        super().__init__(message, hint=hint)
 
 
 class AllCandidatesFailedError(SkforecastAIError):

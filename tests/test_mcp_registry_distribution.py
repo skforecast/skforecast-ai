@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
+import skforecast_ai.cli
+
 ROOT = Path(__file__).resolve().parent.parent
 LAUNCHER = ROOT / "packages" / "skforecast-ai-mcp"
 SERVER_NAME = "io.github.skforecast/skforecast-ai"
@@ -177,13 +179,18 @@ def test_mcp_registry_vscode_install_link_starts_the_launcher():
 
 def test_mcp_registry_launcher_main_runs_the_mcp_command(monkeypatch):
     """
-    Test that `main()` of the launcher calls the CLI of skforecast-ai with
-    `mcp` followed by its own arguments, unchanged.
+    Test that `main()` of the launcher relaunches the process first (only on
+    macOS, replaced here: a real one would restart the tests) and then calls
+    the CLI of skforecast-ai with `mcp` followed by its own arguments,
+    unchanged.
     """
     module = _launcher_module()
     calls = []
     monkeypatch.setattr(
-        module, "app", lambda **kwargs: calls.append(kwargs)
+        module, "relaunch_with_libomp", lambda: calls.append("relaunch")
+    )
+    monkeypatch.setattr(
+        skforecast_ai.cli, "app", lambda **kwargs: calls.append(kwargs)
     )
     monkeypatch.setattr(
         sys,
@@ -194,8 +201,9 @@ def test_mcp_registry_launcher_main_runs_the_mcp_command(monkeypatch):
     module.main()
 
     assert calls == [
+        "relaunch",
         {
             "args"     : ["mcp", "--allow-dir", "/data", "--allow-model", "google/x"],
             "prog_name": "skforecast-ai",
-        }
+        },
     ]

@@ -132,10 +132,9 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
-| BUG-macos-libomp | En un Mac sin Homebrew, LightGBM no encuentra la librería libomp: el servidor MCP arranca, pero `backtest` falla con un `OSError` sin `hint`, y en `compare` fallan los dos LightGBM y gana la referencia | P1 | | S | No empezado. Probado a mano: con `DYLD_LIBRARY_PATH` hacia el libomp de scikit-learn funciona. Falta que el lanzador lo haga solo y decidir qué más se cubre | [detalle](roadmap_detalle/BUG-macos-libomp.md) |
 | MCP-observed-exog-notice | Avisar en `backtest`, `compare` y `forecast` con `test_size` de que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir. En Python y la CLI, una frase en la explicación y no un `warning` | P2 | | S | No empezado. En la demanda de Victoria se anuncia 226 y el error realista es 280 | AGENTS punto 1 |
 | MCP-agent-continues | Que la regla 5 del servidor deje escribir los festivos y lo que se calcula solo con la fecha, y diga qué hacer con las exógenas si nadie contesta. Lo demás sigue prohibido | P2 | | S | No empezado. Pide dos escenarios nuevos del check, con `Write`. No está probado que retenga al agente | AGENTS puntos 2.1 y 2.3 |
-| MCP-launcher-foundation | `compare` deja fuera a Chronos-3 con el lanzador, y su aviso solo propone `pip install`, que con `uvx` no sirve. Corregir el aviso y ofrecer un extra opcional, `skforecast-ai-mcp[foundation]` | P2 | BUG-macos-libomp (solo el extra) | XS y S | No empezado. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
+| MCP-launcher-foundation | `compare` deja fuera a Chronos-3 con el lanzador, y su aviso solo propone `pip install`, que con `uvx` no sirve. Corregir el aviso y ofrecer un extra opcional, `skforecast-ai-mcp[foundation]` | P2 | | XS y S | No empezado. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
 | DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código) | P3 | | XS | No empezado. skforecast ya lo dice en su documentación. Revisar la regla si antes se hace MCP-agent-continues | AGENTS punto 4 |
@@ -200,15 +199,13 @@ Orden aceptado por Javier el 2026-12-28. Cómo se elige lo siguiente:
 
 ### P1
 
-1. BUG-macos-libomp. Bloquea el artículo py84
-   ([cienciadedatos_raw#217](https://github.com/JoaquinAmatRodrigo/cienciadedatos_raw/pull/217)),
-   para gente que no programa.
+Nada abierto.
 
 ### P2, en este orden
 
 1. BUG-calendar-month-multiple, solo.
-2. MCP-observed-exog-notice y MCP-launcher-foundation, los dos avisos (C1). El extra opcional
-   del segundo, después de BUG-macos-libomp.
+2. MCP-observed-exog-notice y MCP-launcher-foundation, los dos avisos (C1), y el extra opcional
+   del segundo.
 3. REC-weekly-baseline y REC-weekly-candidate (C2).
 4. MCP-agent-continues (C1).
 
@@ -258,6 +255,12 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- BUG-macos-libomp: en un Mac sin Homebrew, LightGBM no encontraba la librería libomp. En
+  macOS, el servidor MCP (con el lanzador o con `skforecast-ai mcp`) y toda la CLI se relanzan
+  al arrancar con `DYLD_LIBRARY_PATH` hacia la copia de scikit-learn, que también evita el
+  choque de LightGBM con PyTorch. La API de Python no se relanza: el error lleva un `hint` con
+  `brew install libomp`, y la guía del MCP lo explica. Desbloquea el artículo py84
+  ([cienciadedatos_raw#217](https://github.com/JoaquinAmatRodrigo/cienciadedatos_raw/pull/217)).
 - MCP-warehouse-export: directo en `0.7.x` (`04da0ed`). La guía del MCP, las instrucciones del
   servidor y el `SKILL.md` dicen qué hacer con los datos de una base de datos o un warehouse:
   pedir permiso, exportar la consulta a un CSV dentro de `--allow-dir` sin leer las filas y

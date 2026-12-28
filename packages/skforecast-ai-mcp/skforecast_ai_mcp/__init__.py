@@ -7,7 +7,7 @@ exists to depend on `skforecast-ai[mcp]` and to run `skforecast-ai mcp`.
 
 import sys
 
-from skforecast_ai.cli import app
+from skforecast_ai._macos_libomp import relaunch_with_libomp
 
 
 def main() -> None:
@@ -20,4 +20,8 @@ def main() -> None:
     -------
     None
     """
+    relaunch_with_libomp()
+    # After the relaunch of macOS, which would pay this import twice.
+    from skforecast_ai.cli import app
+
     app(args=["mcp", *sys.argv[1:]], prog_name="skforecast-ai")

@@ -15,6 +15,8 @@ All significant changes to this project are documented in this release file.
 
 The main changes in this release are:
 
++ <span class="badge text-bg-danger">Fix</span> On a Mac without Homebrew, the MCP server and the `skforecast-ai` command run LightGBM without installing anything else. Your own scripts and notebooks still need `brew install libomp`. See the [MCP server guide][mcp-guide].
+
 
 **Added**
 
@@ -25,6 +27,8 @@ The main changes in this release are:
 
 
 **Fixed**
+
++ On a Mac without the libomp library of Homebrew, everything that trained LightGBM failed with an `OSError`, and `compare` ranked the baseline first. The MCP server and every `skforecast-ai` command now use the copy that scikit-learn installs, which also stops the crash of LightGBM together with PyTorch. Scripts and notebooks run with your own Python are not covered: they need `brew install libomp`, as the `hint` of the error of `backtest` and `forecast` now says. See the [MCP server guide][mcp-guide].
 
 
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }

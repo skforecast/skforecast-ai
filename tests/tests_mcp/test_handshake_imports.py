@@ -27,6 +27,7 @@ def test_handshake_does_not_load_pandas_scikit_learn_scipy_or_skforecast(
         f"sys.path.insert(0, {str(LAUNCHER)!r})\n"
         "import anyio\n"
         "import skforecast_ai_mcp\n"
+        "import skforecast_ai.cli\n"
         "from skforecast_ai.mcp.server import create_server\n"
         f"server = create_server(allow_dir={str(tmp_path)!r}, "
         f"output_dir={str(tmp_path / 'out')!r})\n"

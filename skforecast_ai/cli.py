@@ -2323,4 +2323,9 @@ def mcp_server(
 
 
 if __name__ == "__main__":
+    # Not through `__main__.main()`, which would import this module again
+    # under its own name.
+    from ._macos_libomp import relaunch_with_libomp
+
+    relaunch_with_libomp()
     app(prog_name="skforecast-ai")
