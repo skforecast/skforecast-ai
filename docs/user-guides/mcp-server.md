@@ -125,6 +125,34 @@ Pick the tab of your agent. Every setup gives the server one directory, `--allow
 
     The two timeouts are needed: by default Codex waits 10 seconds for a server to start, less than the first start of `uvx` takes, and 60 seconds for a tool to answer, less than a comparison can take.
 
+    **In the ChatGPT desktop app**, which shares this file with Codex, edit it as above and restart the application. **Settings > MCP servers > Add server** also adds a server, but its steps do not mention the two timeouts. ChatGPT on the web cannot start a server on your computer.
+
+=== "opencode"
+
+    In `opencode.jsonc` of the project (or `~/.config/opencode/opencode.jsonc` for every project). The program and its arguments go in one list, `command`:
+
+    ```json
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "mcp": {
+        "servers": {
+          "skforecast-ai": {
+            "type": "local",
+            "command": [
+              "uvx", "--from", "skforecast-ai[mcp]",
+              "skforecast-ai", "mcp", "--allow-dir", "/absolute/path/to/project"
+            ],
+            "timeout": { "startup": 120000 }
+          }
+        }
+      }
+    }
+    ```
+
+    The timeout, in milliseconds, is needed: by default opencode waits 30 seconds for a server to start, and the first start of `uvx` can take longer. A request waits at most 2 seconds for the server, so the first one may go without its tools; the later ones have them once it is ready.
+
+    In opencode V1, the server goes directly under `mcp`, without `servers`, and `timeout` is a single number that also limits the calls to the tools: `"timeout": 1800000`.
+
 === "Claude Desktop"
 
     **With the extension**, on a Mac with Apple silicon (macOS 14 or later) or Windows on x64. It installs its own Python and includes Chronos-3 and XGBoost:
@@ -216,6 +244,8 @@ Check that the agent sees the server before you ask for a forecast:
 | Cursor | The MCP section of its settings lists the server and its tools |
 | VS Code | **MCP: List Servers** in the Command Palette; **Show Output** opens the log of the server |
 | Codex | `/mcp` in a session, or `codex mcp list` in a terminal |
+| ChatGPT desktop app | `/mcp` in the message box shows the connected servers |
+| opencode | `/mcps` in a session, or `opencode mcp list` in a terminal |
 | Claude Desktop | After the restart, or once the extension is on, the server appears among the connectors of the chat box ("+" button) |
 
 Then ask something that needs the server, for example *"Profile `/absolute/path/to/project/data.csv` with skforecast-ai"*. The agent should call the `profile` tool and answer with the frequency of the data and the recommended forecaster. If the server does not appear, see [Troubleshooting](#troubleshooting).
@@ -341,7 +371,7 @@ When it starts, the server checks that it can write to the output directory and 
 }
 ```
 
-With `claude mcp add`, the variables go before `--`: `claude mcp add --scope user skforecast-ai -e HF_HUB_OFFLINE=1 -- uvx ...`. In `~/.codex/config.toml`, an `env = { HF_HUB_OFFLINE = "1" }` line under `[mcp_servers.skforecast-ai]`.
+With `claude mcp add`, the variables go before `--`: `claude mcp add --scope user skforecast-ai -e HF_HUB_OFFLINE=1 -- uvx ...`. In `~/.codex/config.toml`, an `env = { HF_HUB_OFFLINE = "1" }` line under `[mcp_servers.skforecast-ai]`. In `opencode.jsonc`, the options go at the end of `command` and the variables in `environment`.
 
 **Update.** The plugin of Claude Code runs the version it was published with: update it with `claude plugin update skforecast-ai@skforecast-ai`. The button of VS Code pins the version it installed: change it in `args` of the configuration. `uvx` keeps using the version it downloaded first: run `uvx --refresh --from "skforecast-ai[mcp]" skforecast-ai --version` to get the newest one, or pin the one you want in `args` (`"skforecast-ai[mcp]==<version>"`). With pip, `pip install -U "skforecast-ai[mcp]"`.
 
@@ -412,7 +442,7 @@ In the checks of this release a small model tried to copy a file from outside th
 
 | Symptom | Cause | Fix |
 |:--|:--|:--|
-| The server does not appear, or fails to start the first time | `uvx` is still downloading the package when the client gives up | Reconnect it (in Claude Code, `/mcp`, select the server and reconnect), or run the warm up command of [Install](#install) once and restart the client. In Claude Code, `MCP_TIMEOUT=120000 claude` also gives it time. In Codex, set `startup_timeout_sec` |
+| The server does not appear, or fails to start the first time | `uvx` is still downloading the package when the client gives up | Reconnect it (in Claude Code, `/mcp`, select the server and reconnect), or run the warm up command of [Install](#install) once and restart the client. In Claude Code, `MCP_TIMEOUT=120000 claude` also gives it time. In Codex and the ChatGPT desktop app, set `startup_timeout_sec`; in opencode, `startup` in `timeout` |
 | The client cannot find `uvx` or `skforecast-ai` | The client starts the server with a `PATH` that is not the one of your terminal | Give the absolute path of the command (`which uvx`, `which skforecast-ai`) |
 | The server stops as soon as it starts | `--allow-dir` is missing, relative or not a directory, the output directory is not writable, or, with the plugin of Claude Code, the session was opened in the home directory or in the root of a disk | Give an absolute path, or open Claude Code in the folder of the project; the log of the server (stderr, shown by the client) says which |
 | `path_not_allowed` | The file is outside `--allow-dir` | Copy the file there yourself, or restart the server with another `--allow-dir` |
@@ -422,7 +452,7 @@ In the checks of this release a small model tried to copy a file from outside th
 | Chronos-3 fails in the extension of Claude Desktop, on Windows, and the other models do not | PyTorch needs the Microsoft Visual C++ Redistributable, which that Windows does not have | Install [the one of Microsoft for x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) and restart the application |
 | `Library not loaded: @rpath/libomp.dylib`, on a Mac | A script or a notebook run with your own Python uses LightGBM, or an XGBoost older than 3.5, without the OpenMP library | `brew install libomp`, and restart Python |
 | `unknown_id` | The server restarted, or removed the object to stay within its limits | Ask the agent to profile the data again |
-| A tool times out in Codex | A comparison takes longer than the default 60 seconds | Set `tool_timeout_sec` |
+| A tool times out in Codex or the ChatGPT desktop app | A comparison takes longer than the default 60 seconds | Set `tool_timeout_sec` |
 | Two skforecast-ai servers in `/mcp` of Claude Code | The plugin and a server added by hand both run | Disable one of them |
 | Two server processes with Claude Desktop | Claude Desktop starts the server twice when it opens and keeps both processes | Nothing to fix: it talks to one of them, and both stop when the application quits |
 
