@@ -54,7 +54,7 @@ The main changes in this release are:
 
 + MCP server: its instructions were longer than the 4,096 characters Claude Code keeps, so without the skill the agent did not get the last rules, such as what the server does not do. They now fit with an `--allow-dir` path of up to 250 characters, and the most important rules go first. See the [MCP server guide][mcp-guide] ([#190](https://github.com/skforecast/skforecast-ai/pull/190)).
 
-+ The skills of skforecast that [<code>ForecastingAssistant.ask()</code>][assistant] reads were wrong about missing values: they said that every forecaster rejects them by default and that series of different lengths need `dropna_from_series=True`. They now match skforecast 0.28.0, and include a complete script from the data file to the forecast.
++ The skills of skforecast that [<code>ForecastingAssistant.ask()</code>][assistant] reads were wrong about missing values: they said that every forecaster rejects them by default and that series of different lengths need `dropna_from_series=True`. They now match skforecast 0.28.0, and include a complete script from the data file to the forecast ([#198](https://github.com/skforecast/skforecast-ai/pull/198)).
 
 
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }
