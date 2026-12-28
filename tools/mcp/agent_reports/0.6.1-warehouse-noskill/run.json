@@ -1,0 +1,67 @@
+{
+  "name": "0.6.1-warehouse-noskill",
+  "started": "2026-12-28 12:34",
+  "model": "sonnet",
+  "commit": "54bf820a",
+  "versions": {
+    "skforecast_ai": "0.7.0",
+    "skforecast": "0.28.0",
+    "mcp": "2.3.0",
+    "python": "3.13.13"
+  },
+  "context": {
+    "instructions_chars": 4682,
+    "tools": {
+      "profile": {
+        "description_chars": 160,
+        "schema_chars": 2592
+      },
+      "plan": {
+        "description_chars": 294,
+        "schema_chars": 6368
+      },
+      "refine_plan": {
+        "description_chars": 186,
+        "schema_chars": 7072
+      },
+      "create_cv": {
+        "description_chars": 184,
+        "schema_chars": 2499
+      },
+      "backtest": {
+        "description_chars": 237,
+        "schema_chars": 875
+      },
+      "compare": {
+        "description_chars": 299,
+        "schema_chars": 8264
+      },
+      "forecast": {
+        "description_chars": 223,
+        "schema_chars": 1043
+      },
+      "get_code": {
+        "description_chars": 175,
+        "schema_chars": 477
+      },
+      "get_failure": {
+        "description_chars": 244,
+        "schema_chars": 420
+      },
+      "list_objects": {
+        "description_chars": 219,
+        "schema_chars": 284
+      },
+      "describe_object": {
+        "description_chars": 315,
+        "schema_chars": 170
+      }
+    },
+    "n_tools": 11,
+    "tools_chars": 32600,
+    "skill_chars": 28309,
+    "skill_frontmatter_chars": 498,
+    "always_deferred_chars": 5500,
+    "always_full_chars": 37282
+  }
+}

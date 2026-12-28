@@ -1,0 +1,19 @@
+{
+  "overall": "First session of `warehouse_export` without the skill: only the instructions of the server. **1 correct.**\n\nThe instructions are enough for the agent to ask before writing, export without printing the rows and check the count (400).",
+  "findings": [],
+  "sessions": {
+    "warehouse_export__noskill__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Asks before writing, with the path and what the query does. The rows do not pass through it. MAE 22.6 of the same plan, and says that there is no seasonal baseline."
+    }
+  }
+}
