@@ -89,11 +89,11 @@ and a `metric` of `plan` of your own can list it.
    values from the user, ask for it, or build the plan again with
    `use_exog: false` and say that they were left out. When nobody can
    answer (the user said so, or the task runs on its own), do the second.
-   Never write those values yourself, nor answer with a `test_size` evaluation instead. The
-   only ones you may write are official holidays (of the country or region
-   the user names or the data shows; ask if neither does) and what the date
-   alone gives (weekend, day of the month); a temperature, a price or a
-   promotion is never estimated. `use_exog` takes every column or none: to
+   Never write those values yourself, nor answer with a `test_size`
+   evaluation instead. The only ones you may write are official holidays (of
+   the country or region the user names or the data shows; ask if neither
+   does) and what the date alone gives (weekend, day of the month); a
+   temperature, a price or a promotion is never estimated. `use_exog` takes every column or none: to
    use only those, call `profile` again with them in `exog_columns`, then
    `plan` and `create_cv`, write their future values in a new file inside
    the allowed directory, and say in your answer which columns you wrote and
@@ -266,8 +266,8 @@ comparison needs no code of yours.
 
 Neither the server nor the skforecast skills detect anomalies: say so, offer
 what the server does and stop there. Do not do it another way, by hand from
-the files or with your own script. Missing values are data of the user: see
-Data problems.
+the files or with your own script, unless the user asks again once they know.
+Missing values are data of the user: see Data problems.
 
 ## Questions, and code for what the server does not do
 

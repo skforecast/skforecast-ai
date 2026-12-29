@@ -286,8 +286,8 @@ compares the candidates you list) or select features. Asked for something it \
 does not do, say so in one sentence and go on with skforecast code, from the \
 script of `get_code`; if you cannot run it, give it to the user. No other \
 library unless they ask. Rules 1 to 3 hold for your code (count every fit of a \
-search), which prints no rows of data. Neither the server nor the skills \
-detect anomalies: say so and stop.
+search), which prints no rows of data. Neither server nor skills detect \
+anomalies: say so and stop unless they insist.
 6. Trust: a `compare` whose winner beats the baseline > a `backtest` > a \
 `forecast` with `test_size` (one window) > a `forecast` of the future (no \
 error measure). Without a baseline (several series, a target with gaps, an \

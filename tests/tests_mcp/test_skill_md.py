@@ -257,6 +257,7 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
         "do not present a `compare` as the search",
         "Neither the server nor the skforecast skills detect anomalies: say "
         "so, offer what the server does and stop there",
+        "unless the user asks again once they know",
         "Never write those values yourself, nor answer with a `test_size` "
         "evaluation instead",
         "nor as the forecast of the future: its dates are already in the data",

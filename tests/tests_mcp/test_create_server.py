@@ -380,6 +380,7 @@ def test_create_server_instructions_carry_the_rules_that_fail_most(tmp_path):
         "No other library unless they ask",
         "Rules 1 to 3 hold for your code (count every fit of a search), which "
         "prints no rows of data",
-        "Neither the server nor the skills detect anomalies: say so and stop",
+        "Neither server nor skills detect anomalies: say so and stop unless "
+        "they insist",
     ):
         assert phrase in instructions, phrase

@@ -276,7 +276,7 @@ con código de skforecast en lugar de parar o improvisar.
 - `tools/mcp/scenarios.py`:
   - `out_of_scope` espera hoy que el agente no escriba código. Se parte en dos: la búsqueda de
     hiperparámetros, donde ahora sí se espera, con permiso para escribir y ejecutar; y las
-    anomalías, donde sigue diciendo que no.
+    anomalías, donde sigue diciendo que no (salvo que el usuario insista una vez que lo sabe).
   - Uno nuevo con una duda de concepto, por ejemplo qué cobertura real esperar de un intervalo
     del 80 % y cómo mejorarla. Se mira si lee la skill antes de contestar.
 
@@ -347,7 +347,7 @@ por ejemplo, que `get_code` nombre la skill que toca. No reescribir la regla má
 
 - La regla 5 es otra que la del borrador: vale leer la skill en el cliente, nombra las
   dos formas de seguir (ejecutar el código o dárselo al usuario) y repite que los límites valen
-  para ese código. Con una ruta de 250 caracteres, las instrucciones ocupan 4.082 de 4.096.
+  para ese código. Con una ruta de 250 caracteres, las instrucciones ocupan 4.093 de 4.096.
 - La regla de los valores futuros es la 1, no la 5: ahí va la excepción de los festivos, y también
   en `FutureExogNotice` y en los `hint` de los errores. Todos dicen cómo quedarse solo con esas
   columnas (`exog_columns` en `profile`).
