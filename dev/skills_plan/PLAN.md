@@ -96,13 +96,13 @@ quita primero las descripciones de las skills que menos se usan.
 
 ## Decisiones
 
-D54 y D55 están cerradas. D56 es una propuesta, por valorar: se cierra antes de empezar su fase.
+Las tres están cerradas.
 
 | ID | Pregunta | Propuesta |
 |:--|:--|:--|
 | D54 (fase 1) | ¿Copia dentro del plugin o dependencia? | **Copia** (cerrada: Javier, 2026-12-28). Es la única que llega a quien ya tiene el plugin, y funciona también en el directorio de Anthropic. Coste: 0,4 MB repetidos en el repositorio, vigilados por un test, y skills repetidas para quien tenga además el plugin de skforecast (el README le dice que desinstale uno) |
 | D55 (fase 3) | Cuando piden algo que el servidor no hace, ¿el agente para o sigue con código? | **Sigue con código de skforecast** (cerrada: Javier, 2026-12-28), después de leer la skill que toca. Antes dice en una frase que el servidor no lo hace. Si el cliente no puede ejecutar código, se lo da al usuario |
-| D56 (fase 4) | La extensión está en beta en la librería `mcp`. ¿Entra ya? | **Sí, con red**: mínimo `mcp>=2.4.1` y, si la API cambia en una versión posterior, el servidor arranca sin la extensión y lo escribe en su log. Sin esa red, una versión nueva de `mcp` podría impedir el arranque a todos los usuarios de `uvx` |
+| D56 (fase 4) | La extensión está en beta en la librería `mcp`. ¿Entra ya? | **Sí, con red** (cerrada: Javier, 2026-12-29): mínimo `mcp[skills]>=2.4.1` y, si la API cambia en una versión posterior, el servidor arranca sin la extensión y lo escribe en su log. Sin esa red, una versión nueva de `mcp` podría impedir el arranque a todos los usuarios de `uvx` |
 
 ## Fases
 
@@ -111,7 +111,7 @@ D54 y D55 están cerradas. D56 es una propuesta, por valorar: se cierra antes de
 | 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha ([#196](https://github.com/skforecast/skforecast-ai/pull/196)) |
 | 2. La herramienta `get_skill` | MCP-get-skill | | S | Hecha ([#197](https://github.com/skforecast/skforecast-ai/pull/197)) |
 | 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha ([#199](https://github.com/skforecast/skforecast-ai/pull/199)) |
-| 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | No empezada |
+| 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | En revisión: falta verla en VS Code |
 | 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | No empezada |
 | 6. Comprobación final | REL-skills-check | Fases 1 a 5 | S | No empezada |
 
@@ -395,7 +395,9 @@ plugin.
   MCPServer(..., extensions=[Skills(root / "skills", root / "mcp" / "skills")])
   ```
 
-- Mínimo `mcp>=2.4.1` en los tres sitios de `pyproject.toml` (`all`, `mcp` y `test`).
+- Mínimo `mcp[skills]>=2.4.1` en los tres sitios de `pyproject.toml` (`all`, `mcp` y `test`). El
+  extra `skills` trae PyYAML: sin él, `mcp` no puede leer las skills y el servidor arrancaría
+  siempre sin la extensión.
 - Si importar o construir la extensión falla, el servidor arranca sin ella y lo escribe en su
   log (D56).
 - Opción nueva `--no-skills` (`serve_skills=False` en `create_server()` y `run_server()`), que
@@ -446,7 +448,10 @@ tiene que instalar algo.
   servidor no lo ejecuta.
 - `docs/user-guides/skills.md`: la nota "Skills only apply to `ask()`" deja de ser cierta.
 - `README.md` y `plugin/README.md`: una frase.
-- Una sola nota de versión para las cinco fases, con `/release-note`.
+- La guía ya dice qué hace `--no-skills` (fase 4). Falta que la pestaña de Claude Code diga que, al
+  añadir el servidor a mano, las skills vienen con él.
+- Una sola nota de versión para las cinco fases, con `/release-note`, que incluya el mínimo nuevo
+  de `mcp`.
 
 **Cómo se comprueba:** la documentación se genera sin errores, y cada orden de la guía se ha
 ejecutado o la PR dice que no.

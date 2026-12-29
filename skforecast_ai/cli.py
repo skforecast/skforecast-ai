@@ -2283,6 +2283,7 @@ def mcp_server(
     max_memory_mb: Annotated[int, typer.Option("--max-memory-mb", min=1, help="Memory, in MB, the objects may take; the least recently used ones are removed beyond it.")] = 1024,
     max_file_mb: Annotated[int, typer.Option("--max-file-mb", min=0, help="Largest CSV file the server reads, in MB, checked before reading it (also on the content of a '.gz' file); 0 for no limit.")] = 256,
     allow_model: Annotated[list[str] | None, typer.Option("--allow-model", help="Model ID prefix of a foundation model that the server may run although its license restricts commercial use, its weights are gated, its provider requires an account or skforecast gives no license information, e.g. google/timesfm-3.0 (repeatable). Other models run without it.")] = None,
+    skills: Annotated[bool, typer.Option("--skills/--no-skills", help="Offer the skills of the package with the Skills extension of MCP. Use --no-skills when the client already has them installed, or it lists them twice. The tool get_skill works either way.")] = True,
 ) -> None:
     """Serve the deterministic workflow to MCP clients (coding agents) over stdio."""
     if (allow_dir is None) == (not allow_project_dir):
@@ -2316,6 +2317,7 @@ def mcp_server(
             max_memory_mb = max_memory_mb,
             max_file_mb   = max_file_mb,
             allow_models  = allow_model or (),
+            serve_skills  = skills,
         )
     except InvalidInputError as exc:
         err_console.print(f"[red]Error:[/red] {escape(str(exc))}")

@@ -14,8 +14,8 @@ runner = CliRunner()
 def test_cli_mcp_runs_the_server_with_its_options(tmp_path, monkeypatch):
     """
     Test that `skforecast-ai mcp` runs the server with the allowed
-    directory, the output directory, the limits and the allowed foundation
-    models given.
+    directory, the output directory, the limits, the allowed foundation
+    models and the choice of not serving the skills given.
     """
     calls = []
     monkeypatch.setattr(server_module, "run_server", lambda **kwargs: calls.append(kwargs))
@@ -24,7 +24,7 @@ def test_cli_mcp_runs_the_server_with_its_options(tmp_path, monkeypatch):
         "mcp", "--allow-dir", str(tmp_path), "--output-dir", str(tmp_path / "out"),
         "--max-objects", "10", "--max-memory-mb", "64",
         "--allow-model", "google/timesfm-3.0", "--allow-model", "taharnbl/TS-ICL",
-        "--max-file-mb", "0",
+        "--max-file-mb", "0", "--no-skills",
     ])
 
     assert result.exit_code == 0, result.output
@@ -32,13 +32,15 @@ def test_cli_mcp_runs_the_server_with_its_options(tmp_path, monkeypatch):
         "allow_dir": tmp_path, "output_dir": tmp_path / "out",
         "max_objects": 10, "max_memory_mb": 64, "max_file_mb": 0,
         "allow_models": ["google/timesfm-3.0", "taharnbl/TS-ICL"],
+        "serve_skills": False,
     }]
 
 
 def test_cli_mcp_defaults(tmp_path, monkeypatch):
     """
     Test the defaults: no output directory (a temporary one), 256 objects,
-    1024 MB, files of 256 MB and no restricted foundation model.
+    1024 MB, files of 256 MB, no restricted foundation model and the skills
+    served.
     """
     calls = []
     monkeypatch.setattr(server_module, "run_server", lambda **kwargs: calls.append(kwargs))
@@ -49,6 +51,7 @@ def test_cli_mcp_defaults(tmp_path, monkeypatch):
     assert calls == [{
         "allow_dir": tmp_path, "output_dir": None, "max_objects": 256,
         "max_memory_mb": 1024, "max_file_mb": 256, "allow_models": (),
+        "serve_skills": True,
     }]
 
 
@@ -98,6 +101,7 @@ def test_cli_mcp_allow_project_dir_uses_the_project_of_the_environment(
     assert calls == [{
         "allow_dir": tmp_path, "output_dir": None, "max_objects": 256,
         "max_memory_mb": 1024, "max_file_mb": 256, "allow_models": (),
+        "serve_skills": True,
     }]
 
 

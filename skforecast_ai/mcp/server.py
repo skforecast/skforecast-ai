@@ -4226,18 +4226,40 @@ def _build_state(
     )
 
 
-def _build_server(state: _ServerState) -> MCPServer:
+def _build_server(state: _ServerState, serve_skills: bool = True) -> MCPServer:
     """
-    Build the MCP server of a state.
+    Build the MCP server of a state, with the skills of the package as an
+    extension of MCP unless `serve_skills` is False.
     """
 
-    return MCPServer(
-        name         = "skforecast-ai",
-        title        = "skforecast-ai",
-        instructions = _instructions(state.allowed),
-        version      = __version__,
-        tools        = _build_tools(state),
-    )
+    arguments: dict[str, Any] = {
+        "name": "skforecast-ai",
+        "title": "skforecast-ai",
+        "instructions": _instructions(state.allowed),
+        "version": __version__,
+        "tools": _build_tools(state),
+    }
+    if serve_skills:
+        # The extension is in beta: a later 2.x release of `mcp` may change
+        # it, and uvx installs the newest one. The skills also come from
+        # `get_skill`, so a server without the extension is still complete,
+        # and one that does not start is of no use to anyone.
+        try:
+            from mcp.extensions.skills.server import Skills
+
+            package = Path(__file__).resolve().parent.parent
+            skills = Skills(package / "skills", package / "mcp" / "skills")
+            return MCPServer(**arguments, extensions=[skills])
+        except Exception as exc:
+            logger.warning(
+                "The server starts without the Skills extension of MCP "
+                "(%s: %s). The tools work as usual, and `get_skill` gives "
+                "the skills.",
+                type(exc).__name__,
+                exc,
+            )
+
+    return MCPServer(**arguments)
 
 
 def create_server(
@@ -4247,6 +4269,7 @@ def create_server(
     max_memory_mb: int = DEFAULT_MAX_MEMORY_MB,
     allow_models: Iterable[str] = (),
     max_file_mb: int = DEFAULT_MAX_FILE_MB,
+    serve_skills: bool = True,
 ) -> MCPServer:
     """
     Create the MCP server of skforecast-ai, without running it.
@@ -4282,6 +4305,12 @@ def create_server(
         Largest CSV file (data or future exogenous values) the server reads,
         in MB, checked on the size of the file before reading it. 0 for no
         limit.
+    serve_skills : bool, default True
+        Whether the server offers the skills of the package with the Skills
+        extension of MCP, so a client that supports it lists them as its own.
+        If the installed version of `mcp` cannot serve them, the server is
+        created without the extension and says so in its log. The tool
+        `get_skill` does not depend on it.
 
     Returns
     -------
@@ -4293,7 +4322,7 @@ def create_server(
         allow_dir, output_dir, max_objects, max_memory_mb, allow_models, max_file_mb
     )
 
-    return _build_server(state)
+    return _build_server(state, serve_skills)
 
 
 def run_server(
@@ -4303,6 +4332,7 @@ def run_server(
     max_memory_mb: int = DEFAULT_MAX_MEMORY_MB,
     allow_models: Iterable[str] = (),
     max_file_mb: int = DEFAULT_MAX_FILE_MB,
+    serve_skills: bool = True,
 ) -> None:
     """
     Run the MCP server of skforecast-ai over stdio until the client closes.
@@ -4341,6 +4371,9 @@ def run_server(
         license information.
     max_file_mb : int, default 256
         Largest CSV file the server reads, in MB; 0 for no limit.
+    serve_skills : bool, default True
+        Whether the server offers the skills of the package with the Skills
+        extension of MCP (see `create_server()`).
 
     Returns
     -------
@@ -4350,7 +4383,6 @@ def run_server(
     state = _build_state(
         allow_dir, output_dir, max_objects, max_memory_mb, allow_models, max_file_mb
     )
-    server = _build_server(state)
     os.chdir(state.output_dir)
     # The log of the server goes to stderr in plain lines; the SDK of MCP
     # configures a handler that wraps them to the width of a terminal.
@@ -4368,6 +4400,8 @@ def run_server(
             state.allowed.path,
             state.output_dir,
         )
+        # Here, and not before, so its warning goes through the handler.
+        server = _build_server(state, serve_skills)
         # The core is imported in the background while the server answers
         # its client: the handshake and `tools/list` do not need it, and
         # starting it here instead of after the first answer costs the

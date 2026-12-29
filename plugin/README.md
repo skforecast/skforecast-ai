@@ -28,16 +28,17 @@ They are the ones of the [skforecast](https://skforecast.org/latest/quick-start/
 /plugin uninstall skforecast@skforecast
 ```
 
-**If you want fewer skills**: their names and descriptions take part of the context that Claude Code reserves for all your skills, and it cannot turn off a single skill of a plugin. To have only the server and its skill, uninstall this plugin and follow the [guide](https://ai.skforecast.org/stable/user-guides/mcp-server.html) to add the server by hand and install its skill.
+**If you want fewer skills**: their names and descriptions take part of the context that Claude Code reserves for all your skills, and it cannot turn off a single skill of a plugin. To have only the server and its skill, uninstall this plugin and follow the [guide](https://ai.skforecast.org/stable/user-guides/mcp-server.html) to add the server by hand with the option `--no-skills` and install its skill.
 
 ## What the plugin runs
 
 One local MCP server over stdio, started with the command of `.mcp.json`:
 
 ```text
-uvx skforecast-ai-mcp==<version> --allow-project-dir
+uvx skforecast-ai-mcp==<version> --allow-project-dir --no-skills
 ```
 
+- **`--no-skills`** keeps the server from offering the skills a second time: the plugin already brings them.
 - **It downloads** the package `skforecast-ai-mcp`, the launcher of the server, pinned to the version of the plugin, with `skforecast-ai` at that same version and their dependencies from PyPI the first time. Nothing else is installed.
 - **It reads** only `.csv` files inside the project you open, by absolute path. That includes any export of credentials or of personal data saved as `.csv` in the project. The project is the directory the agent was started in, which the server reads from the environment variable `CLAUDE_PROJECT_DIR`; it refuses to start in your home directory or in the root of a disk.
 - **It writes** predictions, metrics and leaderboards to a new temporary directory, never into your project.

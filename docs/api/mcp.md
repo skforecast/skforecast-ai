@@ -46,6 +46,7 @@ The `notices` of a response are the warnings the call emitted, deduplicated, wit
 - Ids do not survive a restart of the server: an id of a previous run raises `unknown_id` saying so.
 - A summary, a script or a failure longer than 20,000 characters is cut in the response, and the full text is written to the output directory (`files`).
 - `get_skill` returns whole files, one per call: the longest one has about 25,000 characters.
+- The same skills, and that of the server, are also offered with the Skills extension of MCP (`io.modelcontextprotocol/skills`), whose files appear among the resources of the server. The extension is in beta: if the installed version of `mcp` cannot serve it, the server starts without it and says so in its log. `--no-skills` (`serve_skills=False` in `create_server()`) leaves it out.
 - Calls run one at a time; a call waits for the previous one to end.
 - CSV files larger than `--max-file-mb` (256 MB by default) are rejected before being read, and `plan` and `refine_plan` reject a `steps` longer than the longest series of the profile (`invalid_argument`). `create_cv` rejects `skip_folds` for a `ForecasterStats` plan, which skforecast refits in every fold, and `fixed_train_size` with `refit` false or null for any other plan, where it has no effect (`invalid_argument`; the Python API warns instead).
 - The output directory (`--output-dir`, by default a new temporary directory that is kept when the server stops) is also the working directory of the server.

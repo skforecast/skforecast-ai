@@ -149,20 +149,16 @@
                 "plan",
                 "runtime"
               ],
-              "title": "Source",
               "type": "string"
             },
             "category": {
-              "title": "Category",
               "type": "string"
             },
             "message": {
-              "title": "Message",
               "type": "string"
             },
             "count": {
               "minimum": 1,
-              "title": "Count",
               "type": "integer"
             }
           },
@@ -180,7 +176,6 @@
       "description": "Envelope returned by the tools that create an object, and by\n`describe_object`.\n\nAttributes\n----------\nid : str\n    Id of the object, to pass to the tools that take it.\nkind : str\n    Kind of the object: `'profile'`, `'plan'`, `'cv'`, `'backtest'`,\n    `'comparison'` or `'forecast'`.\nlinks : dict\n    Ids of related objects: those it was built from (`profile_id`,\n    `plan_id`, `cv_id`, and `parent_plan_id` for a refined plan), the\n    plan of the winner of a comparison (`best_plan_id`), and the\n    comparison a winning plan comes from (`comparison_id`).\nsummary : str\n    Plain-text description of the object (`describe()` of the core),\n    cut to 20,000 characters.\nsummary_truncated : bool\n    Whether `summary` was cut; the full text is then in\n    `files['summary']`.\nnotices : list of ToolNotice\n    Warnings the call emitted, the first 20 distinct ones. Deprecation\n    warnings go to the log of the server instead, and the failures of\n    the candidates of a comparison are in its result.\nnotices_omitted : int\n    Number of distinct warnings left out of `notices`.\nfiles : dict\n    Absolute paths of the files written for the object, by role:\n    `predictions` and `metrics` (CSV with the index) of a backtest or a\n    forecast, `error_by_step` (mean absolute error by step of the\n    horizon, and by series) of a backtest, `leaderboard`,\n    `best_predictions` and `best_metrics` of a comparison, and\n    `summary` when the summary was cut.\nvalues_included : bool\n    Always False: the response holds no rows of the data or of the\n    predictions. The summary carries statistics of the predictions, the\n    metrics and the leaderboard of a comparison; the rows are in\n    `files`.\ncost : dict, None\n    Cost of a cross-validation strategy, a backtest or a comparison:\n    `n_folds`, `n_fits` (trainings of the forecaster),\n    `estimator_fits` (fits of an estimator, which a direct forecaster\n    multiplies by `steps`) and `inference_windows` (the cost of a\n    foundation model, never trained: one forecast per series and fold;\n    0 for the other forecasters). For a comparison, `n_folds` is that\n    of the shared strategy and the other three are totals over all its\n    candidates, the baseline included, counted before they run (a\n    candidate that fails while it runs counts too; one whose plan\n    cannot be built, or that fails the checks of `backtest`, runs\n    nothing and does not). A cross-validation\n    strategy also has `compare_estimator_fits` and\n    `compare_inference_windows`, those of a comparison without\n    candidates with it. Above 50 estimator fits, or 500 inference\n    windows, `backtest` and `compare` run only with `confirm_cost` set\n    to the estimator fits (the inference windows, when only those are\n    above). None for the other kinds.\nchangeable : list of str\n    Arguments of `refine_plan` (for a plan) or of `create_cv` (for a\n    cross-validation strategy) that build a variant of the object.\n    Empty for the other kinds.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -192,48 +187,40 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "links": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Links",
           "type": "object"
         },
         "summary": {
-          "title": "Summary",
           "type": "string"
         },
         "summary_truncated": {
           "default": false,
-          "title": "Summary Truncated",
           "type": "boolean"
         },
         "notices": {
           "items": {
             "$ref": "#/$defs/ToolNotice"
           },
-          "title": "Notices",
           "type": "array"
         },
         "notices_omitted": {
           "default": 0,
-          "title": "Notices Omitted",
           "type": "integer"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         },
         "values_included": {
           "const": false,
           "default": false,
-          "title": "Values Included",
           "type": "boolean"
         },
         "cost": {
@@ -248,14 +235,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Cost"
+          "default": null
         },
         "changeable": {
           "items": {
             "type": "string"
           },
-          "title": "Changeable",
           "type": "array"
         }
       },
@@ -556,20 +541,16 @@
                 "plan",
                 "runtime"
               ],
-              "title": "Source",
               "type": "string"
             },
             "category": {
-              "title": "Category",
               "type": "string"
             },
             "message": {
-              "title": "Message",
               "type": "string"
             },
             "count": {
               "minimum": 1,
-              "title": "Count",
               "type": "integer"
             }
           },
@@ -587,7 +568,6 @@
       "description": "Envelope returned by the tools that create an object, and by\n`describe_object`.\n\nAttributes\n----------\nid : str\n    Id of the object, to pass to the tools that take it.\nkind : str\n    Kind of the object: `'profile'`, `'plan'`, `'cv'`, `'backtest'`,\n    `'comparison'` or `'forecast'`.\nlinks : dict\n    Ids of related objects: those it was built from (`profile_id`,\n    `plan_id`, `cv_id`, and `parent_plan_id` for a refined plan), the\n    plan of the winner of a comparison (`best_plan_id`), and the\n    comparison a winning plan comes from (`comparison_id`).\nsummary : str\n    Plain-text description of the object (`describe()` of the core),\n    cut to 20,000 characters.\nsummary_truncated : bool\n    Whether `summary` was cut; the full text is then in\n    `files['summary']`.\nnotices : list of ToolNotice\n    Warnings the call emitted, the first 20 distinct ones. Deprecation\n    warnings go to the log of the server instead, and the failures of\n    the candidates of a comparison are in its result.\nnotices_omitted : int\n    Number of distinct warnings left out of `notices`.\nfiles : dict\n    Absolute paths of the files written for the object, by role:\n    `predictions` and `metrics` (CSV with the index) of a backtest or a\n    forecast, `error_by_step` (mean absolute error by step of the\n    horizon, and by series) of a backtest, `leaderboard`,\n    `best_predictions` and `best_metrics` of a comparison, and\n    `summary` when the summary was cut.\nvalues_included : bool\n    Always False: the response holds no rows of the data or of the\n    predictions. The summary carries statistics of the predictions, the\n    metrics and the leaderboard of a comparison; the rows are in\n    `files`.\ncost : dict, None\n    Cost of a cross-validation strategy, a backtest or a comparison:\n    `n_folds`, `n_fits` (trainings of the forecaster),\n    `estimator_fits` (fits of an estimator, which a direct forecaster\n    multiplies by `steps`) and `inference_windows` (the cost of a\n    foundation model, never trained: one forecast per series and fold;\n    0 for the other forecasters). For a comparison, `n_folds` is that\n    of the shared strategy and the other three are totals over all its\n    candidates, the baseline included, counted before they run (a\n    candidate that fails while it runs counts too; one whose plan\n    cannot be built, or that fails the checks of `backtest`, runs\n    nothing and does not). A cross-validation\n    strategy also has `compare_estimator_fits` and\n    `compare_inference_windows`, those of a comparison without\n    candidates with it. Above 50 estimator fits, or 500 inference\n    windows, `backtest` and `compare` run only with `confirm_cost` set\n    to the estimator fits (the inference windows, when only those are\n    above). None for the other kinds.\nchangeable : list of str\n    Arguments of `refine_plan` (for a plan) or of `create_cv` (for a\n    cross-validation strategy) that build a variant of the object.\n    Empty for the other kinds.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -599,48 +579,40 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "links": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Links",
           "type": "object"
         },
         "summary": {
-          "title": "Summary",
           "type": "string"
         },
         "summary_truncated": {
           "default": false,
-          "title": "Summary Truncated",
           "type": "boolean"
         },
         "notices": {
           "items": {
             "$ref": "#/$defs/ToolNotice"
           },
-          "title": "Notices",
           "type": "array"
         },
         "notices_omitted": {
           "default": 0,
-          "title": "Notices Omitted",
           "type": "integer"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         },
         "values_included": {
           "const": false,
           "default": false,
-          "title": "Values Included",
           "type": "boolean"
         },
         "cost": {
@@ -655,14 +627,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Cost"
+          "default": null
         },
         "changeable": {
           "items": {
             "type": "string"
           },
-          "title": "Changeable",
           "type": "array"
         }
       },
@@ -948,20 +918,16 @@
                 "plan",
                 "runtime"
               ],
-              "title": "Source",
               "type": "string"
             },
             "category": {
-              "title": "Category",
               "type": "string"
             },
             "message": {
-              "title": "Message",
               "type": "string"
             },
             "count": {
               "minimum": 1,
-              "title": "Count",
               "type": "integer"
             }
           },
@@ -979,7 +945,6 @@
       "description": "Envelope returned by the tools that create an object, and by\n`describe_object`.\n\nAttributes\n----------\nid : str\n    Id of the object, to pass to the tools that take it.\nkind : str\n    Kind of the object: `'profile'`, `'plan'`, `'cv'`, `'backtest'`,\n    `'comparison'` or `'forecast'`.\nlinks : dict\n    Ids of related objects: those it was built from (`profile_id`,\n    `plan_id`, `cv_id`, and `parent_plan_id` for a refined plan), the\n    plan of the winner of a comparison (`best_plan_id`), and the\n    comparison a winning plan comes from (`comparison_id`).\nsummary : str\n    Plain-text description of the object (`describe()` of the core),\n    cut to 20,000 characters.\nsummary_truncated : bool\n    Whether `summary` was cut; the full text is then in\n    `files['summary']`.\nnotices : list of ToolNotice\n    Warnings the call emitted, the first 20 distinct ones. Deprecation\n    warnings go to the log of the server instead, and the failures of\n    the candidates of a comparison are in its result.\nnotices_omitted : int\n    Number of distinct warnings left out of `notices`.\nfiles : dict\n    Absolute paths of the files written for the object, by role:\n    `predictions` and `metrics` (CSV with the index) of a backtest or a\n    forecast, `error_by_step` (mean absolute error by step of the\n    horizon, and by series) of a backtest, `leaderboard`,\n    `best_predictions` and `best_metrics` of a comparison, and\n    `summary` when the summary was cut.\nvalues_included : bool\n    Always False: the response holds no rows of the data or of the\n    predictions. The summary carries statistics of the predictions, the\n    metrics and the leaderboard of a comparison; the rows are in\n    `files`.\ncost : dict, None\n    Cost of a cross-validation strategy, a backtest or a comparison:\n    `n_folds`, `n_fits` (trainings of the forecaster),\n    `estimator_fits` (fits of an estimator, which a direct forecaster\n    multiplies by `steps`) and `inference_windows` (the cost of a\n    foundation model, never trained: one forecast per series and fold;\n    0 for the other forecasters). For a comparison, `n_folds` is that\n    of the shared strategy and the other three are totals over all its\n    candidates, the baseline included, counted before they run (a\n    candidate that fails while it runs counts too; one whose plan\n    cannot be built, or that fails the checks of `backtest`, runs\n    nothing and does not). A cross-validation\n    strategy also has `compare_estimator_fits` and\n    `compare_inference_windows`, those of a comparison without\n    candidates with it. Above 50 estimator fits, or 500 inference\n    windows, `backtest` and `compare` run only with `confirm_cost` set\n    to the estimator fits (the inference windows, when only those are\n    above). None for the other kinds.\nchangeable : list of str\n    Arguments of `refine_plan` (for a plan) or of `create_cv` (for a\n    cross-validation strategy) that build a variant of the object.\n    Empty for the other kinds.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -991,48 +956,40 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "links": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Links",
           "type": "object"
         },
         "summary": {
-          "title": "Summary",
           "type": "string"
         },
         "summary_truncated": {
           "default": false,
-          "title": "Summary Truncated",
           "type": "boolean"
         },
         "notices": {
           "items": {
             "$ref": "#/$defs/ToolNotice"
           },
-          "title": "Notices",
           "type": "array"
         },
         "notices_omitted": {
           "default": 0,
-          "title": "Notices Omitted",
           "type": "integer"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         },
         "values_included": {
           "const": false,
           "default": false,
-          "title": "Values Included",
           "type": "boolean"
         },
         "cost": {
@@ -1047,14 +1004,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Cost"
+          "default": null
         },
         "changeable": {
           "items": {
             "type": "string"
           },
-          "title": "Changeable",
           "type": "array"
         }
       },
@@ -1204,20 +1159,16 @@
                 "plan",
                 "runtime"
               ],
-              "title": "Source",
               "type": "string"
             },
             "category": {
-              "title": "Category",
               "type": "string"
             },
             "message": {
-              "title": "Message",
               "type": "string"
             },
             "count": {
               "minimum": 1,
-              "title": "Count",
               "type": "integer"
             }
           },
@@ -1235,7 +1186,6 @@
       "description": "Envelope returned by the tools that create an object, and by\n`describe_object`.\n\nAttributes\n----------\nid : str\n    Id of the object, to pass to the tools that take it.\nkind : str\n    Kind of the object: `'profile'`, `'plan'`, `'cv'`, `'backtest'`,\n    `'comparison'` or `'forecast'`.\nlinks : dict\n    Ids of related objects: those it was built from (`profile_id`,\n    `plan_id`, `cv_id`, and `parent_plan_id` for a refined plan), the\n    plan of the winner of a comparison (`best_plan_id`), and the\n    comparison a winning plan comes from (`comparison_id`).\nsummary : str\n    Plain-text description of the object (`describe()` of the core),\n    cut to 20,000 characters.\nsummary_truncated : bool\n    Whether `summary` was cut; the full text is then in\n    `files['summary']`.\nnotices : list of ToolNotice\n    Warnings the call emitted, the first 20 distinct ones. Deprecation\n    warnings go to the log of the server instead, and the failures of\n    the candidates of a comparison are in its result.\nnotices_omitted : int\n    Number of distinct warnings left out of `notices`.\nfiles : dict\n    Absolute paths of the files written for the object, by role:\n    `predictions` and `metrics` (CSV with the index) of a backtest or a\n    forecast, `error_by_step` (mean absolute error by step of the\n    horizon, and by series) of a backtest, `leaderboard`,\n    `best_predictions` and `best_metrics` of a comparison, and\n    `summary` when the summary was cut.\nvalues_included : bool\n    Always False: the response holds no rows of the data or of the\n    predictions. The summary carries statistics of the predictions, the\n    metrics and the leaderboard of a comparison; the rows are in\n    `files`.\ncost : dict, None\n    Cost of a cross-validation strategy, a backtest or a comparison:\n    `n_folds`, `n_fits` (trainings of the forecaster),\n    `estimator_fits` (fits of an estimator, which a direct forecaster\n    multiplies by `steps`) and `inference_windows` (the cost of a\n    foundation model, never trained: one forecast per series and fold;\n    0 for the other forecasters). For a comparison, `n_folds` is that\n    of the shared strategy and the other three are totals over all its\n    candidates, the baseline included, counted before they run (a\n    candidate that fails while it runs counts too; one whose plan\n    cannot be built, or that fails the checks of `backtest`, runs\n    nothing and does not). A cross-validation\n    strategy also has `compare_estimator_fits` and\n    `compare_inference_windows`, those of a comparison without\n    candidates with it. Above 50 estimator fits, or 500 inference\n    windows, `backtest` and `compare` run only with `confirm_cost` set\n    to the estimator fits (the inference windows, when only those are\n    above). None for the other kinds.\nchangeable : list of str\n    Arguments of `refine_plan` (for a plan) or of `create_cv` (for a\n    cross-validation strategy) that build a variant of the object.\n    Empty for the other kinds.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -1247,48 +1197,40 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "links": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Links",
           "type": "object"
         },
         "summary": {
-          "title": "Summary",
           "type": "string"
         },
         "summary_truncated": {
           "default": false,
-          "title": "Summary Truncated",
           "type": "boolean"
         },
         "notices": {
           "items": {
             "$ref": "#/$defs/ToolNotice"
           },
-          "title": "Notices",
           "type": "array"
         },
         "notices_omitted": {
           "default": 0,
-          "title": "Notices Omitted",
           "type": "integer"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         },
         "values_included": {
           "const": false,
           "default": false,
-          "title": "Values Included",
           "type": "boolean"
         },
         "cost": {
@@ -1303,14 +1245,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Cost"
+          "default": null
         },
         "changeable": {
           "items": {
             "type": "string"
           },
-          "title": "Changeable",
           "type": "array"
         }
       },
@@ -1383,20 +1323,16 @@
                 "plan",
                 "runtime"
               ],
-              "title": "Source",
               "type": "string"
             },
             "category": {
-              "title": "Category",
               "type": "string"
             },
             "message": {
-              "title": "Message",
               "type": "string"
             },
             "count": {
               "minimum": 1,
-              "title": "Count",
               "type": "integer"
             }
           },
@@ -1414,7 +1350,6 @@
       "description": "Envelope returned by the tools that create an object, and by\n`describe_object`.\n\nAttributes\n----------\nid : str\n    Id of the object, to pass to the tools that take it.\nkind : str\n    Kind of the object: `'profile'`, `'plan'`, `'cv'`, `'backtest'`,\n    `'comparison'` or `'forecast'`.\nlinks : dict\n    Ids of related objects: those it was built from (`profile_id`,\n    `plan_id`, `cv_id`, and `parent_plan_id` for a refined plan), the\n    plan of the winner of a comparison (`best_plan_id`), and the\n    comparison a winning plan comes from (`comparison_id`).\nsummary : str\n    Plain-text description of the object (`describe()` of the core),\n    cut to 20,000 characters.\nsummary_truncated : bool\n    Whether `summary` was cut; the full text is then in\n    `files['summary']`.\nnotices : list of ToolNotice\n    Warnings the call emitted, the first 20 distinct ones. Deprecation\n    warnings go to the log of the server instead, and the failures of\n    the candidates of a comparison are in its result.\nnotices_omitted : int\n    Number of distinct warnings left out of `notices`.\nfiles : dict\n    Absolute paths of the files written for the object, by role:\n    `predictions` and `metrics` (CSV with the index) of a backtest or a\n    forecast, `error_by_step` (mean absolute error by step of the\n    horizon, and by series) of a backtest, `leaderboard`,\n    `best_predictions` and `best_metrics` of a comparison, and\n    `summary` when the summary was cut.\nvalues_included : bool\n    Always False: the response holds no rows of the data or of the\n    predictions. The summary carries statistics of the predictions, the\n    metrics and the leaderboard of a comparison; the rows are in\n    `files`.\ncost : dict, None\n    Cost of a cross-validation strategy, a backtest or a comparison:\n    `n_folds`, `n_fits` (trainings of the forecaster),\n    `estimator_fits` (fits of an estimator, which a direct forecaster\n    multiplies by `steps`) and `inference_windows` (the cost of a\n    foundation model, never trained: one forecast per series and fold;\n    0 for the other forecasters). For a comparison, `n_folds` is that\n    of the shared strategy and the other three are totals over all its\n    candidates, the baseline included, counted before they run (a\n    candidate that fails while it runs counts too; one whose plan\n    cannot be built, or that fails the checks of `backtest`, runs\n    nothing and does not). A cross-validation\n    strategy also has `compare_estimator_fits` and\n    `compare_inference_windows`, those of a comparison without\n    candidates with it. Above 50 estimator fits, or 500 inference\n    windows, `backtest` and `compare` run only with `confirm_cost` set\n    to the estimator fits (the inference windows, when only those are\n    above). None for the other kinds.\nchangeable : list of str\n    Arguments of `refine_plan` (for a plan) or of `create_cv` (for a\n    cross-validation strategy) that build a variant of the object.\n    Empty for the other kinds.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -1426,48 +1361,40 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "links": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Links",
           "type": "object"
         },
         "summary": {
-          "title": "Summary",
           "type": "string"
         },
         "summary_truncated": {
           "default": false,
-          "title": "Summary Truncated",
           "type": "boolean"
         },
         "notices": {
           "items": {
             "$ref": "#/$defs/ToolNotice"
           },
-          "title": "Notices",
           "type": "array"
         },
         "notices_omitted": {
           "default": 0,
-          "title": "Notices Omitted",
           "type": "integer"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         },
         "values_included": {
           "const": false,
           "default": false,
-          "title": "Values Included",
           "type": "boolean"
         },
         "cost": {
@@ -1482,14 +1409,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Cost"
+          "default": null
         },
         "changeable": {
           "items": {
             "type": "string"
           },
-          "title": "Changeable",
           "type": "array"
         }
       },
@@ -1819,20 +1744,16 @@
                 "plan",
                 "runtime"
               ],
-              "title": "Source",
               "type": "string"
             },
             "category": {
-              "title": "Category",
               "type": "string"
             },
             "message": {
-              "title": "Message",
               "type": "string"
             },
             "count": {
               "minimum": 1,
-              "title": "Count",
               "type": "integer"
             }
           },
@@ -1850,7 +1771,6 @@
       "description": "Envelope returned by the tools that create an object, and by\n`describe_object`.\n\nAttributes\n----------\nid : str\n    Id of the object, to pass to the tools that take it.\nkind : str\n    Kind of the object: `'profile'`, `'plan'`, `'cv'`, `'backtest'`,\n    `'comparison'` or `'forecast'`.\nlinks : dict\n    Ids of related objects: those it was built from (`profile_id`,\n    `plan_id`, `cv_id`, and `parent_plan_id` for a refined plan), the\n    plan of the winner of a comparison (`best_plan_id`), and the\n    comparison a winning plan comes from (`comparison_id`).\nsummary : str\n    Plain-text description of the object (`describe()` of the core),\n    cut to 20,000 characters.\nsummary_truncated : bool\n    Whether `summary` was cut; the full text is then in\n    `files['summary']`.\nnotices : list of ToolNotice\n    Warnings the call emitted, the first 20 distinct ones. Deprecation\n    warnings go to the log of the server instead, and the failures of\n    the candidates of a comparison are in its result.\nnotices_omitted : int\n    Number of distinct warnings left out of `notices`.\nfiles : dict\n    Absolute paths of the files written for the object, by role:\n    `predictions` and `metrics` (CSV with the index) of a backtest or a\n    forecast, `error_by_step` (mean absolute error by step of the\n    horizon, and by series) of a backtest, `leaderboard`,\n    `best_predictions` and `best_metrics` of a comparison, and\n    `summary` when the summary was cut.\nvalues_included : bool\n    Always False: the response holds no rows of the data or of the\n    predictions. The summary carries statistics of the predictions, the\n    metrics and the leaderboard of a comparison; the rows are in\n    `files`.\ncost : dict, None\n    Cost of a cross-validation strategy, a backtest or a comparison:\n    `n_folds`, `n_fits` (trainings of the forecaster),\n    `estimator_fits` (fits of an estimator, which a direct forecaster\n    multiplies by `steps`) and `inference_windows` (the cost of a\n    foundation model, never trained: one forecast per series and fold;\n    0 for the other forecasters). For a comparison, `n_folds` is that\n    of the shared strategy and the other three are totals over all its\n    candidates, the baseline included, counted before they run (a\n    candidate that fails while it runs counts too; one whose plan\n    cannot be built, or that fails the checks of `backtest`, runs\n    nothing and does not). A cross-validation\n    strategy also has `compare_estimator_fits` and\n    `compare_inference_windows`, those of a comparison without\n    candidates with it. Above 50 estimator fits, or 500 inference\n    windows, `backtest` and `compare` run only with `confirm_cost` set\n    to the estimator fits (the inference windows, when only those are\n    above). None for the other kinds.\nchangeable : list of str\n    Arguments of `refine_plan` (for a plan) or of `create_cv` (for a\n    cross-validation strategy) that build a variant of the object.\n    Empty for the other kinds.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -1862,48 +1782,40 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "links": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Links",
           "type": "object"
         },
         "summary": {
-          "title": "Summary",
           "type": "string"
         },
         "summary_truncated": {
           "default": false,
-          "title": "Summary Truncated",
           "type": "boolean"
         },
         "notices": {
           "items": {
             "$ref": "#/$defs/ToolNotice"
           },
-          "title": "Notices",
           "type": "array"
         },
         "notices_omitted": {
           "default": 0,
-          "title": "Notices Omitted",
           "type": "integer"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         },
         "values_included": {
           "const": false,
           "default": false,
-          "title": "Values Included",
           "type": "boolean"
         },
         "cost": {
@@ -1918,14 +1830,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Cost"
+          "default": null
         },
         "changeable": {
           "items": {
             "type": "string"
           },
-          "title": "Changeable",
           "type": "array"
         }
       },
@@ -2003,20 +1913,16 @@
                 "plan",
                 "runtime"
               ],
-              "title": "Source",
               "type": "string"
             },
             "category": {
-              "title": "Category",
               "type": "string"
             },
             "message": {
-              "title": "Message",
               "type": "string"
             },
             "count": {
               "minimum": 1,
-              "title": "Count",
               "type": "integer"
             }
           },
@@ -2034,7 +1940,6 @@
       "description": "Envelope returned by the tools that create an object, and by\n`describe_object`.\n\nAttributes\n----------\nid : str\n    Id of the object, to pass to the tools that take it.\nkind : str\n    Kind of the object: `'profile'`, `'plan'`, `'cv'`, `'backtest'`,\n    `'comparison'` or `'forecast'`.\nlinks : dict\n    Ids of related objects: those it was built from (`profile_id`,\n    `plan_id`, `cv_id`, and `parent_plan_id` for a refined plan), the\n    plan of the winner of a comparison (`best_plan_id`), and the\n    comparison a winning plan comes from (`comparison_id`).\nsummary : str\n    Plain-text description of the object (`describe()` of the core),\n    cut to 20,000 characters.\nsummary_truncated : bool\n    Whether `summary` was cut; the full text is then in\n    `files['summary']`.\nnotices : list of ToolNotice\n    Warnings the call emitted, the first 20 distinct ones. Deprecation\n    warnings go to the log of the server instead, and the failures of\n    the candidates of a comparison are in its result.\nnotices_omitted : int\n    Number of distinct warnings left out of `notices`.\nfiles : dict\n    Absolute paths of the files written for the object, by role:\n    `predictions` and `metrics` (CSV with the index) of a backtest or a\n    forecast, `error_by_step` (mean absolute error by step of the\n    horizon, and by series) of a backtest, `leaderboard`,\n    `best_predictions` and `best_metrics` of a comparison, and\n    `summary` when the summary was cut.\nvalues_included : bool\n    Always False: the response holds no rows of the data or of the\n    predictions. The summary carries statistics of the predictions, the\n    metrics and the leaderboard of a comparison; the rows are in\n    `files`.\ncost : dict, None\n    Cost of a cross-validation strategy, a backtest or a comparison:\n    `n_folds`, `n_fits` (trainings of the forecaster),\n    `estimator_fits` (fits of an estimator, which a direct forecaster\n    multiplies by `steps`) and `inference_windows` (the cost of a\n    foundation model, never trained: one forecast per series and fold;\n    0 for the other forecasters). For a comparison, `n_folds` is that\n    of the shared strategy and the other three are totals over all its\n    candidates, the baseline included, counted before they run (a\n    candidate that fails while it runs counts too; one whose plan\n    cannot be built, or that fails the checks of `backtest`, runs\n    nothing and does not). A cross-validation\n    strategy also has `compare_estimator_fits` and\n    `compare_inference_windows`, those of a comparison without\n    candidates with it. Above 50 estimator fits, or 500 inference\n    windows, `backtest` and `compare` run only with `confirm_cost` set\n    to the estimator fits (the inference windows, when only those are\n    above). None for the other kinds.\nchangeable : list of str\n    Arguments of `refine_plan` (for a plan) or of `create_cv` (for a\n    cross-validation strategy) that build a variant of the object.\n    Empty for the other kinds.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -2046,48 +1951,40 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "links": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Links",
           "type": "object"
         },
         "summary": {
-          "title": "Summary",
           "type": "string"
         },
         "summary_truncated": {
           "default": false,
-          "title": "Summary Truncated",
           "type": "boolean"
         },
         "notices": {
           "items": {
             "$ref": "#/$defs/ToolNotice"
           },
-          "title": "Notices",
           "type": "array"
         },
         "notices_omitted": {
           "default": 0,
-          "title": "Notices Omitted",
           "type": "integer"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         },
         "values_included": {
           "const": false,
           "default": false,
-          "title": "Values Included",
           "type": "boolean"
         },
         "cost": {
@@ -2102,14 +1999,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Cost"
+          "default": null
         },
         "changeable": {
           "items": {
             "type": "string"
           },
-          "title": "Changeable",
           "type": "array"
         }
       },
@@ -2162,7 +2057,6 @@
       "description": "Script of an object, returned by the `get_code` tool.\n\nAttributes\n----------\nid : str\n    Id of the object.\nkind : str\n    Kind of the object.\ncandidate : str, None\n    Candidate of a comparison whose script it is.\ncode : str\n    Python code, cut to 20,000 characters.\ncode_truncated : bool\n    Whether `code` was cut; the full code is then in `files['code']`.\nrequirements : list of str\n    Packages to install to run the script outside the server: those of\n    the modules it imports and the backend of its foundation model,\n    each with the version installed where the server runs\n    (`'skforecast==0.27.0'`).\nfiles : dict\n    Absolute path of the file with the full code, when it was cut.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -2174,7 +2068,6 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "candidate": {
@@ -2186,30 +2079,25 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Candidate"
+          "default": null
         },
         "code": {
-          "title": "Code",
           "type": "string"
         },
         "code_truncated": {
           "default": false,
-          "title": "Code Truncated",
           "type": "boolean"
         },
         "requirements": {
           "items": {
             "type": "string"
           },
-          "title": "Requirements",
           "type": "array"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         }
       },
@@ -2262,7 +2150,6 @@
       "description": "Full description of a failure, returned by the `get_failure` tool.\n\nAttributes\n----------\nid : str\n    Id of the failure, or of the comparison whose candidate failed.\ncandidate : str, None\n    Candidate of the comparison that failed.\ntext : str\n    Error, line and statement that failed, traceback and code that ran,\n    cut to 20,000 characters. Like the messages of the errors, it can\n    quote values of the data. The code that ran reads the data in memory,\n    so it does not name the path of the data file.\ntext_truncated : bool\n    Whether `text` was cut; the full text is then in `files['failure']`.\nfiles : dict\n    Absolute path of the file with the full text, when it was cut.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "candidate": {
@@ -2274,23 +2161,19 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Candidate"
+          "default": null
         },
         "text": {
-          "title": "Text",
           "type": "string"
         },
         "text_truncated": {
           "default": false,
-          "title": "Text Truncated",
           "type": "boolean"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         }
       },
@@ -2345,7 +2228,6 @@
           "description": "An object registered in the server, as listed by `list_objects`.\n\nAttributes\n----------\nid : str\n    Id of the object.\nkind : str\n    Kind of the object.\nlinks : dict\n    Ids of the objects it was built from.",
           "properties": {
             "id": {
-              "title": "Id",
               "type": "string"
             },
             "kind": {
@@ -2357,14 +2239,12 @@
                 "comparison",
                 "forecast"
               ],
-              "title": "Kind",
               "type": "string"
             },
             "links": {
               "additionalProperties": {
                 "type": "string"
               },
-              "title": "Links",
               "type": "object"
             }
           },
@@ -2383,20 +2263,16 @@
           "items": {
             "$ref": "#/$defs/ObjectInfo"
           },
-          "title": "Objects",
           "type": "array"
         },
         "max_objects": {
-          "title": "Max Objects",
           "type": "integer"
         },
         "max_memory_mb": {
-          "title": "Max Memory Mb",
           "type": "integer"
         },
         "removed": {
           "default": 0,
-          "title": "Removed",
           "type": "integer"
         }
       },
@@ -2444,20 +2320,16 @@
                 "plan",
                 "runtime"
               ],
-              "title": "Source",
               "type": "string"
             },
             "category": {
-              "title": "Category",
               "type": "string"
             },
             "message": {
-              "title": "Message",
               "type": "string"
             },
             "count": {
               "minimum": 1,
-              "title": "Count",
               "type": "integer"
             }
           },
@@ -2475,7 +2347,6 @@
       "description": "Envelope returned by the tools that create an object, and by\n`describe_object`.\n\nAttributes\n----------\nid : str\n    Id of the object, to pass to the tools that take it.\nkind : str\n    Kind of the object: `'profile'`, `'plan'`, `'cv'`, `'backtest'`,\n    `'comparison'` or `'forecast'`.\nlinks : dict\n    Ids of related objects: those it was built from (`profile_id`,\n    `plan_id`, `cv_id`, and `parent_plan_id` for a refined plan), the\n    plan of the winner of a comparison (`best_plan_id`), and the\n    comparison a winning plan comes from (`comparison_id`).\nsummary : str\n    Plain-text description of the object (`describe()` of the core),\n    cut to 20,000 characters.\nsummary_truncated : bool\n    Whether `summary` was cut; the full text is then in\n    `files['summary']`.\nnotices : list of ToolNotice\n    Warnings the call emitted, the first 20 distinct ones. Deprecation\n    warnings go to the log of the server instead, and the failures of\n    the candidates of a comparison are in its result.\nnotices_omitted : int\n    Number of distinct warnings left out of `notices`.\nfiles : dict\n    Absolute paths of the files written for the object, by role:\n    `predictions` and `metrics` (CSV with the index) of a backtest or a\n    forecast, `error_by_step` (mean absolute error by step of the\n    horizon, and by series) of a backtest, `leaderboard`,\n    `best_predictions` and `best_metrics` of a comparison, and\n    `summary` when the summary was cut.\nvalues_included : bool\n    Always False: the response holds no rows of the data or of the\n    predictions. The summary carries statistics of the predictions, the\n    metrics and the leaderboard of a comparison; the rows are in\n    `files`.\ncost : dict, None\n    Cost of a cross-validation strategy, a backtest or a comparison:\n    `n_folds`, `n_fits` (trainings of the forecaster),\n    `estimator_fits` (fits of an estimator, which a direct forecaster\n    multiplies by `steps`) and `inference_windows` (the cost of a\n    foundation model, never trained: one forecast per series and fold;\n    0 for the other forecasters). For a comparison, `n_folds` is that\n    of the shared strategy and the other three are totals over all its\n    candidates, the baseline included, counted before they run (a\n    candidate that fails while it runs counts too; one whose plan\n    cannot be built, or that fails the checks of `backtest`, runs\n    nothing and does not). A cross-validation\n    strategy also has `compare_estimator_fits` and\n    `compare_inference_windows`, those of a comparison without\n    candidates with it. Above 50 estimator fits, or 500 inference\n    windows, `backtest` and `compare` run only with `confirm_cost` set\n    to the estimator fits (the inference windows, when only those are\n    above). None for the other kinds.\nchangeable : list of str\n    Arguments of `refine_plan` (for a plan) or of `create_cv` (for a\n    cross-validation strategy) that build a variant of the object.\n    Empty for the other kinds.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "kind": {
@@ -2487,48 +2358,40 @@
             "comparison",
             "forecast"
           ],
-          "title": "Kind",
           "type": "string"
         },
         "links": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Links",
           "type": "object"
         },
         "summary": {
-          "title": "Summary",
           "type": "string"
         },
         "summary_truncated": {
           "default": false,
-          "title": "Summary Truncated",
           "type": "boolean"
         },
         "notices": {
           "items": {
             "$ref": "#/$defs/ToolNotice"
           },
-          "title": "Notices",
           "type": "array"
         },
         "notices_omitted": {
           "default": 0,
-          "title": "Notices Omitted",
           "type": "integer"
         },
         "files": {
           "additionalProperties": {
             "type": "string"
           },
-          "title": "Files",
           "type": "object"
         },
         "values_included": {
           "const": false,
           "default": false,
-          "title": "Values Included",
           "type": "boolean"
         },
         "cost": {
@@ -2543,14 +2406,12 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Cost"
+          "default": null
         },
         "changeable": {
           "items": {
             "type": "string"
           },
-          "title": "Changeable",
           "type": "array"
         }
       },
@@ -2622,7 +2483,6 @@
       "description": "A file of a skill of skforecast, returned by the `get_skill` tool.\n\nAttributes\n----------\nname : str\n    Name of the skill.\nreference : str, None\n    Reference file whose text it is, or None for the SKILL.md.\ntext : str\n    Whole text of the file.\nreferences : list of str\n    Names of the reference files of the skill, each read with another\n    call. Empty when it has none.\nskforecast_version : str\n    Version of skforecast the skill describes.",
       "properties": {
         "name": {
-          "title": "Name",
           "type": "string"
         },
         "reference": {
@@ -2634,22 +2494,18 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Reference"
+          "default": null
         },
         "text": {
-          "title": "Text",
           "type": "string"
         },
         "references": {
           "items": {
             "type": "string"
           },
-          "title": "References",
           "type": "array"
         },
         "skforecast_version": {
-          "title": "Skforecast Version",
           "type": "string"
         }
       },

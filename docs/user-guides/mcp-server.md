@@ -51,7 +51,7 @@ Pick the tab of your agent. Every setup gives the server one directory, `--allow
     /plugin install skforecast-ai@skforecast-ai
     ```
 
-    The plugin starts `uvx skforecast-ai-mcp==<version> --allow-project-dir`, where `<version>` is the version of the plugin (`claude plugin list` shows it). The first start downloads the server and its dependencies, and Claude Code waits 30 seconds for it to connect and list its tools. To install them before, run this once in a terminal, with that version:
+    The plugin starts `uvx skforecast-ai-mcp==<version> --allow-project-dir --no-skills`, where `<version>` is the version of the plugin (`claude plugin list` shows it). The first start downloads the server and its dependencies, and Claude Code waits 30 seconds for it to connect and list its tools. To install them before, run this once in a terminal, with that version:
 
     ```bash
     uvx skforecast-ai-mcp==<version> --help
@@ -350,6 +350,7 @@ skforecast-ai mcp --allow-dir /path/to/data
 | `--max-memory-mb` | 1024 | Memory the objects may take. Beyond either limit, the least recently used objects are removed. |
 | `--max-file-mb` | 256 | Largest CSV file (data or future exogenous values) the server reads, checked on the size of the file before reading it, and on the size of its content when it is compressed (`.gz`). 0 for no limit. |
 | `--allow-model` | (none) | Model ID prefix of a foundation model that the server does not run by default, for example `google/timesfm-3.0`. Repeat it for several. The server checks it against skforecast before it answers its client, which makes its start a few seconds slower. See [Foundation models and licenses](#foundation-models-and-licenses). |
+| `--no-skills` | off | Do not offer the skills of the package (that of the server and the 17 of skforecast) with the [Skills extension of MCP](https://modelcontextprotocol.io/extensions/skills/overview). A client that supports it, such as Claude Code from 2.1.331, lists them as `skforecast-ai:<skill>` without installing them; use this option when it already has them, or they appear twice. The plugin of Claude Code uses it. The tool `get_skill` works either way. |
 
 When it starts, the server checks that it can write to the output directory and stops with an error otherwise. It writes its log to the standard error, one line per event: the directories it uses when it starts, the message and traceback of an unexpected error with its id, and one line when the client disconnects (it then exits with code 0, also in the middle of a call).
 
