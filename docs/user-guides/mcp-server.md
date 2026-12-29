@@ -38,6 +38,31 @@ The server needs Python 3.11 or newer. Most of the setups below start it with [u
 
 ---
 
+## The server, the skills or both
+
+The server runs forecasts. The [17 skills of skforecast](skills.md#available-skills) run nothing: they are guides that the agent reads to write skforecast code and to answer questions about forecasting, instead of relying on its memory.
+
+- **To forecast a CSV file without writing code, use the server.** It chooses the model, measures its error on your past data and returns the forecast with the script that produced it.
+- **To write forecasting code in your project, use the skills.** The agent follows them to write the code, which runs in your Python environment, with skforecast installed.
+- **With both, ask for either.** When you ask for something the server does not do, such as a hyperparameter search, the agent is told to say so, read the skill on the topic and go on with skforecast code, from the script of the server. That code runs outside the server, so the limits of the server on files do not apply to it; an agent that cannot run code gives it to you. Anomaly detection is in neither: the agent says so and stops, unless you insist.
+
+Any agent connected to the server can read those 17 skills with the tool `get_skill`, with nothing else to install. In some clients they also appear as skills of the client, which the agent can load by itself:
+
+| Client | Skills in the client |
+|:--|:--|
+| Claude Code, with the plugin | Included: the 17 of skforecast and [the one of the server](#the-skill) |
+| Claude Code, with the server added by hand | Included from version 2.1.331, the same 18, but not with `claude -p` (see its tab in [Install](#install)) |
+| Cursor, VS Code, Codex, ChatGPT desktop app, opencode | Not by default: install them with the command below |
+| Claude Desktop | Not included: Claude reads them with `get_skill`. In a chat it can write skforecast code, but the server does not run it: run it in your own Python environment, with skforecast installed |
+
+This command, which needs [Node.js](https://nodejs.org), asks which of the 18 skills to install and for which agents:
+
+```bash
+npx skills add skforecast/skforecast-ai/plugin/skills
+```
+
+---
+
 ## Install
 
 Pick the tab of your agent. Every setup gives the server one directory, `--allow-dir`: it only reads CSV files inside it, so give it the narrowest directory that holds your data.
@@ -67,6 +92,8 @@ Pick the tab of your agent. Every setup gives the server one directory, `--allow
     ```bash
     claude mcp add --scope user skforecast-ai -- uvx --from "skforecast-ai[mcp]" skforecast-ai mcp --allow-dir /absolute/path/to/project
     ```
+
+    The skills come with a server added this way, so do not install them as well: from version 2.1.331, an interactive session lists them as `skforecast-ai:<skill>`. `claude -p` does not support the skills of a server, and in a Team or Enterprise plan an administrator may have to turn them on (see the [requirements](https://code.claude.com/docs/en/mcp#requirements-for-skills-from-mcp-servers)). Without them, the agent still has `get_skill`.
 
 === "Cursor"
 
@@ -481,7 +508,7 @@ A failed call returns an error whose text is `Error executing tool <name>: ` fol
 
 ## The skill
 
-The skill, `SKILL.md`, teaches the agent the workflow, how far to trust each result, the cost of a backtest, the format of dates, what each error code asks for and what reaches the agent. It is written for the agent that calls the server; the [skills for the LLM](skills.md) are a different thing, the skforecast guides that `ask()` sends to its own model. It follows the [Agent Skills](https://agentskills.io/specification) standard.
+The skill, `SKILL.md`, teaches the agent the workflow, how far to trust each result, the cost of a backtest, the format of dates, what each error code asks for and what reaches the agent. It is written for the agent that calls the server; the [skills of skforecast](skills.md) are a different thing, guides about forecasting with skforecast that `ask()` sends to its own model and that the agent can read too. It follows the [Agent Skills](https://agentskills.io/specification) standard.
 
 ??? note "The SKILL.md shipped with the package"
 
@@ -495,5 +522,5 @@ The skill, `SKILL.md`, teaches the agent the workflow, how far to trust each res
 
 - [MCP server API](../api/mcp.md): every tool, its arguments, its files and its errors.
 - [Using the CLI](cli-usage.md): the `mcp` command next to the other commands.
-- [Skills for the LLM](skills.md): the skforecast guides that `ask()` sends to its model, not to a coding agent.
+- [Skills for the LLM](skills.md): the skforecast guides that `ask()` sends to its model, and that a coding agent can read too.
 - [Agent Skills specification](https://agentskills.io/specification): the format of a `SKILL.md` file.

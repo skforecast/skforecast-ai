@@ -4,8 +4,8 @@ When you call `ask()`, the LLM does not answer from its own memory of skforecast
 
 Skills are plain Markdown files bundled with the package under `skforecast_ai/skills/`. They are synced from the skforecast repository, so they describe the same version of skforecast the generated scripts run on. The returned `AskResult` records the skills that were sent (`answer.skills`), so an answer is always traceable to the documents it was built from.
 
-!!! note "Skills only apply to `ask()`"
-    `refine_plan()` and `create_cv()` use fixed, dedicated skills (feature engineering and lag selection for the first, backtesting configuration for the second). The selection described here is for `ask()`, which is the free-form entry point.
+!!! note "The selection described here only applies to `ask()`"
+    `refine_plan()` and `create_cv()` use fixed, dedicated skills (feature engineering and lag selection for the first, backtesting configuration for the second). A coding agent connected to the MCP server can read the same skills and chooses them itself: see [The server, the skills or both](mcp-server.md#the-server-the-skills-or-both).
 
 ---
 

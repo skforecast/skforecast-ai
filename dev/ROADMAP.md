@@ -134,8 +134,6 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 |:--|:--|:-:|:--|:-:|:--|:--|
 | MCP-observed-exog-notice | Decir también en Python y la CLI que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir: una frase en la explicación, no un `warning` | P2 | | S | El aviso del servidor está hecho (sección 12). La frase cambia lo que lee el LLM: goldens y check de pago (C3) | AGENTS punto 1 |
 | MCP-launcher-foundation | Un extra opcional en el lanzador, `skforecast-ai-mcp[foundation]`, para que `compare` no deje fuera a Chronos-3 | P2 | | S | El aviso de `compare` ya da la orden de `uvx` (sección 12). Falta el extra. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
-| MCP-skills-extension | El servidor ofrece las skills con la extensión oficial de MCP: Claude Code las ve sin el plugin | P2 | | S | En revisión, con la frase del resumen de `compare` sobre el baseline. `claude -p` no la admite: falta verla a mano en VS Code | [plan](skills_plan/PLAN.md), fase 4 |
-| DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código), y en qué clientes vienen ya | P2 | Las filas MCP del plan | XS | No empezado. skforecast ya lo dice en su documentación | [plan](skills_plan/PLAN.md), fase 5 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada. `mcp` 2.4 ya quita los `title` (MCP-skills-extension) | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
 | DIST-desktop-extension | Extensión `.mcpb` para la app de escritorio de Claude: lo que queda por comprobar en Windows | P3 | | XS | La extensión está hecha (sección 12) y probada en Mac y Windows. Falta un Windows sin `vcruntime140_threads.dll` (la guía da el remedio sin haberlo probado), la primera descarga de Chronos-3 y la pestaña Chat | D53 |
@@ -204,8 +202,8 @@ Nada abierto.
 
 ### P2, en este orden
 
-Primero, el plan de las skills, acordado para la 0.7.0 (Javier, 2026-12-28), una fase por
-sesión: MCP-skills-extension y DOCS-skills-or-mcp. Después:
+Del plan de las skills, acordado para la 0.7.0 (Javier, 2026-12-28), solo queda la comprobación
+final, REL-skills-check (sección 1). Lo demás:
 
 1. MCP-launcher-foundation: el extra opcional del lanzador.
 2. REC-weekly-baseline y REC-weekly-candidate (C2).
@@ -258,6 +256,14 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- DOCS-skills-or-mcp, la fase 5 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): la guía del MCP
+  dice cuándo usar el servidor, las skills o los dos, y en qué clientes vienen ya las skills. Una
+  sola nota de versión para las cinco fases: PRNUM.
+- MCP-skills-extension, la fase 4 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el servidor
+  ofrece las 18 skills con la extensión oficial de MCP, salvo con `--no-skills` (D56). Vista con
+  Claude Code 2.1.358 en una terminal, no en el panel de VS Code. La misma PR cambia la frase del
+  resumen de `compare` sobre el baseline:
+  [#200](https://github.com/skforecast/skforecast-ai/pull/200).
 - MCP-skills-texts y MCP-agent-continues, la fase 3 de
   [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el agente lee la skill del tema antes de contestar
   una duda o de escribir código, y lo que el servidor no hace lo sigue con código de skforecast

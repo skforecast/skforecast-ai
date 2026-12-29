@@ -170,7 +170,7 @@ en 0 de 6 después de endurecer estos textos (fila `0.4.0-fix1-haiku` del regist
 
 Aplazado: calendario en hora local. Ahorra unos 13 MW en una serie y pide un argumento nuevo.
 
-### 4. Decir cuándo usar las skills y cuándo este servidor
+### 4. Decir cuándo usar las skills y cuándo este servidor (hecho)
 
 skforecast ya lo dice en su README, `llms.txt`, la guía de IA y la página de skforecast-ai. Falta
 aquí, en el README y en `docs/user-guides/mcp-server.md`:
