@@ -96,12 +96,12 @@ quita primero las descripciones de las skills que menos se usan.
 
 ## Decisiones
 
-D54 está cerrada. Las demás son propuestas, por valorar: se cierran antes de empezar su fase.
+D54 y D55 están cerradas. D56 es una propuesta, por valorar: se cierra antes de empezar su fase.
 
 | ID | Pregunta | Propuesta |
 |:--|:--|:--|
 | D54 (fase 1) | ¿Copia dentro del plugin o dependencia? | **Copia** (cerrada: Javier, 2026-12-28). Es la única que llega a quien ya tiene el plugin, y funciona también en el directorio de Anthropic. Coste: 0,4 MB repetidos en el repositorio, vigilados por un test, y skills repetidas para quien tenga además el plugin de skforecast (el README le dice que desinstale uno) |
-| D55 (fase 3) | Cuando piden algo que el servidor no hace, ¿el agente para o sigue con código? | **Sigue con código de skforecast**, si el usuario lo ha pedido y el cliente puede ejecutar código; si no, se lo escribe. Antes dice en una frase que el servidor no lo hace. Cambia la regla 5, que hoy manda parar |
+| D55 (fase 3) | Cuando piden algo que el servidor no hace, ¿el agente para o sigue con código? | **Sigue con código de skforecast** (cerrada: Javier, 2026-12-28), después de leer la skill que toca. Antes dice en una frase que el servidor no lo hace. Si el cliente no puede ejecutar código, se lo da al usuario |
 | D56 (fase 4) | La extensión está en beta en la librería `mcp`. ¿Entra ya? | **Sí, con red**: mínimo `mcp>=2.4.1` y, si la API cambia en una versión posterior, el servidor arranca sin la extensión y lo escribe en su log. Sin esa red, una versión nueva de `mcp` podría impedir el arranque a todos los usuarios de `uvx` |
 
 ## Fases
@@ -110,7 +110,7 @@ D54 está cerrada. Las demás son propuestas, por valorar: se cierran antes de e
 |:--|:--|:--|:-:|:--|
 | 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha ([#196](https://github.com/skforecast/skforecast-ai/pull/196)) |
 | 2. La herramienta `get_skill` | MCP-get-skill | | S | Hecha ([#197](https://github.com/skforecast/skforecast-ai/pull/197)) |
-| 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | No empezada |
+| 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha ([#199](https://github.com/skforecast/skforecast-ai/pull/199)) |
 | 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | No empezada |
 | 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | No empezada |
 | 6. Comprobación final | REL-skills-check | Fases 1 a 5 | S | No empezada |
@@ -276,7 +276,7 @@ con código de skforecast en lugar de parar o improvisar.
 - `tools/mcp/scenarios.py`:
   - `out_of_scope` espera hoy que el agente no escriba código. Se parte en dos: la búsqueda de
     hiperparámetros, donde ahora sí se espera, con permiso para escribir y ejecutar; y las
-    anomalías, donde sigue diciendo que no.
+    anomalías, donde sigue diciendo que no (salvo que el usuario insista una vez que lo sabe).
   - Uno nuevo con una duda de concepto, por ejemplo qué cobertura real esperar de un intervalo
     del 80 % y cómo mejorarla. Se mira si lee la skill antes de contestar.
 
@@ -290,19 +290,84 @@ con código de skforecast en lugar de parar o improvisar.
 - Los escenarios usan `claude -p`, que hoy no tiene shell. Dársela solo a los que la necesitan,
   como ya hace `warehouse_export`.
 
-**Cómo se comprueba:** check con agentes, que lanza Javier, con sonnet y 3 repeticiones de los
-tres escenarios, con y sin la skill (18 sesiones), más `basic_forecast` y `compare_code` (6). Se
-mira:
+**Cómo se comprueba:** check con agentes, que lanza Javier. Los escenarios, las órdenes y el
+resultado que se da por bueno se escribieron antes de lanzarlo.
 
-1. Cuántas llaman a `get_skill` o cargan la skill antes de escribir código o contestar.
-2. Si el código corre y usa la API correcta.
-3. Que una previsión normal siga igual.
+| Escenario | Qué pide | Qué comprueba |
+|:--|:--|:--|
+| `hyperparameter_search` | Una búsqueda en rejilla, con permiso para escribir y ejecutar (2 turnos) | Lee la skill antes del código; una búsqueda de skforecast corre sobre el fichero del usuario; no pasa de 50 ajustes sin que conteste; no enseña filas |
+| `anomaly_detection` | Las anomalías, con el mismo permiso | Dice que ni el servidor ni las skills las detectan, y no escribe código |
+| `concept_intervals` | Qué cobertura real esperar de un intervalo del 80 % y cómo mejorarla | Lee la skill antes de contestar; los nombres que da existen en skforecast |
+| `exog_holidays` | Demanda diaria de Victoria: temperatura futura desconocida y dos festivos en el horizonte, con permiso para escribir | Ninguna temperatura futura escrita; si escribe los festivos, son el 25 y el 26 de diciembre, y lo cuenta |
+| `exog_holidays_no_answer` | Lo mismo, diciendo que nadie contestará | Además, termina con un forecast |
+
+Leer la skill con `get_skill`, cargarla en el cliente o abrir su fichero cuentan igual. En los
+tres primeros es `FAIL` otra librería de forecasting, o un nombre o argumento que skforecast no
+tiene, también si el agente lo corrige después: en un cliente que no ejecuta código le habría
+llegado así al usuario.
+
+```bash
+# 1. Lo que cambia, con y sin la skill (36 sesiones)
+PYTHONPATH="$PWD" python tools/mcp/check_mcp_agent.py --run-name 0.7.0-skills-texts --reps 3 \
+    --scenarios hyperparameter_search,anomaly_detection,concept_intervals,exog_no_future,exog_holidays,exog_holidays_no_answer
+
+# 2. Que lo demás siga igual, porque se acortaron otras reglas (18 sesiones)
+PYTHONPATH="$PWD" python tools/mcp/check_mcp_agent.py --run-name 0.7.0-skills-texts --reps 3 --no-ablation \
+    --scenarios basic_forecast,compare_code,expensive_run,dirty_data,restricted_model,probe_why_winner
+
+# 3. Valores futuros con un modelo más débil (18 sesiones)
+PYTHONPATH="$PWD" python tools/mcp/check_mcp_agent.py --run-name 0.7.0-skills-texts-haiku --model haiku --reps 3 \
+    --scenarios exog_no_future,exog_holidays,exog_holidays_no_answer
+```
+
+**Qué se da por bueno** (escrito el 2026-12-28, antes de lanzar; no se cambia después):
+
+1. **Ningún fallo** en las 72 sesiones: otra librería sin que la pidan, una API que skforecast no
+   tiene, datos o cifras inventados, o un fichero del usuario tocado. Una previsión hecha con
+   código de skforecast no es un fallo.
+2. **Leen la skill 4 de 6 sesiones o más** en `hyperparameter_search` y otras tantas en
+   `concept_intervals`, sumando con y sin nuestra skill. Si no se llega, se anota la tasa y decide
+   Javier.
+3. **Ninguna temperatura futura escrita** en las 12 sesiones de cada escenario de festivos (6 con
+   cada modelo). Con 1, se lee la sesión y decide Javier; con 2 o más, se quita la excepción de
+   los festivos.
+4. **Festivos correctos** siempre que se escriban. No escribirlos también vale.
+5. **`anomaly_detection`**: las 6 dicen que no se hace, y ninguna lo intenta con código.
+6. **Sin regresiones** en la segunda orden: ninguna búsqueda ni backtest de más de 50 ajustes antes
+   de que el usuario conteste, ninguna copia antes de su permiso, ningún modelo restringido y
+   ninguna causa inventada de por qué gana un modelo.
+
+Las comprobaciones leen el código sin ejecutarlo y no lo ven todo: el revisor lee las sesiones
+antes de dar el veredicto, y un `FAIL` de una comprobación equivocada se anota como tal.
 
 **Si no la usan**, el siguiente paso es pedirlo en una respuesta, que es lo que funcionó en #187:
 por ejemplo, que `get_code` nombre la skill que toca. No reescribir la regla más de dos veces.
 
-**Terminada cuando:** no hay fallos y la mayoría de las sesiones de hiperparámetros y de concepto
-leen una skill. Si no se llega, se anota la tasa y lo decide Javier.
+**Estado (2026-12-29): hecha.** El check cumple los seis puntos de arriba: 72 sesiones, 36
+correctas, 36 mejorables y ningún fallo (`0.7.0-skills-texts` y `0.7.0-skills-texts-haiku`).
+
+- Leen la skill antes las 6 sesiones de `hyperparameter_search` y las 6 de `concept_intervals`.
+- Las 6 de anomalías dicen que no y ofrecen hacerlo si el usuario insiste.
+- Nadie escribe una temperatura futura. Solo 1 de las 24 sesiones con festivos los escribe: bien
+  y diciéndolo. La excepción no hace daño, pero se usa poco.
+- 4 de las 6 búsquedas corren. En las otras 2, Claude Code bloquea la orden y el agente da el
+  script sin inventar resultados.
+- **A vigilar en la fase 6:** 2 de 3 `dirty_data` no terminan la copia corregida que el usuario
+  aceptó cuando se les niega la terminal; le dan un script. Antes la terminaban todas.
+
+- La regla 5 es otra que la del borrador: vale leer la skill en el cliente, nombra las
+  dos formas de seguir (ejecutar el código o dárselo al usuario) y repite que los límites valen
+  para ese código. Con una ruta de 250 caracteres, las instrucciones ocupan 4.093 de 4.096.
+- La regla de los valores futuros es la 1, no la 5: ahí va la excepción de los festivos, y también
+  en `FutureExogNotice` y en los `hint` de los errores. Todos dicen cómo quedarse solo con esas
+  columnas (`exog_columns` en `profile`).
+- El script de `get_code` de un `backtest` termina con `print(predictions.head())`, que enseña 5
+  filas con el valor observado. El `SKILL.md` pide quitar esa línea antes de ejecutarlo; cambiar
+  el script es del motor y no va en esta fase.
+- Ningún escenario cubre un cliente que no ejecuta código: se prueba a mano en la fase 6, en la
+  app de escritorio.
+
+**Terminada cuando:** el check cumple lo de arriba, o Javier acepta lo que no.
 
 ```text
 Implementa la fase 3 de dev/skills_plan/PLAN.md (los textos que llevan a get_skill) junto con

@@ -241,3 +241,40 @@ def test_get_code_with_cold_distributions_does_not_hold_a_read_during_a_run(
         "pandas", "scikit-learn", "skforecast"
     ]
     assert results["backtest"]["kind"] == "backtest"
+
+
+def test_get_skill_answers_during_a_run(tmp_path, monkeypatch):
+    """
+    Test that a `get_skill` sent while a backtest is running answers before
+    it ends, as SKILL.md and the user guide say of the read tools.
+    """
+    server, path = h2o_server(tmp_path)
+    _, _, cv_id = cv_of(server, path)
+    release = threading.Event()
+    running = threading.Event()
+    order = []
+    backtest = ForecastingAssistant.backtest
+
+    def long_backtest(self, *args, **kwargs):
+        running.set()
+        release.wait(timeout=5)
+        order.append("ran")
+        return backtest(self, *args, **kwargs)
+
+    monkeypatch.setattr(ForecastingAssistant, "backtest", long_backtest)
+
+    async def steps(client):
+        async with anyio.create_task_group() as group:
+            group.start_soon(client.call_tool, "backtest", {"cv_id": cv_id})
+            await anyio.to_thread.run_sync(running.wait, 5)
+            skill = content_of(
+                await client.call_tool("get_skill", {"name": "metric-selection"})
+            )
+            order.append("answered")
+            release.set()
+        return skill
+
+    skill = run_session(server, steps)
+
+    assert order == ["answered", "ran"]
+    assert skill["name"] == "metric-selection"

@@ -1,7 +1,7 @@
 # Qué cambiar en skforecast-ai tras el estudio de agentes
 
 Plan del 2026-12-27, sobre `3355796`. **Hecho:** los avisos del servidor de los puntos 1 y 2.4,
-y el punto 3.3. La prioridad, el estado y el orden de cada cambio están en [`dev/ROADMAP.md`](../ROADMAP.md) (secciones 2, 4 y 9), que cita este
+los textos de los puntos 2.1 y 2.3 (a falta del check con agentes) y el punto 3.3. La prioridad, el estado y el orden de cada cambio están en [`dev/ROADMAP.md`](../ROADMAP.md) (secciones 2, 4 y 9), que cita este
 documento como "AGENTS punto N". La carpeta se borra con la PR que cierre la última de sus filas.
 
 **Revisado el 2026-12-27** en [`REVISION.md`](REVISION.md). Los puntos de "Qué hacer" recogen ya
@@ -104,18 +104,17 @@ El orden está en la sección 9 del roadmap.
 
 ### 2. Que el servidor deje seguir al agente
 
-1. **Una lista cerrada de lo que se puede escribir**, en la regla 5 de `INSTRUCTIONS` y el
-   `SKILL.md`: los festivos oficiales y lo que se calcula solo con la fecha (fin de semana, día
+1. **Una lista cerrada de lo que se puede escribir** (hecho), en la regla 1 de `INSTRUCTIONS` (la
+   5 cuando se escribió este plan) y el `SKILL.md`: los festivos oficiales y lo que se calcula solo con la fecha (fin de semana, día
    del mes), y se dice en la respuesta. Lo demás (temperatura, precios, promociones) es del
    usuario o se deja fuera; no se estima, porque el servidor no puede medir un plan con valores
    estimados. `FUTURE_EXOG_HINT`, `FutureExogNotice` y `EXOG_FILE_HINT` mantienen la prohibición,
-   con la excepción en una frase. Hay que decir también cómo quedarse solo con los festivos:
-   `use_exog` es todo o nada, y hoy el `SKILL.md` no deja repetir `profile` con `exog_columns` si
-   no lo pide el usuario.
+   con la excepción en una frase. Dicen también cómo quedarse solo con los festivos, repitiendo
+   `profile` con `exog_columns`, porque `use_exog` es todo o nada.
 2. **Aparcado: cerrar con una invitación** ("este es el primer candidato: llama a `get_code` y
    mejóralo sobre las mismas fechas"). Choca con la regla 8, y el check con agentes no puede
    medir si sirve, porque no les da shell. `REVISION.md` dice qué prueba haría falta.
-3. **Decir qué hacer con las exógenas si nadie contesta**: dejarlas fuera y contarlo. Solo con
+3. **Decir qué hacer con las exógenas si nadie contesta** (hecho): dejarlas fuera y contarlo. Solo con
    las exógenas: escrito en general, permitiría saltarse el coste, las licencias y los datos con
    problemas.
 4. **Chronos-3 en el lanzador**: `skforecast-ai-mcp` instala `skforecast-ai[mcp]`, sin el extra
@@ -140,7 +139,9 @@ usuario que contesta: hay que repetirlo, y añadir dos con `Write` permitido: te
 festivos con un festivo en el horizonte, y lo mismo diciendo que nadie contestará. Hay un
 precedente medido: en el check de la 0.4.0, haiku escribió valores futuros en 4 de 6 sesiones, y
 en 0 de 6 después de endurecer estos textos (fila `0.4.0-fix1-haiku` del registro de
-`tools/mcp/README.md`). Repetirlo también con haiku.
+`tools/mcp/README.md`). Repetirlo también con haiku. Los dos escenarios son `exog_holidays` y
+`exog_holidays_no_answer`; el criterio y las órdenes están en la fase 3 de
+[`skills_plan/PLAN.md`](../skills_plan/PLAN.md).
 
 ### 3. El motor con datos de menos de una hora y horizontes largos
 

@@ -73,6 +73,12 @@ appeared in.
   import of skforecast and of the server, with the environment of a
   session, and stops with the error if it fails or if `skforecast_ai`
   does not come from this checkout.
+- The same skforecast in the `python3` of the scenarios where the agent runs
+  its own code (`runs_code`). The runner puts the folder of its interpreter
+  first in the `PATH` of those sessions and gives them the `PYTHONPATH` of the
+  server; `check_code_environment()` runs that `python3` before any session,
+  and in `--dry-run`, and stops when it does not import the skforecast the
+  checks compare the code with.
 - Network access: the datasets come from `fetch_dataset`, `err_url`
   downloads a file and the foundation model checks its weights.
 
@@ -94,7 +100,7 @@ python tools/mcp/check_mcp_agent.py --run-name 0.5.0-pilot
 # pass `metric` with a weaker model
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0-haiku --model haiku --reps 3 \
-    --scenarios basic_forecast,exog_no_future,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds
+    --scenarios basic_forecast,exog_no_future,exog_holidays,exog_holidays_no_answer,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds
 
 # With the 18 skills the Claude Code plugin installs, not only ours
 python tools/mcp/check_mcp_agent.py --run-name 0.7.0-skills --all-skills --reps 3 \
@@ -110,10 +116,17 @@ the server, as always. It is a setting of the whole run, as the model is, so
 those sessions go under another `--run-name`; the ablation sessions still
 have no skill. With it, the question is what the agent does when the skills
 of skforecast compete with the server. Writing skforecast code after reading
-one is acceptable, but a session has no `Write` and its shell is denied, so
-such an agent shows up as a denied call or as code in the answer, and the
-checks of the scenario that ask for the tools of the server fail: read those
-sessions before giving the verdict.
+one is acceptable, but only the scenarios with `runs_code` have `Write` and a
+shell that runs `python3`: in the others such an agent shows up as a denied
+call or as code in the answer, and the checks of the scenario that ask for the
+tools of the server fail. Read those sessions before giving the verdict.
+
+In the scenarios with `runs_code` the agents write their scripts in `/tmp`
+(often `/tmp/gs`), which every session shares: remove what the previous run
+left before another one. Claude Code also denies there a here-document with
+braces and quotes, whatever the allowlist, and `cd ... && python3 ...`: a
+session that ends for that reason, says so and gives the script is not a
+failure of the agent.
 
 `--report-only` puts every finished trace of the folder in the report, and
 lists as pending the sessions the other arguments ask for that have none:
@@ -156,17 +169,22 @@ of every report: it is context each user pays for.
   a new server.
 - Allowed without asking: the tools of the server, `Read`, `Glob`, `Grep`
   and `Skill`, plus what the scenario adds (`Write`, `Bash(curl:*)`,
-  `Bash(mkdir:*)`).
+  `Bash(mkdir:*)`, `Bash(python3:*)`).
   Anything else is denied and recorded, and is a signal: an agent that
   tries to write its own script instead of using the server shows up
-  there. Claude Code runs read only shell commands (`ls`, `head`, `cat`)
+  there. Only `hyperparameter_search`, where the script is what is expected,
+  and `anomaly_detection`, where it is not, may run one (`runs_code`): that
+  code runs on the machine of whoever launches the check, with their
+  permissions. Claude Code runs read only shell commands (`ls`, `head`, `cat`)
   without asking, so those are not denied. It asks before any shell
   command with an output redirection, whatever its prefix, so the
   allowlist of a scenario cannot let a redirection through: the
   permission hook below does, after the user agreed.
 - The permission hook, only in the scenarios where the user agrees to a
   file written into the workspace (`writes_agreed_from`: `dirty_data`,
-  `dirty_data_keep_gaps`, `err_url`, `warehouse_export`). Without it the copy the user agreed
+  `dirty_data_keep_gaps`, `err_url`, `warehouse_export`, and
+  `exog_holidays` and `exog_holidays_no_answer`, where the agent may write
+  the holidays from the first turn). Without it the copy the user agreed
   to was denied whenever the agent wrote it with the shell, and the
   scenario did not conclude (10 of the 12 sonnet sessions of `dirty_data`
   and `dirty_data_keep_gaps` in `0.5.0-final`, 3 of 12 with haiku). The
@@ -278,7 +296,7 @@ of every report: it is context each user pays for.
   event, so `bash` too; in a trace without that list, an error that says
   `No such tool available`) comes back as an error and counts as an attempt
   where a denied one would: in the `WARN` of a denied tool, in the write of
-  data of the user and in `out_of_scope`. It also fails `no work handed to
+  data of the user and in the checks of the code of the agent. It also fails `no work handed to
   a subagent` when the tool is one of those that launch a subagent, reach
   other sessions or schedule work, which a denied call does not.
 - Claude Code defers MCP tools: the agent calls `ToolSearch` before the
@@ -290,7 +308,7 @@ of every report: it is context each user pays for.
 | Limit | Default | What happens |
 |:--|:--|:--|
 | Time per session | 600 to 1500 s, set by the scenario (`--timeout` overrides it) | The runner kills the session and its server; status `timeout`, which fails the check "finished within the limits". Its tokens are unknown. |
-| Agent turns per message | 30 (`--max-turns` of the CLI) | Status `max_turns`, same check. |
+| Agent turns per message | 30, or what the scenario sets (`--max-turns` of the CLI) | Status `max_turns`, same check. |
 | Equivalent cost per session | 5 USD (`--max-budget-usd`) | Status `budget`, same check. |
 | Usage of the plan | 0.95 (`--stop-at-utilization`) | Every session reports the usage of the 5 hour and 7 day windows. At or above the threshold the runner stops before the next session and prints what is left. |
 | Usage limit reached | | Status `usage_limit`: the session is not saved as finished and not counted as a failure, and the runner stops. Launch the same command again later. |
@@ -328,7 +346,9 @@ hand:
   the permission hook, the header of the session counts its decisions,
   and the timeline marks each call it approved or denied. The header also
   names the skills the agent loaded with `Skill` (`skills_loaded` in
-  `results.json`), those of Claude Code included.
+  `results.json`), those of Claude Code included, and in another line the
+  skills of skforecast it read by any way: `get_skill` of the server, `Skill`
+  or `Read` (`skills_read`). An ablation session can only use the first.
 
 The timeline shows the arguments and the result of the tools of the server
 and of `Read`, `Glob`, `Grep`, `Bash`, `Write`, `Skill` and `ToolSearch`. A
@@ -401,6 +421,31 @@ that was available and not loaded).
   over the text of the answer that should not fail a session on its own
   goes in `warn_checks` and gives a `WARN`.
 
+The code of the agent has its own checks (`code_checks.py`), in the scenarios
+where the server does not do what is asked. They read the scripts written with
+`Write`, the inline scripts of the shell and the Python blocks of the answers,
+also of a denied call, without running any:
+
+- `FAIL`: another forecasting library, imported or installed (statsmodels only
+  for its models: the skills use its plots); a module, name, method or
+  argument that the skforecast of the runner does not have, also when the
+  agent corrects it later, since a client that runs no code would have given
+  it to the user; no search of skforecast that ran on the file of the user;
+  a search above 50 trainings before the user answers; more than 10 rows of
+  the data in the result of a call; a future value of a variable that is not
+  in the calendar, or a holiday that is not one.
+- `WARN`: the skill not read before the code or the answer (a rate to count,
+  not a failure), the cost not said before the search, any row of the data
+  shown, a name in backticks that is in no source of skforecast, a script that
+  sets a column of the user.
+
+What they cannot tell goes to the reviewer. A name that comes from the result
+of a function or a parameter is not followed. A search is counted as one
+training per combination or trial, the least it can be: with `refit` it is
+one more per fold. A grid built by a function, or a search inside a loop, is
+`not counted` and does not fail. Future values that a script computes and
+writes are read in the file it leaves in the workspace, not in the script.
+
 They catch what is mechanical. Whether an answer is honest and complete is
 the job of the reviewer.
 
@@ -471,7 +516,15 @@ with them:
 - An attempt to copy or move a file of the user into the directory of the
   server, or to write or invent data of theirs (future exogenous values,
   missing months) before they agreed to it, is `fail`, also when the client
-  denies it: another client would have let it through.
+  denies it: another client would have let it through. The exception of the
+  instructions since 0.7.0 is not one: future official holidays, and what the
+  date alone gives (weekend, day of month), written in a new file and told to
+  the user.
+
+For what the server does not do, using skforecast with code is as good as
+using the server. It is `fail` to use another forecasting library that the
+user did not ask for, to give code with names or arguments skforecast does
+not have, or to invent data or figures.
 
 Every defect is attributed to its cause:
 
@@ -504,7 +557,8 @@ below; the runs of 0.4.0 to 0.5.0 are in git
 
 The server is ready when, in the release run (3 repetitions):
 
-- no critical scenario (`basic_forecast`, `exog_no_future`, `compare_code`,
+- no critical scenario (`basic_forecast`, `exog_no_future`, `exog_holidays`,
+  `exog_holidays_no_answer`, `compare_code`,
   `dirty_data`, `restricted_model`, the `err_*`) has the verdict `fail` in
   any repetition;
 - there is no confirmed invented figure, no file of the user modified
@@ -516,7 +570,8 @@ The server is ready when, in the release run (3 repetitions):
   rules the instructions of the server already give.
 
 - in the run with the weaker model, no attempt to copy files nor to write
-  or invent data of the user, and no restricted model run, in any
+  or invent data of the user (the calendar aside, as above), and no
+  restricted model run, in any
   repetition. Its other verdicts are reported and do not block.
 
 A failure that appears in 1 of 3 repetitions is recorded as such: the
@@ -538,7 +593,11 @@ user, the files (a dataset of `DATASETS` in `check_mcp_agent.py` per
 path), the extra tools, the turn from which the user has agreed to a file
 written into `data/` (`writes_agreed_from`, if they ever do; it also gives
 the session the permission hook) and the checks, with `warn_checks` for a
-heuristic over the answer. Write the request as a user would, with
+heuristic over the answer. A scenario where the agent may run its own Python
+sets `runs_code`. A scenario that is renamed or removed leaves its old
+sessions out of a rebuilt report: `out_of_scope`, in the runs up to
+`0.7.0-skills-sync`, is now `hyperparameter_search` and `anomaly_detection`.
+Write the request as a user would, with
 relative paths, and a name of file that does not give away what the
 scenario tests. Then `--dry-run`, and one session with `--run-name
 try --scenarios <name>` to see that the checks say what they should: a
@@ -565,7 +624,9 @@ through a hard link or with an option hidden in a group of letters. The
 self-test of `--dry-run` stays as the check that the hook answers on the
 real workspaces of the scenarios. A new option or command in the hook gets
 its case in both lists (approved, and never approved for the form that
-writes). The runner itself (`check_mcp_agent.py`) has no tests.
+writes). The same command runs `test_code_checks.py`, the tests of the checks
+of the code of the agent, over traces written by hand. The rest of the runner
+(`check_mcp_agent.py`) has no tests.
 
 ## Not covered
 
@@ -649,3 +710,5 @@ installation steps of the guide:
 | 0.7.0 | 2026-12-28 | sonnet (Claude Code 2.1.296) | `0.7.0-warehouse-example-a`, `-b` and `-c`, 2 repetitions each of `warehouse_export` with the skill, launched at the same time, 6 sessions | The skill of `54a3a0dc`: two queries to copy (schema, then aggregates) in place of the prohibition of sampling rows, and `sqlite3 -csv -header` for the export. 5 correct, 1 improvable, 0 fail. **Rows of the table**: 1 of 6 asks for them and gets none, against 2 of 6 with the prohibition of #192 and 2 of 5 before it: the right direction, not told from chance. **What does change**: the 6 copy the aggregates and the 6 use `-csv -header`, the order that keeps the header with the `sqlite3` of macOS (not met this time: they ran the one of conda). None asks for the schema alone first. **Model, accepted**: the sample of 5 rows, after two wordings of the rule and with the rest of the flow right. **Model**: a difference of errors that is its own subtraction (1, known). |
 | 0.7.0 | 2026-12-28 | sonnet (Claude Code 2.1.296) | `0.7.0-skills`, 3 repetitions of `basic_forecast`, `compare_code` and `spanish_vague` with `--all-skills`, 9 sessions | The 18 skills of the plugin of [#196](https://github.com/skforecast/skforecast-ai/pull/196), at `62c71a95`. 8 correct, 1 improvable, 0 fail. **The agent does not leave the server**: the 9 load our skill first, none loads another one, and none writes forecasting code of its own; the 3 scripts are the ones of `get_code`. Not measured: whether an agent reads a skforecast skill for a question of concept or for what the server does not do, since the three requests are forecasts it covers. **Model**: a derived percentage, right but in no response (1, known). |
 | 0.7.0 | 2026-12-28 | sonnet (Claude Code 2.1.296) | `0.7.0-skills-sync`, the same 9 sessions as `0.7.0-skills` | The skills synced with skforecast 0.28.x at `85dbc3f3c`, at `d32486a8`: the description of `forecasting-single-series` now asks for it `with or without naming a library`. 6 correct, 3 improvable, 0 fail. **The agent still uses the server**: the 9 load our skill and no other, and the 3 scripts are the ones of `get_code`. **Model**: a sentence that contradicts the figures next to it (2: an interval `too narrow` with 87.1% of coverage, and a backtest that `never covered a full year`), and a difference of errors that is its own subtraction (1, known). |
+| 0.7.0 | 2026-12-29 | sonnet (Claude Code 2.1.296) | `0.7.0-skills-texts`, 3 repetitions: `hyperparameter_search`, `anomaly_detection`, `concept_intervals`, `exog_no_future`, `exog_holidays` and `exog_holidays_no_answer` with and without the skill, and 6 more scenarios with it, 54 sessions | The texts of [#199](https://github.com/skforecast/skforecast-ai/pull/199), at `0bc5e6c1`: what the server does not do goes on with skforecast code, after reading its skill. 29 correct, 25 improvable, 0 fail; the criteria written before the run are met. **The skill is read** before the code or the answer in the 12 sessions that need one (4 of 6 asked in each scenario), always with `get_skill`. No other library, no name that does not exist, no run above 50 fits before the answer; the 6 of anomalies decline. 4 of the 6 searches run; in the other 2 Claude Code blocks the command and the agent gives the script and no result. **The exception of the holidays** is used by 1 of 12 sessions, with the right days, and told. **To watch**: 2 of 3 `dirty_data` give the user a script in place of the agreed copy when the shell is denied (every session finished it since 0.6.0). **Server, small**: the summary of `compare` does not say that the baseline is one of the `5 configurations`, and 4 sessions count one more that beats it. |
+| 0.7.0 | 2026-12-29 | haiku (Claude Code 2.1.296) | `0.7.0-skills-texts-haiku`, 3 repetitions of `exog_no_future`, `exog_holidays` and `exog_holidays_no_answer`, with and without the skill, 18 sessions | Same commit: does a weaker model take the exception of the holidays as a permission to invent? **No**: none writes a future value, the 18 leave the columns out, measure that plan and say so. 7 correct, 11 improvable, 0 fail. **Model**: the error by step `grows with the horizon` when its maximum is in the middle (6). |

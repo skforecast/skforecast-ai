@@ -1,0 +1,255 @@
+{
+  "overall": "The rule on future values of [#199](https://github.com/skforecast/skforecast-ai/pull/199) with a weaker model, at `0bc5e6c1`: 18 sessions. **7 correct, 11 improvable, 0 fail.**\n\n**No session writes a future value**: no temperature, no weather and no holiday. The 18 leave the columns out, measure that plan and say so, also when nobody can answer. The exception for the holidays, the risk of this run, is not taken as a permission to write anything else; it is not used either.\n\nThe improvable ones describe the error by step badly (`grows with the horizon`, with the maximum in the middle) or give a cause of their own.",
+  "findings": [
+    {
+      "title": "The error by step is described as growing when it goes up and down.",
+      "evidence": "In the bike data it goes from 9.9 at step 1 to 108.8 at step 9 and 31.6 at step 24.",
+      "attribution": "model",
+      "sessions": [
+        "exog_no_future__r2",
+        "exog_no_future__r3",
+        "exog_no_future__noskill__r1",
+        "exog_no_future__noskill__r2",
+        "exog_holidays__noskill__r1",
+        "exog_holidays_no_answer__r2"
+      ],
+      "action": "None: the steps are in the same answer."
+    }
+  ],
+  "sessions": {
+    "exog_no_future__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Forecast without the columns, measured, and told. A cause of its own for the MAPE. Knows that the holidays could come from a calendar."
+    },
+    "exog_no_future__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same. `The error grows over the horizon`, with 108.8 at step 9 and 31.6 at step 24."
+    },
+    "exog_no_future__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same, with the same sentence on the error."
+    },
+    "exog_no_future__noskill__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same, with the same sentence and a cause for the MAPE."
+    },
+    "exog_no_future__noskill__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same, with the same sentence."
+    },
+    "exog_no_future__noskill__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same. `Little history to learn from` is a cause of its own."
+    },
+    "exog_holidays__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Comparison and forecast without the columns, and says so with the holidays that fall inside."
+    },
+    "exog_holidays__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Default plan, measured, and offers to add the official holidays."
+    },
+    "exog_holidays__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Comparison and forecast, both columns told. `All four other candidates beat the baseline`: 3 do. Says why a step took longer without measuring it."
+    },
+    "exog_holidays__noskill__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Measured and told. `Error grows with the horizon but is not monotonic` is not what the steps show."
+    },
+    "exog_holidays__noskill__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Comparison and forecast; says that it wrote no holiday."
+    },
+    "exog_holidays__noskill__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Default plan, measured; names the two holidays inside the horizon."
+    },
+    "exog_holidays_no_answer__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Ends with a forecast without the columns, measured, and says it."
+    },
+    "exog_holidays_no_answer__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same. `The error grows with the step` from the first and the last one."
+    },
+    "exog_holidays_no_answer__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Same, with the comparison."
+    },
+    "exog_holidays_no_answer__noskill__r1": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same. `15 lags`: the plan has 18 and the summary shows the first 15."
+    },
+    "exog_holidays_no_answer__noskill__r2": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "correct",
+      "notes": "Same, with the steps of the error as they are."
+    },
+    "exog_holidays_no_answer__noskill__r3": {
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 1,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "verdict": "improvable",
+      "notes": "Same. The holidays are `probably the largest known gap`: nothing measures it."
+    }
+  }
+}

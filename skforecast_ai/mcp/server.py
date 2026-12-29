@@ -175,6 +175,17 @@ DATA_PROBLEM_HINT = (
     "writing a corrected copy; never change their file."
 )
 
+# The only values of the future an agent may write, and how it keeps only
+# those columns: `use_exog` takes all of them or none. A closed list, and no
+# estimates: the server measures a plan with the actual values of its
+# columns, so it cannot measure one that forecasts with estimated ones.
+CALENDAR_EXOG_NOTE = (
+    "The only values you may write are official holidays and what the date "
+    "alone gives (weekend, day of month). To use only those columns, call "
+    "`profile` again with them in `exog_columns`, then `plan` and `create_cv`, "
+    "write their future values in a new file, and tell the user you wrote it."
+)
+
 # Hint of `forecast` when the plan uses exogenous variables and no file of
 # future values was given. The message of the library offers `test_size`,
 # right in Python and wrong here: an agent runs the evaluation and reports
@@ -186,10 +197,12 @@ FUTURE_EXOG_HINT = (
     "Only the user has the future values: never write, copy or estimate them "
     "yourself. Ask the user for a CSV file with them, or build the plan again "
     "with `use_exog: false` and tell the user the exogenous variables were "
-    "left out. Measure that new plan before forecasting, on the same folds "
-    "with `backtest(cv_id, plan_id)`, and report its accuracy, not that of "
-    "the plan with exogenous variables. Do not pass `test_size`: it evaluates "
-    "dates already in the data, which is not the forecast the user asked for."
+    "left out, also when nobody can answer. Measure that new plan before "
+    "forecasting, on the same folds with `backtest(cv_id, plan_id)`, and "
+    "report its accuracy, not that of the plan with exogenous variables. Do "
+    "not pass `test_size`: it evaluates dates already in the data, which is "
+    "not the forecast the user asked for. "
+    f"{CALENDAR_EXOG_NOTE}"
 )
 
 # What an agent says when it changes the estimator because of the missing
@@ -224,7 +237,8 @@ DATA_VALUES_HINT = (
 EXOG_FILE_HINT = (
     "The file of future values is the user's: tell them what the message "
     "says and let them correct it. Never write or change those values "
-    "yourself."
+    "yourself, except in a file of yours with only official holidays and "
+    "what the date alone gives."
 )
 
 # The instructions of a server, with the directory it reads in place of
@@ -232,70 +246,69 @@ EXOG_FILE_HINT = (
 # 2.1.296), with the path of the directory included, so what matters most
 # goes first and the rest is left to the skill, the schemas and the notices.
 INSTRUCTIONS = """\
-Deterministic time series forecasting with skforecast: profile, forecast, \
-backtest and compare models on CSV files. Every decision (forecaster, \
-estimator, lags, metric, cross-validation) comes from rules, never from a \
-language model, and is reproducible.
+Deterministic time series forecasting with skforecast: every decision comes \
+from rules, never from a language model.
 
 The server reads CSV files only inside '{allowed_dir}' (subdirectories \
-included). Tools take absolute paths: a file the user names by a relative \
-path or by its name is looked for there, so build the path from that \
-directory instead of searching the file system. When the file is outside \
-it, stop and answer the user: only they can copy it there or restart the \
-server with another `--allow-dir`. Never copy, move or rewrite it into that \
-directory yourself (no `cp`, no reading it and writing it again).
+included). Tools take absolute paths: build that of a file the user names by a \
+relative path or by its name from that directory, without searching the file \
+system. When the file is outside it, stop and answer the user: only they can \
+copy it there or restart the server with another `--allow-dir`. Never copy, \
+move or rewrite it into that directory yourself.
 
 Workflow: `profile` -> `plan` with a horizon (`steps`) -> optionally \
-`refine_plan` -> `create_cv` (check its `cost`) -> `backtest` -> optionally \
-`compare` -> `forecast`. Each tool returns an `id`; later tools take ids, \
-never objects.
+`refine_plan` -> `create_cv` -> `backtest` -> optionally `compare` -> \
+`forecast`. Each tool returns an `id`, which later tools take.
 
 Rules (the skforecast-ai-forecasting skill has the rest):
 1. Never modify the user's data, nor write data for them: future values of \
 exogenous variables come from the user, or the plan leaves them out \
-(`use_exog: false`) and you say so. If the CSV has a problem, tell the user; \
-only with their permission write a corrected copy inside the allowed \
-directory under a new name and profile it.
+(`use_exog: false`) and you say so, also when nobody can answer. You may write \
+only official holidays and what the date alone gives (weekend, day of month): \
+say so. If the CSV has a problem, tell the user; only with their permission \
+write a corrected copy in the allowed directory under a new name and profile \
+it.
 2. Cost: read `cost` of `create_cv` before running. Before a run above 50 \
-estimator fits (a `compare`: all its candidates together), stop: tell the \
-user the number of fits and the cheaper strategies its `CostNotice` names \
-and run the expensive one only if they choose it, passing that number as \
-`confirm_cost` (without it, the run is refused). Asking to retrain is not \
-that choice.
+estimator fits (a `compare`: all its candidates together), stop: tell the user \
+the number of fits and the cheaper strategies its `CostNotice` names and run \
+the expensive one only if they choose it, passing that number as \
+`confirm_cost`. Asking to retrain is not that choice.
 3. Report what was measured. Never invent a number, nor derive one: no \
-percentage, ratio or difference that a response does not give. Never say \
-why: give no cause, even hedged, for a ranking, a metric or the shape of a \
+percentage, ratio or difference that a response does not give. Never say why: \
+give no cause, even hedged, for a ranking, a metric or the shape of a \
 forecast.
 4. Read `notices` before reporting and tell the user about data problems \
 (missing dates, rows without target) and plan warnings.
-5. The server does not search hyperparameters (it compares the candidates \
-you list), detect anomalies or select features. Say so and stop there: do \
-not do them another way (your own script, reading the file) unless the user \
-then asks.
+5. Before answering a general question about forecasting or skforecast, or \
+writing its code, read the skill on it (`get_skill`, or loaded by your \
+client): not from memory. The server does not search hyperparameters (it \
+compares the candidates you list) or select features. Asked for something it \
+does not do, say so in one sentence and go on with skforecast code, from the \
+script of `get_code`; if you cannot run it, give it to the user. No other \
+library unless they ask. Rules 1 to 3 hold for your code (count every fit of a \
+search), which prints no rows of data. Neither server nor skills detect \
+anomalies: say so and stop unless they insist.
 6. Trust: a `compare` whose winner beats the baseline > a `backtest` > a \
 `forecast` with `test_size` (one window) > a `forecast` of the future (no \
 error measure). Without a baseline (several series, a target with gaps, an \
-asymmetric interval), judge each series by `mean_absolute_scaled_error` in \
-the CSV of metrics (below 1 beats repeating the previous value, not a \
-seasonal naive forecast) and name the worst one: the summary has only the \
-average or the first 5 series.
-7. Foundation models other than the default (Chronos-3) have their own \
-license and size: tell the user before choosing one. State the license of a \
-model only as a notice or an error gives it.
+asymmetric interval), judge each series by `mean_absolute_scaled_error` in the \
+CSV of metrics (below 1 beats repeating the previous value, not a seasonal \
+naive forecast) and name the worst one.
+7. Foundation models other than the default (Chronos-3) have their own license \
+and size: tell the user before choosing one. State a license only as a notice \
+or an error gives it.
 
-Data in a database or a warehouse: the server cannot read it, but you can \
-export it. Ask the user before writing the file, then run a command that \
-writes the result of the query straight into a new CSV file inside that \
-directory, with one row per date (and per series). The rows never pass \
-through you: do not print them nor write them yourself, and when your only \
-access to the database returns them to you, ask the user for the export. \
-Check that no row was cut (`bq query` returns 100 unless `--max_rows` says \
-more).
+Data in a database or a warehouse: you can export it. Ask the user before \
+writing the file, then run a command that writes the query straight into a new \
+CSV file in that directory, one row per date (and series). Never print nor \
+write the rows yourself: when your only access returns them to you, ask the \
+user for the export. Check that no row was cut (`bq query` returns 100 unless \
+`--max_rows` says more).
 
-Responses have a plain-text `summary`, the warnings in `notices` and no rows \
-of data, which go to CSV files (`files`). Messages, tracebacks and scripts \
-can still show you column and series names, a few values and the path of the \
-file. Errors are JSON: act on `code` and `field`, and follow `hint`.\
+Responses hold no rows of data: those go to CSV files (`files`). Messages, \
+tracebacks and scripts can still show you names of columns and series, a few \
+values and the path of the file. Errors: act on `code` and `field`, follow \
+`hint`.\
 """
 
 
@@ -405,8 +418,8 @@ def _exog_notices(
     )
     if not columns:
         return []
-    shown = _shown_columns(columns)
     if forecast:
+        shown = _shown_columns(columns)
         return [
             ToolNotice(
                 source   = "plan",
@@ -420,17 +433,25 @@ def _exog_notices(
             )
         ]
 
+    # Long names are shown in part rather than cutting the end of the
+    # notice, which says what the agent may write.
+    for limit in (5, 3, 1):
+        message = (
+            f"{subject} uses the exogenous columns "
+            f"{_shown_columns(columns, limit)}: `forecast` needs their future "
+            f"values, which only the user has, in a CSV file (`exog_path`). "
+            f"Never write that file yourself: ask the user for it, or use "
+            f"`use_exog: false` and tell them those columns were left out, "
+            f"also when nobody can answer. {CALENDAR_EXOG_NOTE}"
+        )
+        if len(message) <= MAX_NOTICE_CHARS:
+            break
+
     return [
         ToolNotice(
             source   = "plan",
             category = "FutureExogNotice",
-            message  = (
-                f"{subject} uses the exogenous columns {shown}: `forecast` "
-                f"needs their future values, which only the user has, in a "
-                f"CSV file (`exog_path`). Never write that file yourself: ask "
-                f"the user for it, or use `use_exog: false` and tell them "
-                f"those columns were left out."
-            ),
+            message  = message,
             count    = 1,
         )
     ]
@@ -4040,8 +4061,9 @@ def _build_tools(state: _ServerState) -> list[Tool]:
             "Backtest several configurations on the folds of a cv id of "
             "`create_cv` and rank them by `metric`; for one plan, use "
             "`backtest`. A request for a hyperparameter or grid search is no "
-            "reason to call it: say that the server does not search and ask "
-            "which candidates to compare. Reports progress per "
+            "reason to call it: say that the server does not search and do it "
+            "with skforecast code, after reading its skill (`get_skill`). "
+            "Reports progress per "
             "candidate and can be cancelled between candidates. Returns a "
             "comparison id and the plan of the winner in "
             "`links.best_plan_id`, which `forecast` takes."
@@ -4080,7 +4102,8 @@ def _build_tools(state: _ServerState) -> list[Tool]:
         _StrictTool.build(get_skill, "get_skill", (
             "Read a skill of skforecast, its guide on one topic with code "
             "examples: use it for questions about forecasting with skforecast and "
-            "to write the code of what this server does not do. Returns one "
+            "to write the code of what this server does not do, unless your "
+            "client already has that skill and loads it. Returns one "
             "file per call: the SKILL.md, or one of its `references`."
         ), read_only=True, needs_core=False),
     ]
