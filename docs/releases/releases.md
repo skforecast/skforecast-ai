@@ -43,6 +43,8 @@ The main changes in this release are:
 
 + MCP server: the description of `compare` tells the agent that a request for a hyperparameter or grid search is no reason to run it: it has to say that the server does not search and go on with skforecast code. See the [MCP API][mcp] ([#191](https://github.com/skforecast/skforecast-ai/pull/191), [#199](https://github.com/skforecast/skforecast-ai/pull/199)).
 
++ MCP server: when a forecast needs future values of the exogenous variables, the agent may write by itself official holidays and what the date alone gives, such as the weekend, in a new file and telling you. Any other future value still has to come from you ([#199](https://github.com/skforecast/skforecast-ai/pull/199)).
+
 + The summary of [<code>ForecastingAssistant.compare()</code>][assistant] says that the baseline is one of the configurations it counts: `Compared 5 configurations (the baseline and 4 candidates)` ([#200](https://github.com/skforecast/skforecast-ai/pull/200)).
 
 + The [MCP server guide][mcp-guide] explains how to connect opencode and the ChatGPT desktop app ([#194](https://github.com/skforecast/skforecast-ai/pull/194)).

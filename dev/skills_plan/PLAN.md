@@ -419,9 +419,9 @@ esquemas (solo desaparecen los `title`: revisar el diff) y `docs/api/mcp.md`.
 **Cuidado con:** los 45 archivos de las skills salen también como recursos en los clientes que
 los enseñan. No molesta en las pruebas; mirarlo en VS Code.
 
-**Estado (2026-12-29): hecha.** Javier la vio con Claude Code 2.1.358 en una terminal, no en el
-panel de VS Code: `/mcp` enseña 12 herramientas, 45 recursos y 18 skills, y "View skills" las
-lista. Con `--no-skills` solo salen las herramientas. Sin probar: el panel de VS Code y usar una
+**Estado (2026-12-29): hecha.** Vista por el agente que la implementó, con Claude Code 2.1.358 en
+una terminal, no en el panel de VS Code: `/mcp` enseña 12 herramientas, 45 recursos y 18 skills,
+y "View skills" las lista. Con `--no-skills` solo salen las herramientas. Sin probar: el panel de VS Code y usar una
 de esas skills en una conversación.
 
 **Terminada cuando:** pasan los tests y Javier ve las skills en Claude Code.
