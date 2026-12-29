@@ -1202,10 +1202,10 @@ def build_comparison_explanation(
     cv_explanation : str
         Description of the shared cross-validation strategy.
     baseline_name : str, default None
-        Name of the baseline candidate. When given, the summary says what
-        it predicts (see `_baseline_rule()`), how many configurations beat
-        it, which ones, and by how much the best one does (see
-        `_baseline_sentence()`).
+        Name of the baseline candidate. When given, the summary says that
+        it is one of the configurations compared, what it predicts (see
+        `_baseline_rule()`), how many configurations beat it, which ones,
+        and by how much the best one does (see `_baseline_sentence()`).
     baseline_note : str, default None
         Sentence explaining why no baseline was added, appended as is.
     backend_note : str, default None
@@ -1292,10 +1292,14 @@ def build_comparison_explanation(
                 )
     best_sentence += "."
 
-    parts = [
-        f"Compared {n_candidates} {noun}, ranked ascending by "
-        f"{metric_desc}."
-    ]
+    # The baseline is one of the configurations counted here and not one of
+    # those counted in the sentence that compares them with it.
+    counted = f"{n_candidates} {noun}"
+    if baseline_name is not None:
+        n_others = n_candidates - 1
+        others = "candidate" if n_others == 1 else "candidates"
+        counted += f" (the baseline and {n_others} {others})"
+    parts = [f"Compared {counted}, ranked ascending by {metric_desc}."]
     # The row of the plan the strategy was created for is named here, with
     # its rank, so it is not taken for the row of its forecaster, which runs
     # the plan the profile recommends.

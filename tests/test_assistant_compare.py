@@ -2182,7 +2182,8 @@ def test_compare_output_when_baseline_added_by_default():
     assert baseline_plan.forecaster_kwargs == {"offset": 7, "n_offsets": 1}
 
     assert result.explanation == (
-        f"Compared 3 configurations, ranked ascending by mean_absolute_error. "
+        f"Compared 3 configurations (the baseline and 2 candidates), "
+        "ranked ascending by mean_absolute_error. "
         f"Shared cross-validation strategy: {_CV_EXPLANATION} Each "
         f"configuration is measured on 30 predictions with an observed value "
         f"(n_evaluated in the table: a count, not a metric, and it does not "
@@ -2432,7 +2433,8 @@ def test_build_comparison_explanation_when_baseline_failed():
     )
 
     assert explanation == (
-        "Compared 2 configurations, ranked ascending by mean_absolute_error. "
+        "Compared 2 configurations (the baseline and 1 candidate), "
+        "ranked ascending by mean_absolute_error. "
         "Shared cross-validation strategy: Folds. Best: 'model' "
         "(ForecasterRecursive) = 1.0000. The baseline 'Baseline (naive)' "
         "failed to run, so the candidates cannot be checked against it. "
@@ -4034,7 +4036,8 @@ def test_compare_strategy_plan_row_when_plan_was_refined(monkeypatch):
     assert result.candidates["ForecasterRecursive"].plan.estimator == "Ridge"
     assert result.candidates["ForecasterRecursive"].plan.overridden_fields == []
     assert result.explanation == (
-        "Compared 5 configurations, ranked ascending by mean_absolute_error. "
+        "Compared 5 configurations (the baseline and 4 candidates), "
+        "ranked ascending by mean_absolute_error. "
         "'Strategy plan' runs the plan the strategy was created for "
         "(ForecasterRecursive / LGBMRegressor), ranked 5 of 5 (0.0829); the "
         "rows named after a forecaster run the configurations the profile "
@@ -4195,7 +4198,8 @@ def test_compare_strategy_plan_row_is_in_the_explanation_when_it_ran_last():
     ]
     assert result.strategy_plan_name == "Strategy plan"
     assert result.explanation == (
-        "Compared 4 configurations, ranked ascending by mean_absolute_error. "
+        "Compared 4 configurations (the baseline and 3 candidates), "
+        "ranked ascending by mean_absolute_error. "
         "'Strategy plan' runs the plan the strategy was created for "
         "(ForecasterRecursive / RandomForestRegressor), ranked 4 of 4 "
         "(16.2383); the rows named after a forecaster run the configurations "
@@ -4578,7 +4582,8 @@ def test_build_comparison_explanation_names_the_row_of_the_strategy_plan():
     )
 
     assert explanation == (
-        "Compared 3 configurations, ranked ascending by mean_absolute_error. "
+        "Compared 3 configurations (the baseline and 2 candidates), "
+        "ranked ascending by mean_absolute_error. "
         "'Strategy plan' runs the plan the strategy was created for "
         "(ForecasterRecursive / LGBMRegressor), ranked 3 of 3 (3.0000); the "
         "rows named after a forecaster run the configurations the profile "
