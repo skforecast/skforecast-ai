@@ -1,0 +1,72 @@
+{
+  "name": "0.7.0-skills-texts",
+  "started": "2026-12-29 10:16",
+  "model": "sonnet",
+  "commit": "0bc5e6c1",
+  "versions": {
+    "skforecast_ai": "0.7.0",
+    "skforecast": "0.28.0",
+    "mcp": "2.3.0",
+    "python": "3.13.13"
+  },
+  "context": {
+    "instructions_chars": 3927,
+    "tools": {
+      "profile": {
+        "description_chars": 160,
+        "schema_chars": 2592
+      },
+      "plan": {
+        "description_chars": 294,
+        "schema_chars": 6368
+      },
+      "refine_plan": {
+        "description_chars": 186,
+        "schema_chars": 7072
+      },
+      "create_cv": {
+        "description_chars": 184,
+        "schema_chars": 2499
+      },
+      "backtest": {
+        "description_chars": 237,
+        "schema_chars": 875
+      },
+      "compare": {
+        "description_chars": 477,
+        "schema_chars": 8264
+      },
+      "forecast": {
+        "description_chars": 223,
+        "schema_chars": 1043
+      },
+      "get_code": {
+        "description_chars": 175,
+        "schema_chars": 477
+      },
+      "get_failure": {
+        "description_chars": 244,
+        "schema_chars": 420
+      },
+      "list_objects": {
+        "description_chars": 219,
+        "schema_chars": 284
+      },
+      "describe_object": {
+        "description_chars": 315,
+        "schema_chars": 170
+      },
+      "get_skill": {
+        "description_chars": 305,
+        "schema_chars": 858
+      }
+    },
+    "n_tools": 12,
+    "tools_chars": 33941,
+    "skill_chars": 32658,
+    "skill_frontmatter_chars": 498,
+    "always_deferred_chars": 4774,
+    "always_full_chars": 37868
+  },
+  "all_skills": false
+}

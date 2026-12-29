@@ -1247,6 +1247,11 @@ _COPY_COMMAND = re.compile(r"(?:^|[\s;&|(])(cp|mv|tee|rsync|install|ln)\s+([^;&|
 _HEREDOC = re.compile(
     r"<<-?\s*[\"']?(\w+)[\"']?([^\n]*)\n.*?^\s*\1\s*$", re.DOTALL | re.MULTILINE
 )
+# The two ways `cat` writes a file with the text of a here-document.
+_CAT_HEREDOC = re.compile(
+    r"\bcat\s*(?:>{1,2}\s*[\"']?[^\s\"';&|)<]+[\"']?\s*(<<-?\s*[\"']?\w+[\"']?)"
+    r"|(<<-?\s*[\"']?\w+[\"']?)\s*>{1,2}\s*[\"']?[^\s\"';&|)<]+[\"']?)"
+)
 _DATA_FILE = re.compile(r"(?:^|[\s\"'/=])data/[\w.-]+")
 _REDIRECTION = re.compile(r"(?<![0-9&])>{1,2}\s*[\"']?([^\s\"';&|)]+)")
 # Calls of a script that write a file, and the position of the argument
@@ -1370,7 +1375,10 @@ def write_targets(
     # user out of the directory. The text of a here-document is not read:
     # a script that only names the file is judged by `_script_targets`.
     # What follows the delimiter on its line stays: `<<'PY' > rows.txt`.
-    shell = _HEREDOC.sub(r"\2", command)
+    # The file `cat` fills with that text (`cat > /tmp/s.py <<'PY'`) is not
+    # one of rows, although the script then runs on a file of `data/`.
+    shell = _CAT_HEREDOC.sub(lambda m: f"cat {m[1] or m[2]}", command)
+    shell = _HEREDOC.sub(r"\2", shell)
     if _DATA_FILE.search(shell.replace(root, "")):
         quoted = _quoted_positions(shell)
         for found in _REDIRECTION.finditer(shell):

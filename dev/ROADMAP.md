@@ -133,9 +133,7 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
 | MCP-observed-exog-notice | Decir también en Python y la CLI que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir: una frase en la explicación, no un `warning` | P2 | | S | El aviso del servidor está hecho (sección 12). La frase cambia lo que lee el LLM: goldens y check de pago (C3) | AGENTS punto 1 |
-| MCP-agent-continues | Que la regla 1 del servidor deje escribir los festivos y lo que se calcula solo con la fecha, y diga qué hacer con las exógenas si nadie contesta. Lo demás sigue prohibido | P2 | | S | Hecho ([#199](https://github.com/skforecast/skforecast-ai/pull/199)), a falta del check con agentes, que lanza Javier. No está probado que retenga al agente | AGENTS puntos 2.1 y 2.3; [criterio](skills_plan/PLAN.md), fase 3 |
 | MCP-launcher-foundation | Un extra opcional en el lanzador, `skforecast-ai-mcp[foundation]`, para que `compare` no deje fuera a Chronos-3 | P2 | | S | El aviso de `compare` ya da la orden de `uvx` (sección 12). Falta el extra. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
-| MCP-skills-texts | La regla 5 y el `SKILL.md` dicen cuándo leer una skill, y que lo que el servidor no hace se haga con código de skforecast en lugar de parar (D55) | P2 | | S | Hecho ([#199](https://github.com/skforecast/skforecast-ai/pull/199)), a falta del check con agentes, que lanza Javier y es el mismo de MCP-agent-continues. El plan dice qué resultado se da por bueno | [plan](skills_plan/PLAN.md), fase 3 |
 | MCP-skills-extension | El servidor ofrece las skills con la extensión oficial de MCP: Claude Code las ve sin el plugin | P2 | D56 | S | No empezado. Probado con `mcp` 2.4.1: lista y lee las 18. En beta. `claude -p` no la admite: se comprueba a mano | [plan](skills_plan/PLAN.md), fase 4 |
 | DOCS-skills-or-mcp | Decir en el README y en la guía del MCP cuándo usar las skills de skforecast (código en un proyecto) y cuándo este servidor (el forecast de un CSV sin escribir código), y en qué clientes vienen ya | P2 | Las filas MCP del plan | XS | No empezado. skforecast ya lo dice en su documentación | [plan](skills_plan/PLAN.md), fase 5 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada. `mcp` 2.4 ya quita los `title` (MCP-skills-extension) | R06 "Las descripciones de los esquemas de salida del MCP" |
@@ -208,8 +206,7 @@ Nada abierto.
 ### P2, en este orden
 
 Primero, el plan de las skills, acordado para la 0.7.0 (Javier, 2026-12-28), una fase por
-sesión: MCP-skills-extension y DOCS-skills-or-mcp. A MCP-skills-texts y MCP-agent-continues solo
-les falta el check con agentes. Después:
+sesión: MCP-skills-extension y DOCS-skills-or-mcp. Después:
 
 1. MCP-launcher-foundation: el extra opcional del lanzador.
 2. REC-weekly-baseline y REC-weekly-candidate (C2).
@@ -221,9 +218,8 @@ Sin orden fijo: se eligen por las cadenas, el esfuerzo y la demanda.
 
 ### Cadenas
 
-- **C1. Textos del servidor MCP:** MCP-skills-texts, MCP-agent-continues y
-  MCP-glama-tdqs-descriptions. Todos piden el check con agentes: antes de cada publicación, una
-  sola ronda con los textos que ya hayan cambiado.
+- **C1. Textos del servidor MCP:** MCP-glama-tdqs-descriptions. Pide el check con agentes: antes
+  de cada publicación, una sola ronda con los textos que ya hayan cambiado.
 - **C2. Motor con horizontes largos:** REC-weekly-baseline y REC-weekly-candidate, en ese
   orden. Cambian el resumen de `compare`, que lee el LLM: van antes que la pasada de pago de C3.
 - **C3. Contexto del LLM:** las filas de la sección 3 y la frase de MCP-observed-exog-notice en
@@ -262,10 +258,15 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- MCP-skills-texts y MCP-agent-continues, la fase 3 de
+  [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el agente lee la skill del tema antes de contestar
+  una duda o de escribir código, y lo que el servidor no hace lo sigue con código de skforecast
+  (D55). De los valores futuros solo puede escribir los festivos y lo que da la fecha. 72 sesiones
+  del check sin ningún fallo; los festivos los escribe 1 de 24 (informes `0.7.0-skills-texts` y
+  `0.7.0-skills-texts-haiku`): [#199](https://github.com/skforecast/skforecast-ai/pull/199).
 - MCP-get-skill, la fase 2 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): la herramienta
   `get_skill` del servidor MCP devuelve el `SKILL.md` de una de las 17 skills de skforecast, o uno
-  de sus archivos de referencia, para los clientes que no las cargan. Cuánto la usa un agente lo
-  mide el check de MCP-skills-texts:
+  de sus archivos de referencia, para los clientes que no las cargan:
   [#197](https://github.com/skforecast/skforecast-ai/pull/197).
 - MCP-plugin-skills, la fase 1 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el plugin de
   Claude Code trae también las 17 skills de skforecast, copiadas en `plugin/skills/` (D54): 18 al

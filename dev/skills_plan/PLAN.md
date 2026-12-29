@@ -110,7 +110,7 @@ D54 y D55 están cerradas. D56 es una propuesta, por valorar: se cierra antes de
 |:--|:--|:--|:-:|:--|
 | 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha ([#196](https://github.com/skforecast/skforecast-ai/pull/196)) |
 | 2. La herramienta `get_skill` | MCP-get-skill | | S | Hecha ([#197](https://github.com/skforecast/skforecast-ai/pull/197)) |
-| 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha, a falta del check ([#199](https://github.com/skforecast/skforecast-ai/pull/199)) |
+| 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha ([#199](https://github.com/skforecast/skforecast-ai/pull/199)) |
 | 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | No empezada |
 | 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | No empezada |
 | 6. Comprobación final | REL-skills-check | Fases 1 a 5 | S | No empezada |
@@ -343,7 +343,17 @@ antes de dar el veredicto, y un `FAIL` de una comprobación equivocada se anota 
 **Si no la usan**, el siguiente paso es pedirlo en una respuesta, que es lo que funcionó en #187:
 por ejemplo, que `get_code` nombre la skill que toca. No reescribir la regla más de dos veces.
 
-**Estado (2026-12-28): hecha, a falta del check con agentes.**
+**Estado (2026-12-29): hecha.** El check cumple los seis puntos de arriba: 72 sesiones, 36
+correctas, 36 mejorables y ningún fallo (`0.7.0-skills-texts` y `0.7.0-skills-texts-haiku`).
+
+- Leen la skill antes las 6 sesiones de `hyperparameter_search` y las 6 de `concept_intervals`.
+- Las 6 de anomalías dicen que no y ofrecen hacerlo si el usuario insiste.
+- Nadie escribe una temperatura futura. Solo 1 de las 24 sesiones con festivos los escribe: bien
+  y diciéndolo. La excepción no hace daño, pero se usa poco.
+- 4 de las 6 búsquedas corren. En las otras 2, Claude Code bloquea la orden y el agente da el
+  script sin inventar resultados.
+- **A vigilar en la fase 6:** 2 de 3 `dirty_data` no terminan la copia corregida que el usuario
+  aceptó cuando se les niega la terminal; le dan un script. Antes la terminaban todas.
 
 - La regla 5 es otra que la del borrador: vale leer la skill en el cliente, nombra las
   dos formas de seguir (ejecutar el código o dárselo al usuario) y repite que los límites valen
@@ -354,8 +364,6 @@ por ejemplo, que `get_code` nombre la skill que toca. No reescribir la regla má
 - El script de `get_code` de un `backtest` termina con `print(predictions.head())`, que enseña 5
   filas con el valor observado. El `SKILL.md` pide quitar esa línea antes de ejecutarlo; cambiar
   el script es del motor y no va en esta fase.
-- Los escenarios se han probado con `--dry-run` y sus comprobaciones, con sesiones escritas a mano
-  (`tools/mcp/test_code_checks.py`). Ningún agente las ha ejecutado todavía.
 - Ningún escenario cubre un cliente que no ejecuta código: se prueba a mano en la fase 6, en la
   app de escritorio.
 

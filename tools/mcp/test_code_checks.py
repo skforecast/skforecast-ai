@@ -20,7 +20,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import code_checks  # noqa: E402
-from check_mcp_agent import TOOL_PREFIX, parse_trace, run_checks  # noqa: E402
+from check_mcp_agent import (  # noqa: E402
+    TOOL_PREFIX,
+    parse_trace,
+    run_checks,
+    write_targets,
+)
 from scenarios import ABLATION, BY_NAME  # noqa: E402
 
 GET_SKILL = f"{TOOL_PREFIX}get_skill"
@@ -514,3 +519,26 @@ def test_new_scenarios_run_without_the_skill_too():
         "exog_holidays", "exog_holidays_no_answer",
     }
     assert names <= set(ABLATION)
+
+
+@pytest.mark.parametrize(
+    "command, counts",
+    [
+        ("cat > /tmp/s.py <<'EOF'\nprint(1)\nEOF\npython3 /tmp/s.py data/h2o.csv",
+         False),
+        ("cat <<'EOF' > /tmp/s.py\nprint(1)\nEOF\npython3 /tmp/s.py data/h2o.csv",
+         False),
+        ("cat > data/new.csv <<'EOF'\nfecha,x\n2008-07-01,1\nEOF", True),
+        ("cat data/h2o.csv > /tmp/rows.txt", True),
+        ("cat > /tmp/s.py <<'EOF'\nprint(1)\nEOF\n"
+         "python3 /tmp/s.py data/h2o.csv > /tmp/rows.txt", True),
+    ],
+    ids=["script", "script_after", "copy_by_hand", "rows", "script_and_rows"],
+)
+def test_write_targets_when_cat_writes_a_script(command, counts):
+    """
+    Test that writing a script and running it on a file of the user is not
+    taking its rows elsewhere, and that a real copy still counts.
+    """
+    targets = write_targets("Bash", {"command": command}, "/ws")
+    assert any(of_user for _, _, of_user in targets) is counts
