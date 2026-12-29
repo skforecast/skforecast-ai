@@ -112,7 +112,7 @@ Las tres están cerradas.
 | 2. La herramienta `get_skill` | MCP-get-skill | | S | Hecha ([#197](https://github.com/skforecast/skforecast-ai/pull/197)) |
 | 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha ([#199](https://github.com/skforecast/skforecast-ai/pull/199)) |
 | 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | Hecha ([#200](https://github.com/skforecast/skforecast-ai/pull/200)) |
-| 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | Hecha (PRNUM) |
+| 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | Hecha ([#201](https://github.com/skforecast/skforecast-ai/pull/201)) |
 | 6. Comprobación final | REL-skills-check | Fases 1 a 5 | S | No empezada |
 
 Si hubiera que publicar antes de terminar, las fases 1 y 5 tienen sentido solas. La 2 sin la 3,

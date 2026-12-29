@@ -258,7 +258,7 @@ Se vacía al publicar la versión siguiente.
 
 - DOCS-skills-or-mcp, la fase 5 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): la guía del MCP
   dice cuándo usar el servidor, las skills o los dos, y en qué clientes vienen ya las skills. Una
-  sola nota de versión para las cinco fases: PRNUM.
+  sola nota de versión para las cinco fases: [#201](https://github.com/skforecast/skforecast-ai/pull/201).
 - MCP-skills-extension, la fase 4 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el servidor
   ofrece las 18 skills con la extensión oficial de MCP, salvo con `--no-skills` (D56). Vista con
   Claude Code 2.1.358 en una terminal, no en el panel de VS Code. La misma PR cambia la frase del

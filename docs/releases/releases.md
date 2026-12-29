@@ -15,7 +15,7 @@ All significant changes to this project are documented in this release file.
 
 The main changes in this release are:
 
-+ <span class="badge text-bg-feature">Feature</span> With the MCP server, coding agents can read the 17 skills of skforecast to answer questions about forecasting and to write skforecast code for what the server does not do, such as a hyperparameter search. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200)).
++ <span class="badge text-bg-feature">Feature</span> With the MCP server, coding agents can read the 17 skills of skforecast to answer questions about forecasting and to write skforecast code for what the server does not do, such as a hyperparameter search. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200), [#201](https://github.com/skforecast/skforecast-ai/pull/201)).
 
 + <span class="badge text-bg-danger">Fix</span> On a Mac without Homebrew, the MCP server and the `skforecast-ai` command run LightGBM without installing anything else. Your own scripts and notebooks still need `brew install libomp`. See the [MCP server guide][mcp-guide] ([#185](https://github.com/skforecast/skforecast-ai/pull/185)).
 
@@ -30,7 +30,7 @@ The main changes in this release are:
 
 **Added**
 
-+ MCP server: the agent can read the 17 skills of skforecast to answer questions and to write skforecast code for what the server does not do. They come with the new tool `get_skill`, with the plugin of Claude Code and, from Claude Code 2.1.331, with a server added by hand (`--no-skills` leaves them out). The `mcp` extra requires `mcp[skills]>=2.4.1`. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200)).
++ MCP server: the agent can read the 17 skills of skforecast to answer questions and to write skforecast code for what the server does not do. They come with the new tool `get_skill`, with the plugin of Claude Code and, from Claude Code 2.1.331, with a server added by hand (`--no-skills` leaves them out). The `mcp` extra requires `mcp[skills]>=2.4.1`. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200), [#201](https://github.com/skforecast/skforecast-ai/pull/201)).
 
 + MCP server: its instructions and its skill tell the agent how to forecast data that is in a database or a warehouse: ask you first, export the query straight to a CSV file inside `--allow-dir` without reading the rows, and check that none was cut. The user guide has a new section with examples for BigQuery, Snowflake and PostgreSQL. See [Data in a warehouse][mcp-guide-warehouse].
 
