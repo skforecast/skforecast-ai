@@ -91,12 +91,14 @@ bedrock = [
 all = [
     "pydantic-ai[bedrock,groq]>=2.52,<3",
     "boto3>=1.34",
-    "mcp>=2.2,<3",
+    "mcp[skills]>=2.4.1,<3",
 ]
 
 # MCP server (`skforecast-ai mcp`): the workflow as tools for coding agents.
+# The `skills` extra brings PyYAML, which `mcp` needs to serve the skills:
+# without it the server starts, but offers none.
 mcp = [
-    "mcp>=2.2,<3",
+    "mcp[skills]>=2.4.1,<3",
 ]
 
 # Backend of the default foundation model (Chronos-3), which also runs
@@ -131,7 +133,7 @@ test = [
     "pytest-xdist>=3.8",
     "pytest-github-actions-annotate-failures>=0.4.2",
     "pydantic-ai[groq]>=2.52,<3",
-    "mcp>=2.2,<3",
+    "mcp[skills]>=2.4.1,<3",
 ]
 
 dev = [

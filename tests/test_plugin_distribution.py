@@ -105,7 +105,8 @@ def test_plugin_marketplace_and_server_command():
     """
     Test that the marketplace serves one plugin, named as the package, from
     `./plugin`, and that the server starts with uvx, through the launcher,
-    reading the project the agent works in. The command carries no path:
+    reading the project the agent works in and without serving the skills,
+    which the plugin already brings. The command carries no path:
     the plugin directory of Anthropic rejects one written with a variable
     other than `${CLAUDE_PLUGIN_ROOT}`.
     """
@@ -121,7 +122,9 @@ def test_plugin_marketplace_and_server_command():
     assert plugin["license"] == "Apache-2.0"
     assert list(server) == ["skforecast-ai"]
     assert server["skforecast-ai"]["command"] == "uvx"
-    assert server["skforecast-ai"]["args"][1:] == ["--allow-project-dir"]
+    assert server["skforecast-ai"]["args"][1:] == [
+        "--allow-project-dir", "--no-skills"
+    ]
 
 
 def test_plugin_listing_fields_of_the_directory():
@@ -160,7 +163,7 @@ def test_plugin_readme_meets_the_directory_requirements():
     prose = re.sub(r"```.*?```", "", readme, flags=re.DOTALL)
 
     assert len(prose.split()) >= 40
-    assert "uvx skforecast-ai-mcp==<version> --allow-project-dir" in readme
+    assert "uvx skforecast-ai-mcp==<version> --allow-project-dir --no-skills" in readme
 
 
 def test_plugin_icon_meets_the_directory_requirements():

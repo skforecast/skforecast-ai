@@ -4,7 +4,8 @@
       "command": "uvx",
       "args": [
         "skforecast-ai-mcp==0.7.0",
-        "--allow-project-dir"
+        "--allow-project-dir",
+        "--no-skills"
       ]
     }
   }
