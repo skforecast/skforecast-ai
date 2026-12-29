@@ -15,6 +15,8 @@ All significant changes to this project are documented in this release file.
 
 The main changes in this release are:
 
++ <span class="badge text-bg-feature">Feature</span> With the MCP server, coding agents can read the 17 skills of skforecast to answer questions about forecasting and to write skforecast code for what the server does not do, such as a hyperparameter search. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200), [#201](https://github.com/skforecast/skforecast-ai/pull/201)).
+
 + <span class="badge text-bg-danger">Fix</span> On a Mac without Homebrew, the MCP server and the `skforecast-ai` command run LightGBM without installing anything else. Your own scripts and notebooks still need `brew install libomp`. See the [MCP server guide][mcp-guide] ([#185](https://github.com/skforecast/skforecast-ai/pull/185)).
 
 + <span class="badge text-bg-danger">Fix</span> Data with a multiplied frequency under a day (`'15min'`, `'30min'`, `'2h'`...) gets the `month` calendar feature from two years of history, as hourly data already did ([#184](https://github.com/skforecast/skforecast-ai/pull/184)).
@@ -28,6 +30,8 @@ The main changes in this release are:
 
 **Added**
 
++ MCP server: the agent can read the 17 skills of skforecast to answer questions and to write skforecast code for what the server does not do. They come with the new tool `get_skill`, with the plugin of Claude Code and, from Claude Code 2.1.331, with a server added by hand (`--no-skills` leaves them out). The `mcp` extra requires `mcp[skills]>=2.4.1`. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200), [#201](https://github.com/skforecast/skforecast-ai/pull/201)).
+
 + MCP server: its instructions and its skill tell the agent how to forecast data that is in a database or a warehouse: ask you first, export the query straight to a CSV file inside `--allow-dir` without reading the rows, and check that none was cut. The user guide has a new section with examples for BigQuery, Snowflake and PostgreSQL. See [Data in a warehouse][mcp-guide-warehouse].
 
 + MCP server: an extension for the Claude desktop application, on a Mac with Apple silicon or Windows on x64, installs the server with a double click, without uv or Python. It includes Chronos-3 and XGBoost, and writes the results to a folder next to your data. See the [MCP server guide][mcp-guide] ([#193](https://github.com/skforecast/skforecast-ai/pull/193)).
@@ -37,7 +41,9 @@ The main changes in this release are:
 
 **Changed**
 
-+ MCP server: the description of `compare` tells the agent that a request for a hyperparameter or grid search is no reason to run it: it has to say that the server does not search and ask you which candidates to compare. See the [MCP API][mcp] ([#191](https://github.com/skforecast/skforecast-ai/pull/191)).
++ MCP server: the description of `compare` tells the agent that a request for a hyperparameter or grid search is no reason to run it: it has to say that the server does not search and go on with skforecast code. See the [MCP API][mcp] ([#191](https://github.com/skforecast/skforecast-ai/pull/191), [#199](https://github.com/skforecast/skforecast-ai/pull/199)).
+
++ MCP server: when a forecast needs future values of the exogenous variables, the agent may write by itself official holidays and what the date alone gives, such as the weekend, in a new file and telling you. Any other future value still has to come from you ([#199](https://github.com/skforecast/skforecast-ai/pull/199)).
 
 + The summary of [<code>ForecastingAssistant.compare()</code>][assistant] says that the baseline is one of the configurations it counts: `Compared 5 configurations (the baseline and 4 candidates)` ([#200](https://github.com/skforecast/skforecast-ai/pull/200)).
 
@@ -845,6 +851,7 @@ First public release. `skforecast-ai` wraps the [`skforecast`](https://skforecas
 [exceptions]: ../api/exceptions.md
 [mcp]: ../api/mcp.md
 [mcp-guide]: ../user-guides/mcp-server.md
+[mcp-guide-skills]: ../user-guides/mcp-server.md#the-server-the-skills-or-both
 [mcp-guide-warehouse]: ../user-guides/mcp-server.md#data-in-a-warehouse
 [cli-guide]: ../user-guides/cli-usage.md
 [config]: ../user-guides/cli-usage.md#configuration

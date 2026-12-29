@@ -20,7 +20,7 @@ Ask in plain language:
 
 ## The skforecast skills
 
-They are the ones of the [skforecast](https://skforecast.org/latest/quick-start/ai-assisted-forecasting.html) repository, copied without changes, and appear as `skforecast-ai:<skill-name>`. The agent loads one when your request needs it. They are text only: to run the code it writes, the agent needs skforecast in the Python environment of your project, and that code runs outside the server, so what this page says about the files the server reads and what it shows to the agent does not apply to it.
+They are the ones of the [skforecast](https://skforecast.org/latest/quick-start/ai-assisted-forecasting.html) repository, copied without changes, and appear as `skforecast-ai:<skill-name>`. The agent loads one when your request needs it. They are text only: to run the code it writes, the agent needs skforecast in the Python environment of your project, and that code runs outside the server, so what this page says about the files the server reads and what it shows to the agent does not apply to it. The guide explains [when to use the server, the skills or both](https://ai.skforecast.org/stable/user-guides/mcp-server.html#the-server-the-skills-or-both).
 
 **If you already have the skforecast plugin**, every one of these skills appears twice, also as `skforecast:<skill-name>`. Uninstall that plugin, since this one brings the same skills:
 

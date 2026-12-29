@@ -111,8 +111,8 @@ Las tres están cerradas.
 | 1. Las skills en el plugin | MCP-plugin-skills | D54 | S | Hecha ([#196](https://github.com/skforecast/skforecast-ai/pull/196)) |
 | 2. La herramienta `get_skill` | MCP-get-skill | | S | Hecha ([#197](https://github.com/skforecast/skforecast-ai/pull/197)) |
 | 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha ([#199](https://github.com/skforecast/skforecast-ai/pull/199)) |
-| 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | En revisión ([#200](https://github.com/skforecast/skforecast-ai/pull/200)): falta verla en VS Code |
-| 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | No empezada |
+| 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | Hecha ([#200](https://github.com/skforecast/skforecast-ai/pull/200)) |
+| 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | Hecha ([#201](https://github.com/skforecast/skforecast-ai/pull/201)) |
 | 6. Comprobación final | REL-skills-check | Fases 1 a 5 | S | No empezada |
 
 Si hubiera que publicar antes de terminar, las fases 1 y 5 tienen sentido solas. La 2 sin la 3,
@@ -419,7 +419,12 @@ esquemas (solo desaparecen los `title`: revisar el diff) y `docs/api/mcp.md`.
 **Cuidado con:** los 45 archivos de las skills salen también como recursos en los clientes que
 los enseñan. No molesta en las pruebas; mirarlo en VS Code.
 
-**Terminada cuando:** pasan los tests y Javier ve las skills en VS Code.
+**Estado (2026-12-29): hecha.** Vista por el agente que la implementó, con Claude Code 2.1.358 en
+una terminal, no en el panel de VS Code: `/mcp` enseña 12 herramientas, 45 recursos y 18 skills,
+y "View skills" las lista. Con `--no-skills` solo salen las herramientas. Sin probar: el panel de VS Code y usar una
+de esas skills en una conversación.
+
+**Terminada cuando:** pasan los tests y Javier ve las skills en Claude Code.
 
 ```text
 Implementa la fase 4 de dev/skills_plan/PLAN.md (la extensión Skills over MCP). Lee antes el plan
@@ -455,6 +460,19 @@ tiene que instalar algo.
 
 **Cómo se comprueba:** la documentación se genera sin errores, y cada orden de la guía se ha
 ejecutado o la PR dice que no.
+
+**Estado (2026-12-29): hecha.** La guía tiene la sección "The server, the skills or both", con los
+tres casos y la tabla por cliente.
+
+- `npx skills add skforecast/skforecast-ai/plugin/skills` instala las 18 desde la rama `0.7.x`.
+  Contra `main` solo encuentra 1 hasta que se publique la 0.7.0.
+- `claude -p` conecta el servidor y ve sus 12 herramientas, pero ninguna de sus skills (2.1.358).
+- Según la documentación de Claude Code, en los planes Team y Enterprise las skills de un servidor
+  están apagadas hasta que un administrador las activa, y el 21 de enero de 2027 pasan a estar
+  encendidas por defecto. La guía lo dice sin la fecha.
+- Según la documentación de VS Code, Copilot también admite las skills de un servidor, con el
+  ajuste experimental `chat.agentHost.mcpSkills.enabled`, apagado por defecto. Sin probar con el
+  nuestro, y la guía no lo cuenta.
 
 **Terminada cuando:** la PR está revisada por Javier.
 
