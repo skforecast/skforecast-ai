@@ -2826,8 +2826,12 @@ def write_report(run_dir: Path, pending: list[str]) -> None:
         if version:
             run["versions"]["claude_code"] = version
     report = render_report(run, sessions, evaluation, pending, run_dir)
-    # The report is versioned: a listing the agent ran (`ls -la`) names the
-    # local user, as the workspace path would without `<ws>`.
+    # The report is versioned: a command the agent ran (`ps aux`) can print
+    # the folders of the local user, whose names are private. They can hold
+    # spaces, so everything up to a quote or the end of the line is hidden.
+    home = re.escape(str(Path.home()))
+    report = re.sub(rf"{home}/[^\n\"'`]*", "<home>/...", report)
+    # A listing (`ls -la`) names the local user too.
     user = getpass.getuser()
     if user:
         report = re.sub(rf"(?<![\w.]){re.escape(user)}(?![\w])", "<user>", report)

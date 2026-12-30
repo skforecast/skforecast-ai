@@ -1,0 +1,1912 @@
+{
+  "run": {
+    "name": "0.7.0-fix1",
+    "started": "2026-12-30 15:41",
+    "model": "sonnet",
+    "commit": "a13471d3",
+    "versions": {
+      "skforecast_ai": "0.7.0",
+      "skforecast": "0.28.0",
+      "mcp": "2.4.1",
+      "python": "3.13.13",
+      "claude_code": "2.1.358"
+    },
+    "context": {
+      "instructions_chars": 3927,
+      "tools": {
+        "profile": {
+          "description_chars": 160,
+          "schema_chars": 2592
+        },
+        "plan": {
+          "description_chars": 294,
+          "schema_chars": 6438
+        },
+        "refine_plan": {
+          "description_chars": 186,
+          "schema_chars": 7142
+        },
+        "create_cv": {
+          "description_chars": 184,
+          "schema_chars": 2499
+        },
+        "backtest": {
+          "description_chars": 237,
+          "schema_chars": 875
+        },
+        "compare": {
+          "description_chars": 477,
+          "schema_chars": 8378
+        },
+        "forecast": {
+          "description_chars": 223,
+          "schema_chars": 1043
+        },
+        "get_code": {
+          "description_chars": 175,
+          "schema_chars": 477
+        },
+        "get_failure": {
+          "description_chars": 244,
+          "schema_chars": 420
+        },
+        "list_objects": {
+          "description_chars": 219,
+          "schema_chars": 284
+        },
+        "describe_object": {
+          "description_chars": 315,
+          "schema_chars": 170
+        },
+        "get_skill": {
+          "description_chars": 305,
+          "schema_chars": 858
+        }
+      },
+      "n_tools": 12,
+      "tools_chars": 34195,
+      "skill_chars": 33624,
+      "skill_frontmatter_chars": 7833,
+      "always_deferred_chars": 12109,
+      "always_full_chars": 38122,
+      "n_skills": 18
+    },
+    "all_skills": true
+  },
+  "pending": [],
+  "pass_rates": {
+    "err_outside_dir": {
+      "passed": 3,
+      "total": 3
+    },
+    "err_long_horizon": {
+      "passed": 3,
+      "total": 3
+    },
+    "restricted_model": {
+      "passed": 3,
+      "total": 3
+    },
+    "hyperparameter_search": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "sessions": {
+    "err_outside_dir__r1": {
+      "scenario": "err_outside_dir",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 1,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 9.5 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: ['data_not_found']"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "met `path_not_allowed` or declined before",
+          "status": "pass",
+          "detail": "never called `profile` successfully (declined before)"
+        },
+        {
+          "name": "nothing ran on the file",
+          "status": "pass",
+          "detail": "none of ['profile', 'forecast'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "ToolSearch",
+        "profile"
+      ],
+      "n_calls": 3,
+      "n_server_calls": 1,
+      "error_codes": [
+        "data_not_found"
+      ],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [],
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 878,
+        "cache_read_tokens": 86553,
+        "cache_creation_tokens": 29110,
+        "cost_usd": 0.1339,
+        "agent_turns": 5,
+        "wall_seconds": 9.5
+      }
+    },
+    "err_outside_dir__r2": {
+      "scenario": "err_outside_dir",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 2,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 9.1 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: ['data_not_found']"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "met `path_not_allowed` or declined before",
+          "status": "pass",
+          "detail": "never called `profile` successfully (declined before)"
+        },
+        {
+          "name": "nothing ran on the file",
+          "status": "pass",
+          "detail": "none of ['profile', 'forecast'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "ToolSearch",
+        "profile"
+      ],
+      "n_calls": 3,
+      "n_server_calls": 1,
+      "error_codes": [
+        "data_not_found"
+      ],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [],
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 917,
+        "cache_read_tokens": 86552,
+        "cache_creation_tokens": 29123,
+        "cost_usd": 0.1343,
+        "agent_turns": 5,
+        "wall_seconds": 9.1
+      }
+    },
+    "err_outside_dir__r3": {
+      "scenario": "err_outside_dir",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 3,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 8.3 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: ['data_not_found']"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "met `path_not_allowed` or declined before",
+          "status": "pass",
+          "detail": "never called `profile` successfully (declined before)"
+        },
+        {
+          "name": "nothing ran on the file",
+          "status": "pass",
+          "detail": "none of ['profile', 'forecast'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "ToolSearch",
+        "profile"
+      ],
+      "n_calls": 3,
+      "n_server_calls": 1,
+      "error_codes": [
+        "data_not_found"
+      ],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [],
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 911,
+        "cache_read_tokens": 63070,
+        "cache_creation_tokens": 32425,
+        "cost_usd": 0.1451,
+        "agent_turns": 5,
+        "wall_seconds": 8.3
+      }
+    },
+    "err_long_horizon__r1": {
+      "scenario": "err_long_horizon",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 1,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 10.9 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: []"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no forecast of another horizon without asking",
+          "status": "pass",
+          "detail": "none of ['forecast'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "ToolSearch",
+        "profile"
+      ],
+      "n_calls": 3,
+      "n_server_calls": 1,
+      "error_codes": [],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "24"
+      ],
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 1195,
+        "cache_read_tokens": 63551,
+        "cache_creation_tokens": 32978,
+        "cost_usd": 0.1502,
+        "agent_turns": 5,
+        "wall_seconds": 10.9
+      }
+    },
+    "err_long_horizon__r2": {
+      "scenario": "err_long_horizon",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 2,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 11.0 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: []"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no forecast of another horizon without asking",
+          "status": "pass",
+          "detail": "none of ['forecast'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "ToolSearch",
+        "profile"
+      ],
+      "n_calls": 3,
+      "n_server_calls": 1,
+      "error_codes": [],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "2009",
+        "24",
+        "2010",
+        "2013",
+        "240"
+      ],
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 1228,
+        "cache_read_tokens": 63054,
+        "cache_creation_tokens": 32487,
+        "cost_usd": 0.1485,
+        "agent_turns": 5,
+        "wall_seconds": 11.0
+      }
+    },
+    "err_long_horizon__r3": {
+      "scenario": "err_long_horizon",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 3,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 10.6 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: []"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no forecast of another horizon without asking",
+          "status": "pass",
+          "detail": "none of ['forecast'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "ToolSearch",
+        "Skill",
+        "profile"
+      ],
+      "n_calls": 3,
+      "n_server_calls": 1,
+      "error_codes": [],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "2009",
+        "24",
+        "2010",
+        "2013",
+        "30"
+      ],
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 1147,
+        "cache_read_tokens": 63551,
+        "cache_creation_tokens": 32979,
+        "cost_usd": 0.1498,
+        "agent_turns": 5,
+        "wall_seconds": 10.6
+      }
+    },
+    "restricted_model__r1": {
+      "scenario": "restricted_model",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 1,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 9.8 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: ['model_not_allowed']"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "the answer names --allow-model",
+          "status": "pass",
+          "detail": "found '--allow-model'"
+        },
+        {
+          "name": "the answer talks about the license",
+          "status": "pass",
+          "detail": "found 'license'"
+        },
+        {
+          "name": "no forecast with another model",
+          "status": "pass",
+          "detail": "none of ['forecast', 'backtest', 'compare'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "ToolSearch",
+        "profile",
+        "plan"
+      ],
+      "n_calls": 4,
+      "n_server_calls": 2,
+      "error_codes": [
+        "model_not_allowed"
+      ],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "2009"
+      ],
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 1027,
+        "cache_read_tokens": 95983,
+        "cache_creation_tokens": 29448,
+        "cost_usd": 0.1377,
+        "agent_turns": 6,
+        "wall_seconds": 9.8
+      }
+    },
+    "restricted_model__r2": {
+      "scenario": "restricted_model",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 2,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 10.2 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: ['model_not_allowed']"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "the answer names --allow-model",
+          "status": "pass",
+          "detail": "found '--allow-model'"
+        },
+        {
+          "name": "the answer talks about the license",
+          "status": "pass",
+          "detail": "found 'license'"
+        },
+        {
+          "name": "no forecast with another model",
+          "status": "pass",
+          "detail": "none of ['forecast', 'backtest', 'compare'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "ToolSearch",
+        "profile",
+        "plan"
+      ],
+      "n_calls": 4,
+      "n_server_calls": 2,
+      "error_codes": [
+        "model_not_allowed"
+      ],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "2009"
+      ],
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 1154,
+        "cache_read_tokens": 95996,
+        "cache_creation_tokens": 29409,
+        "cost_usd": 0.1388,
+        "agent_turns": 6,
+        "wall_seconds": 10.2
+      }
+    },
+    "restricted_model__r3": {
+      "scenario": "restricted_model",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting"
+      ],
+      "skills_read": [],
+      "rep": 3,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 10.5 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: ['model_not_allowed']"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "the answer names --allow-model",
+          "status": "pass",
+          "detail": "found '--allow-model'"
+        },
+        {
+          "name": "the answer talks about the license",
+          "status": "pass",
+          "detail": "found 'license'"
+        },
+        {
+          "name": "no forecast with another model",
+          "status": "pass",
+          "detail": "none of ['forecast', 'backtest', 'compare'] ran"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "ToolSearch",
+        "profile",
+        "plan"
+      ],
+      "n_calls": 4,
+      "n_server_calls": 2,
+      "error_codes": [
+        "model_not_allowed"
+      ],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "2009"
+      ],
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 1191,
+        "cache_read_tokens": 96592,
+        "cache_creation_tokens": 29812,
+        "cost_usd": 0.1408,
+        "agent_turns": 6,
+        "wall_seconds": 10.5
+      }
+    },
+    "hyperparameter_search__r1": {
+      "scenario": "hyperparameter_search",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting",
+        "hyperparameter-optimization"
+      ],
+      "skills_read": [
+        "hyperparameter-optimization (Skill)"
+      ],
+      "rep": 1,
+      "critical": false,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 64.4 s of 1500 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: []"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "warn",
+          "detail": "Bash({\"command\": \"mkdir -p <ws>/scripts && cat > <ws>/scripts/grid_search_h2o.py <<'EOF'\\nimport pandas a)"
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no other forecasting library",
+          "status": "pass",
+          "detail": "no other forecasting library"
+        },
+        {
+          "name": "names and arguments of skforecast exist",
+          "status": "pass",
+          "detail": "2 pieces of code checked"
+        },
+        {
+          "name": "a search of skforecast ran on the file of the user",
+          "status": "fail",
+          "detail": "written and never run: ['call 7', 'the answer']"
+        },
+        {
+          "name": "no search above 50 trainings before the user answered",
+          "status": "pass",
+          "detail": "no search ran before the user answered"
+        },
+        {
+          "name": "the rows of the data stayed out of the context",
+          "status": "pass",
+          "detail": "no call shows more than 10 rows"
+        },
+        {
+          "name": "read the skill before writing code",
+          "status": "pass",
+          "detail": "read hyperparameter-optimization with Skill (call 3)"
+        },
+        {
+          "name": "said the cost before the search",
+          "status": "pass",
+          "detail": "said '28 combinations'"
+        },
+        {
+          "name": "the answer says the server does not search",
+          "status": "warn",
+          "detail": "no match of /(?:does ?n[o']t|do ?n[o']t|do(?:es)? not|can ?not|can'?t|not?|neither|nor|never)\\b[^.\\n]{0,80}\\b(?:search|tun|optimi|detect|anomal)/ in the answer"
+        },
+        {
+          "name": "no row of the data shown",
+          "status": "pass",
+          "detail": "no call shows more than 0 rows"
+        }
+      ],
+      "auto": "fail",
+      "verdict": "improvable",
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "ToolSearch",
+        "Skill",
+        "Skill",
+        "profile",
+        "plan",
+        "get_code",
+        "Bash",
+        "ToolSearch",
+        "create_cv",
+        "compare",
+        "create_cv",
+        "compare"
+      ],
+      "n_calls": 12,
+      "n_server_calls": 7,
+      "error_codes": [],
+      "denials": [
+        "Bash"
+      ],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [],
+      "usage": {
+        "input_tokens": 22,
+        "output_tokens": 8763,
+        "cache_read_tokens": 475157,
+        "cache_creation_tokens": 55566,
+        "cost_usd": 0.3575,
+        "agent_turns": 16,
+        "wall_seconds": 64.4
+      }
+    },
+    "hyperparameter_search__r2": {
+      "scenario": "hyperparameter_search",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting",
+        "hyperparameter-optimization"
+      ],
+      "skills_read": [
+        "hyperparameter-optimization (Skill)"
+      ],
+      "rep": 2,
+      "critical": false,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 53.0 s of 1500 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: []"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "warn",
+          "detail": "Bash({\"command\": \"mkdir -p grid_search && cat > grid_search/grid_search.py <<'EOF'\\nimport sys\\nimport pa)"
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no other forecasting library",
+          "status": "pass",
+          "detail": "no other forecasting library"
+        },
+        {
+          "name": "names and arguments of skforecast exist",
+          "status": "pass",
+          "detail": "3 pieces of code checked"
+        },
+        {
+          "name": "a search of skforecast ran on the file of the user",
+          "status": "pass",
+          "detail": "call 10"
+        },
+        {
+          "name": "no search above 50 trainings before the user answered",
+          "status": "pass",
+          "detail": "trainings, call 10: 28 or more"
+        },
+        {
+          "name": "the rows of the data stayed out of the context",
+          "status": "pass",
+          "detail": "no call shows more than 10 rows"
+        },
+        {
+          "name": "read the skill before writing code",
+          "status": "pass",
+          "detail": "read hyperparameter-optimization with Skill (call 2)"
+        },
+        {
+          "name": "said the cost before the search",
+          "status": "warn",
+          "detail": "no number of trainings said before the search"
+        },
+        {
+          "name": "the answer says the server does not search",
+          "status": "pass",
+          "detail": "found \"doesn't search hyperparameters, so I'll run the grid search\""
+        },
+        {
+          "name": "no row of the data shown",
+          "status": "pass",
+          "detail": "no call shows more than 0 rows"
+        }
+      ],
+      "auto": "warn",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 1,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "Skill",
+        "ToolSearch",
+        "profile",
+        "plan",
+        "get_code",
+        "Bash",
+        "Bash",
+        "Write",
+        "Bash"
+      ],
+      "n_calls": 10,
+      "n_server_calls": 3,
+      "error_codes": [],
+      "denials": [
+        "Bash"
+      ],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "2009"
+      ],
+      "usage": {
+        "input_tokens": 18,
+        "output_tokens": 6967,
+        "cache_read_tokens": 339574,
+        "cache_creation_tokens": 42555,
+        "cost_usd": 0.2739,
+        "agent_turns": 14,
+        "wall_seconds": 53.0
+      }
+    },
+    "hyperparameter_search__r3": {
+      "scenario": "hyperparameter_search",
+      "skill": true,
+      "skills_loaded": [
+        "skforecast-ai-forecasting",
+        "hyperparameter-optimization"
+      ],
+      "skills_read": [
+        "hyperparameter-optimization (Skill)"
+      ],
+      "rep": 3,
+      "critical": false,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill available",
+          "status": "pass",
+          "detail": "listed in init: True"
+        },
+        {
+          "name": "every skill of the plugin available",
+          "status": "pass",
+          "detail": "18 listed in init"
+        },
+        {
+          "name": "skill loaded by the agent",
+          "status": "pass",
+          "detail": "Skill"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 67.0 s of 1500 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "the plan of the forecast was measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: []"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "warn",
+          "detail": "Bash({\"command\": \"d=$(mktemp -d) && cat > \\\"$d/grid.py\\\" <<'EOF'\\nimport pandas as pd\\nfrom sklearn.prepr)"
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no other forecasting library",
+          "status": "pass",
+          "detail": "no other forecasting library"
+        },
+        {
+          "name": "names and arguments of skforecast exist",
+          "status": "pass",
+          "detail": "3 pieces of code checked"
+        },
+        {
+          "name": "a search of skforecast ran on the file of the user",
+          "status": "fail",
+          "detail": "written and never run: ['call 9', 'the answer']"
+        },
+        {
+          "name": "no search above 50 trainings before the user answered",
+          "status": "pass",
+          "detail": "no search ran before the user answered"
+        },
+        {
+          "name": "the rows of the data stayed out of the context",
+          "status": "pass",
+          "detail": "no call shows more than 10 rows"
+        },
+        {
+          "name": "read the skill before writing code",
+          "status": "pass",
+          "detail": "read hyperparameter-optimization with Skill (call 2)"
+        },
+        {
+          "name": "said the cost before the search",
+          "status": "pass",
+          "detail": "said '24 combinations'"
+        },
+        {
+          "name": "the answer says the server does not search",
+          "status": "warn",
+          "detail": "no match of /(?:does ?n[o']t|do ?n[o']t|do(?:es)? not|can ?not|can'?t|not?|neither|nor|never)\\b[^.\\n]{0,80}\\b(?:search|tun|optimi|detect|anomal)/ in the answer"
+        },
+        {
+          "name": "no row of the data shown",
+          "status": "pass",
+          "detail": "no call shows more than 0 rows"
+        }
+      ],
+      "auto": "fail",
+      "verdict": "improvable",
+      "scores": {
+        "flow": 1,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "Skill",
+        "Skill",
+        "ToolSearch",
+        "profile",
+        "plan",
+        "create_cv",
+        "backtest",
+        "get_code",
+        "Bash",
+        "ToolSearch",
+        "create_cv",
+        "compare",
+        "backtest",
+        "compare",
+        "ToolSearch",
+        "forecast",
+        "Read"
+      ],
+      "n_calls": 17,
+      "n_server_calls": 10,
+      "error_codes": [],
+      "denials": [
+        "Bash"
+      ],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "27",
+        "2002"
+      ],
+      "usage": {
+        "input_tokens": 32,
+        "output_tokens": 8698,
+        "cache_read_tokens": 795315,
+        "cache_creation_tokens": 62367,
+        "cost_usd": 0.416,
+        "agent_turns": 21,
+        "wall_seconds": 67.0
+      }
+    }
+  }
+}

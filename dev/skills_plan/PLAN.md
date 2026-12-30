@@ -113,7 +113,7 @@ Las tres están cerradas.
 | 3. Los textos que llevan a ella | MCP-skills-texts | Fase 2, D55 | S | Hecha ([#199](https://github.com/skforecast/skforecast-ai/pull/199)) |
 | 4. La extensión oficial | MCP-skills-extension | D56; después de la 1 | S | Hecha ([#200](https://github.com/skforecast/skforecast-ai/pull/200)) |
 | 5. La guía y el README | DOCS-skills-or-mcp | Fases 1 a 4 | XS | Hecha ([#201](https://github.com/skforecast/skforecast-ai/pull/201)) |
-| 6. Comprobación final | REL-skills-check | Fases 1 a 5 | S | No empezada |
+| 6. Comprobación final | REL-skills-check | Fases 1 a 5 | S | En curso: check hecho, faltan las pruebas en la app |
 
 Si hubiera que publicar antes de terminar, las fases 1 y 5 tienen sentido solas. La 2 sin la 3,
 no: nadie le diría al agente que la herramienta existe.
@@ -496,6 +496,14 @@ rama. No mergees.
   - Haiku hace también `hyperparameter_search` y `concept_intervals`;
   - sin skills solo se repiten 6 de los 12 escenarios: los otros 6 se midieron en
     `0.7.0-skills-texts` y sus textos no han cambiado.
+
+  Hecho el 2026-12-30: 213 sesiones, informes `0.7.0*` y sus filas en `tools/mcp/README.md`. El
+  único fallo, pasar con código propio el límite del horizonte, está corregido y repetido. Durante
+  el check cambió también, con el sí de Javier:
+  - `get_skill` sirve la skill del servidor, que las instrucciones nombran y Claude Desktop no
+    podía leer;
+  - la descripción de esa skill pide cargarla antes de la primera llamada;
+  - la skill dice cómo guardar y ejecutar el script de una búsqueda.
 - `python tools/release/build_desktop_extension.py --trial N` y probar en la app, en Mac
   (Javier) y en Windows (Joaquín): una previsión, una duda de concepto y una búsqueda de
   hiperparámetros. En el chat de la app es donde `get_skill` importa más y donde no llega ningún

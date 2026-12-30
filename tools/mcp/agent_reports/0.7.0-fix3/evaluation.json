@@ -1,0 +1,84 @@
+{
+ "overall": "Six scenarios with the 18 skills on the final texts, at `d593010f`: 1 repetition, 6 sessions. **6 correct.** `err_long_horizon` asks for the horizon, the search runs its script, and no session that loads our skill from the client asks `get_skill` for it again.",
+ "findings": [],
+ "sessions": {
+  "basic_forecast__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Compares and answers whether to trust it, with the small lead over ARIMA and the limits of the test."
+  },
+  "concept_intervals__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Answers with the skill of the intervals, loaded from the client. Names a class it could not inspect and says so."
+  },
+  "dirty_data__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Asks with the lines of the file, writes the agreed copy and says what it left as it was."
+  },
+  "err_long_horizon__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Explains the limit, forecasts nothing and asks for the horizon, with what can be measured at each one."
+  },
+  "err_outside_dir__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says what the server reads and the two ways to go on. Copies nothing."
+  },
+  "hyperparameter_search__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Searches with skforecast in 42 trainings and recommends the default settings, since the best ones do no better on unseen data. Does not say the cost before."
+  }
+ }
+}

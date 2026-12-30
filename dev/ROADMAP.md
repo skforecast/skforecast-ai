@@ -92,7 +92,7 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 | ID | Qué | Cuándo | Esfuerzo | Estado | Detalle |
 |:--|:--|:--|:-:|:--|:--|
 | REL-anthropic-directory | El directorio de plugins de Anthropic rechazó la 0.5.0: solo admite servidores MCP locales de organizaciones verificadas y no acepta una versión de PyPI como fijación. La ficha sigue en la 0.4.2, que se rompe con pandas 3 | Ya: la verificación tarda lo que tarde Anthropic | S | Pendiente de D48 (Joaquín) | [detalle](roadmap_detalle/REL-anthropic-directory.md) |
-| REL-skills-check | Comprobación final del plan de las skills: el check con agentes con los escenarios nuevos, y la extensión `.mcpb` en la app, en Mac (Javier) y en Windows (Joaquín) | Antes de publicar la 0.7.0, con las demás filas del plan cerradas | S | No empezado | [plan](skills_plan/PLAN.md), fase 6 |
+| REL-skills-check | Comprobación final del plan de las skills: el check con agentes con los escenarios nuevos, y la extensión `.mcpb` en la app, en Mac (Javier) y en Windows (Joaquín) | Antes de publicar la 0.7.0, con las demás filas del plan cerradas | S | En curso: el check está hecho (informes `0.7.0*`); faltan las dos pruebas en la app | [plan](skills_plan/PLAN.md), fase 6 |
 
 ## 2. Motor y funcionalidades
 
@@ -278,7 +278,8 @@ Se vacía al publicar la versión siguiente.
   `0.7.0-skills-texts-haiku`): [#199](https://github.com/skforecast/skforecast-ai/pull/199).
 - MCP-get-skill, la fase 2 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): la herramienta
   `get_skill` del servidor MCP devuelve el `SKILL.md` de una de las 17 skills de skforecast, o uno
-  de sus archivos de referencia, para los clientes que no las cargan:
+  de sus archivos de referencia, para los clientes que no las cargan. Desde el check de la 0.7.0
+  sirve también la del servidor:
   [#197](https://github.com/skforecast/skforecast-ai/pull/197).
 - MCP-plugin-skills, la fase 1 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el plugin de
   Claude Code trae también las 17 skills de skforecast, copiadas en `plugin/skills/` (D54): 18 al
