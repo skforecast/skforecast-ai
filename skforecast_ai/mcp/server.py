@@ -106,6 +106,7 @@ from .models import (
     ObjectKind,
     ObjectList,
     RefinePlanArgs,
+    SERVER_SKILL,
     SkillName,
     SkillResult,
     TargetTransformer,
@@ -126,6 +127,9 @@ if TYPE_CHECKING:
     from ..schemas import ComparisonCost
 
 logger = logging.getLogger("skforecast_ai.mcp")
+
+# Holds the skill of the server, apart from those synced from skforecast.
+_SERVER_SKILLS_DIR = Path(__file__).resolve().parent / "skills"
 
 # Longest summary, code and failure a response carries; the full text goes
 # to a file.
@@ -3998,19 +4002,28 @@ def _build_tools(state: _ServerState) -> list[Tool]:
 
     @_reported
     async def get_skill(
-        name: Annotated[SkillName, Field(description="Name of the skill.")],
+        name: Annotated[SkillName, Field(description=(
+            f"Name of the skill: `{SERVER_SKILL}` is that of this server, the "
+            "others are of skforecast."
+        ))],
         reference: Annotated[str | None, Field(description=(
             "Name of one of the files that `references` of the response "
             "lists, to read it. Null for the SKILL.md, which says what each "
             "one holds: read it first."
         ))] = None,
     ) -> SkillResult:
-        files = skill_references(name)
+        # The skill of the server is not one of those of `load_skill`, which
+        # `ask()` chooses from, and it has no reference files.
+        files = {} if name == SERVER_SKILL else skill_references(name)
         if reference is not None:
             # As the SKILL.md files write their links. What is left is still
             # only compared with the names of the files.
             reference = reference.removeprefix("references/")
-        if reference is None:
+        if reference is None and name == SERVER_SKILL:
+            text = (_SERVER_SKILLS_DIR / name / "SKILL.md").read_text(
+                encoding="utf-8"
+            )
+        elif reference is None:
             text = load_skill(f"{name}{SKILL_MD_ONLY_SUFFIX}")
         elif reference in files:
             text = files[reference].read_text(encoding="utf-8")
@@ -4106,11 +4119,14 @@ def _build_tools(state: _ServerState) -> list[Tool]:
             "no longer keeps is `unknown_id`: create the object again."
         ), read_only=True),
         _StrictTool.build(get_skill, "get_skill", (
-            "Read a skill of skforecast, its guide on one topic with code "
-            "examples: use it for questions about forecasting with skforecast and "
-            "to write the code of what this server does not do, unless your "
-            "client already has that skill and loads it. Returns one "
-            "file per call: the SKILL.md, or one of its `references`."
+            f"Read a skill. `{SERVER_SKILL}` has the workflow and the rules of "
+            "this server: read it before the first call to its other tools. "
+            "The others are the guides of skforecast, each on one topic with "
+            "code examples: use them for questions about forecasting with "
+            "skforecast and to write the code of what this server does not do. "
+            "Not needed for a skill that your client already has and loads. "
+            "Returns one file per call: the SKILL.md, or one of its "
+            "`references`."
         ), read_only=True, needs_core=False),
     ]
 
@@ -4254,7 +4270,7 @@ def _build_server(state: _ServerState, serve_skills: bool = True) -> MCPServer:
             from mcp.extensions.skills.server import Skills
 
             package = Path(__file__).resolve().parent.parent
-            skills = Skills(package / "skills", package / "mcp" / "skills")
+            skills = Skills(package / "skills", _SERVER_SKILLS_DIR)
             return MCPServer(**arguments, extensions=[skills])
         except Exception as exc:
             logger.warning(

@@ -2426,7 +2426,7 @@
   },
   {
     "name": "get_skill",
-    "description": "Read a skill of skforecast, its guide on one topic with code examples: use it for questions about forecasting with skforecast and to write the code of what this server does not do, unless your client already has that skill and loads it. Returns one file per call: the SKILL.md, or one of its `references`.",
+    "description": "Read a skill. `skforecast-ai-forecasting` has the workflow and the rules of this server: read it before the first call to its other tools. The others are the guides of skforecast, each on one topic with code examples: use them for questions about forecasting with skforecast and to write the code of what this server does not do. Not needed for a skill that your client already has and loads. Returns one file per call: the SKILL.md, or one of its `references`.",
     "annotations": {
       "title": null,
       "readOnlyHint": true,
@@ -2439,8 +2439,9 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "description": "Name of the skill.",
+          "description": "Name of the skill: `skforecast-ai-forecasting` is that of this server, the others are of skforecast.",
           "enum": [
+            "skforecast-ai-forecasting",
             "choosing-a-forecaster",
             "autocorrelation-and-lag-selection",
             "feature-engineering",
@@ -2480,7 +2481,7 @@
     },
     "output_schema": {
       "additionalProperties": false,
-      "description": "A file of a skill of skforecast, returned by the `get_skill` tool.\n\nAttributes\n----------\nname : str\n    Name of the skill.\nreference : str, None\n    Reference file whose text it is, or None for the SKILL.md.\ntext : str\n    Whole text of the file.\nreferences : list of str\n    Names of the reference files of the skill, each read with another\n    call. Empty when it has none.\nskforecast_version : str\n    Version of skforecast the skill describes.",
+      "description": "A file of a skill, that of the server or one of skforecast, returned by\nthe `get_skill` tool.\n\nAttributes\n----------\nname : str\n    Name of the skill.\nreference : str, None\n    Reference file whose text it is, or None for the SKILL.md.\ntext : str\n    Whole text of the file.\nreferences : list of str\n    Names of the reference files of the skill, each read with another\n    call. Empty when it has none.\nskforecast_version : str\n    Version of skforecast the skill describes.",
       "properties": {
         "name": {
           "type": "string"

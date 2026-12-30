@@ -283,6 +283,25 @@ def test_read_skill_before_accepts_every_way(tmp_path, call, way):
 
 
 @pytest.mark.parametrize(
+    "step, way",
+    [
+        (("Skill", {"skill": "skforecast-ai-forecasting"}, "ok"), "Skill"),
+        ((GET_SKILL, {"name": "skforecast-ai-forecasting"}, "{}"), "get_skill"),
+        ((GET_SKILL, {"name": "skforecast-ai-forecasting"}, "{}", "error"), ""),
+        ((GET_SKILL, {"name": "prediction-intervals"}, "{}"), ""),
+    ],
+    ids=["client", "server", "failed call", "another skill"],
+)
+def test_skill_way_of_the_skill_of_the_server(tmp_path, step, way):
+    """
+    Test that the skill of the server counts as read with `Skill` or with
+    `get_skill`, and not when the call failed or read another skill.
+    """
+    session = session_of(tmp_path, "basic_forecast", [step])
+    assert session.skill_way == way
+
+
+@pytest.mark.parametrize(
     "step",
     [
         ("Skill", {"skill": "skforecast-ai-forecasting"}, "ok"),

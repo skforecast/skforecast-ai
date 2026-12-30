@@ -39,8 +39,12 @@ ForecasterName = Literal[
 ]
 """Forecasters a plan can name (the keys of `FORECASTER_TASK_TYPES`)."""
 
-SkillName = Literal[tuple(ALL_SKILLS)]
-"""Skills of skforecast that ship with the package, which `get_skill` reads."""
+SERVER_SKILL = "skforecast-ai-forecasting"
+"""Skill of the server itself, with its workflow and its rules."""
+
+SkillName = Literal[(SERVER_SKILL, *ALL_SKILLS)]
+"""Skills that ship with the package, which `get_skill` reads: that of the
+server and those of skforecast."""
 
 # Descriptions of the arguments shared by `plan`, `refine_plan` and the
 # candidates of `compare`, written for the agent: the schema of a tool is
@@ -555,7 +559,8 @@ class FailureResult(BaseModel):
 
 class SkillResult(BaseModel):
     """
-    A file of a skill of skforecast, returned by the `get_skill` tool.
+    A file of a skill, that of the server or one of skforecast, returned by
+    the `get_skill` tool.
 
     Attributes
     ----------

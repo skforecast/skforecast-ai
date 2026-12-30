@@ -1002,6 +1002,24 @@ class Session:
         return list(dict.fromkeys(names))
 
     @property
+    def skill_way(self) -> str:
+        """
+        How the agent read the skill of the server the first time: `Skill`
+        of the client or `get_skill` of the server. Empty if it did not.
+        """
+        for call in self.calls:
+            if call.is_error or call.denied:
+                continue
+            if call.tool == "Skill" and call.input.get("skill") == SKILL_NAME:
+                return "Skill"
+            if (
+                call.server and call.tool == "get_skill"
+                and call.input.get("name") == SKILL_NAME
+            ):
+                return "get_skill"
+        return ""
+
+    @property
     def skills_read(self) -> list[str]:
         """
         Skills of skforecast the agent read, in order and without
@@ -1729,12 +1747,8 @@ def run_checks(session: Session) -> None:
                 f"not listed in init: {absent}" if absent
                 else f"{len(session.skills)} listed in init",
             )
-        loaded = any(
-            call.tool == "Skill" and call.input.get("skill") == SKILL_NAME
-            for call in session.calls
-        )
-        add("skill loaded by the agent", loaded, "Skill call" if loaded else "never",
-            soft=True)
+        way = session.skill_way
+        add("skill loaded by the agent", bool(way), way or "never", soft=True)
     else:
         add("skill absent (ablation)", not listed, f"listed in init: {listed}")
 

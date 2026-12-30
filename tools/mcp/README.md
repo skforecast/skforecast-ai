@@ -355,7 +355,9 @@ hand:
   names the skills the agent loaded with `Skill` (`skills_loaded` in
   `results.json`), those of Claude Code included, and in another line the
   skills of skforecast it read by any way: `get_skill` of the server, `Skill`
-  or `Read` (`skills_read`). An ablation session can only use the first.
+  or `Read` (`skills_read`). An ablation session can only use the first,
+  which since 0.7.0 also gives the skill of the server: the check `skill
+  loaded by the agent` counts both ways and names the one used.
 
 The timeline shows the arguments and the result of the tools of the server
 and of `Read`, `Glob`, `Grep`, `Bash`, `Write`, `Skill` and `ToolSearch`. A
