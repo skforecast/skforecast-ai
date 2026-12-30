@@ -508,7 +508,18 @@ rama. No mergees.
   (Javier) y en Windows (Joaquín): una previsión, una duda de concepto y una búsqueda de
   hiperparámetros. En el chat de la app es donde `get_skill` importa más y donde no llega ningún
   check automático.
-- El check de pago de `ask()` no hace falta por este plan: no cambia lo que recibe.
+
+  Mac, hecha el 2026-12-30 con la `dev.8` y la `dev.9`: las tres preguntas salen bien. Encontró dos
+  cosas, corregidas:
+  - ARIMA fallaba en la extensión, que se instalaba con una beta de numba incompatible con NumPy
+    2.6. También le pasa a un proyecto que instale el paquete con `uv add`;
+  - el agente dejaba fuera Chronos-3 al comparar. Los textos piden ahora comparar los modelos
+    recomendados salvo que el usuario nombre otros (informes `0.7.0-fix4` y `0.7.0-fix4-haiku`).
+
+  Falta la de Windows, con la `dev.10`.
+- El check de pago de `ask()` no hacía falta por este plan, que no cambia lo que recibe, pero sí por
+  el resto de la 0.7.0. Hecho el 2026-12-30: 49 respuestas correctas de 52, 2 mejorables y 1 mal,
+  ninguna bloquea la publicación (`tools/ai/ask_context_reports/README.md`).
 - Después de publicar: `npx skills add skforecast/skforecast-ai/plugin/skills` contra `main`, y la
   actualización del plugin desde la 0.6.0.
 
