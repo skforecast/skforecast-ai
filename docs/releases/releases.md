@@ -38,6 +38,8 @@ The main changes in this release are:
 
 + MCP server: `backtest`, `compare` and `forecast` with `test_size` carry a new `ObservedExogNotice` when a model uses exogenous variables. It names the columns and says that the error was measured with their actual values, so it only holds if you will know them when you forecast. See the [MCP API][mcp] ([#186](https://github.com/skforecast/skforecast-ai/pull/186)).
 
++ MCP server: `uvx "skforecast-ai-mcp[foundation]"` starts the server with the backend of Chronos-3, so `compare` includes it. It is optional because it installs PyTorch. See [Foundation models and licenses][mcp-guide-foundation].
+
 
 **Changed**
 
@@ -851,6 +853,7 @@ First public release. `skforecast-ai` wraps the [`skforecast`](https://skforecas
 [exceptions]: ../api/exceptions.md
 [mcp]: ../api/mcp.md
 [mcp-guide]: ../user-guides/mcp-server.md
+[mcp-guide-foundation]: ../user-guides/mcp-server.md#foundation-models-and-licenses
 [mcp-guide-skills]: ../user-guides/mcp-server.md#the-server-the-skills-or-both
 [mcp-guide-warehouse]: ../user-guides/mcp-server.md#data-in-a-warehouse
 [cli-guide]: ../user-guides/cli-usage.md

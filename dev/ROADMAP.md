@@ -133,7 +133,6 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
 | MCP-observed-exog-notice | Decir también en Python y la CLI que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir: una frase en la explicación, no un `warning` | P2 | | S | El aviso del servidor está hecho (sección 12). La frase cambia lo que lee el LLM: goldens y check de pago (C3) | AGENTS punto 1 |
-| MCP-launcher-foundation | Un extra opcional en el lanzador, `skforecast-ai-mcp[foundation]`, para que `compare` no deje fuera a Chronos-3 | P2 | | S | El aviso de `compare` ya da la orden de `uvx` (sección 12). Falta el extra. En la demanda de Victoria, Chronos-3 da 206 frente a 313. No se incluye por defecto (D52) | AGENTS punto 2.4 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada. `mcp` 2.4 ya quita los `title` (MCP-skills-extension) | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
 | DIST-desktop-extension | Extensión `.mcpb` para la app de escritorio de Claude: lo que queda por comprobar en Windows | P3 | | XS | La extensión está hecha (sección 12) y probada en Mac y Windows. Falta un Windows sin `vcruntime140_threads.dll` (la guía da el remedio sin haberlo probado), la primera descarga de Chronos-3 y la pestaña Chat | D53 |
@@ -205,9 +204,8 @@ Nada abierto.
 Del plan de las skills, acordado para la 0.7.0 (Javier, 2026-12-28), solo queda la comprobación
 final, REL-skills-check (sección 1). Lo demás:
 
-1. MCP-launcher-foundation: el extra opcional del lanzador.
-2. REC-weekly-baseline y REC-weekly-candidate (C2).
-3. MCP-observed-exog-notice: la frase en Python y la CLI, con la pasada de pago de C3.
+1. REC-weekly-baseline y REC-weekly-candidate (C2).
+2. MCP-observed-exog-notice: la frase en Python y la CLI, con la pasada de pago de C3.
 
 ### P3 y P4
 
@@ -256,6 +254,10 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- MCP-launcher-foundation: el extra opcional `skforecast-ai-mcp[foundation]` instala el servidor
+  con Chronos-3 (D52). Probado en un Mac con los paquetes de la rama y una caché de uv vacía:
+  `compare` incluye a Chronos-3 junto a LightGBM, sin choques, y el primer arranque tarda 6,6 s
+  frente a 5,1 s. En Linux no se ha medido.
 - DOCS-skills-or-mcp, la fase 5 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): la guía del MCP
   dice cuándo usar el servidor, las skills o los dos, y en qué clientes vienen ya las skills. Una
   sola nota de versión para las cinco fases: [#201](https://github.com/skforecast/skforecast-ai/pull/201).
@@ -300,7 +302,7 @@ Se vacía al publicar la versión siguiente.
 - MCP-launcher-foundation, el aviso: `compare` sin `candidates` da un `MissingDependencyNotice`
   con la orden de pip y la de `uvx --with` para todos los paquetes que faltan (Chronos-3 y
   XGBoost). El resumen es el de la librería y sigue nombrando solo `pip install`: el aviso dice
-  cuál vale. Queda el extra opcional (sección 4):
+  cuál vale:
   [#186](https://github.com/skforecast/skforecast-ai/pull/186).
 - BUG-macos-libomp: en un Mac sin Homebrew, LightGBM no encontraba la librería libomp. En
   macOS, el servidor MCP (con el lanzador o con `skforecast-ai mcp`) y toda la CLI se relanzan

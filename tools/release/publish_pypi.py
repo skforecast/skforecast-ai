@@ -133,6 +133,12 @@ def _read_version() -> tuple[str, dict, dict]:
             f"skforecast-ai-mcp depends on {launcher['dependencies']}, "
             f"expected [{pin!r}]"
         )
+    extras = {"foundation": [f"skforecast-ai[foundation]=={version}"]}
+    if launcher.get("optional-dependencies") != extras:
+        raise CheckError(
+            f"skforecast-ai-mcp has the extras "
+            f"{launcher.get('optional-dependencies')}, expected {extras}"
+        )
     if project["requires-python"] != launcher["requires-python"]:
         raise CheckError(
             f"requires-python differs: {project['requires-python']!r} and "
@@ -144,7 +150,6 @@ def _read_version() -> tuple[str, dict, dict]:
 def cmd_version(args: argparse.Namespace) -> None:
     """Check the versions and, for a rehearsal, turn them into `.devN`."""
     version, project, _ = _read_version()
-    pin = f"skforecast-ai[mcp]=={version}"
     if args.rehearsal:
         # The canonical form writes the dev segment last, as `.devN`.
         rehearsal = f"{version.split('.dev')[0]}.dev{args.rehearsal}"
@@ -156,11 +161,12 @@ def cmd_version(args: argparse.Namespace) -> None:
         _replace_once(
             LAUNCHER_PYPROJECT, r'^version = "[^"]+"$', f'version = "{rehearsal}"'
         )
-        _replace_once(
-            LAUNCHER_PYPROJECT,
-            re.escape(f'"{pin}"'),
-            f'"skforecast-ai[mcp]=={rehearsal}"',
-        )
+        for extra in ("mcp", "foundation"):
+            _replace_once(
+                LAUNCHER_PYPROJECT,
+                re.escape(f'"skforecast-ai[{extra}]=={version}"'),
+                f'"skforecast-ai[{extra}]=={rehearsal}"',
+            )
         print(f"Rehearsal of {version} as {rehearsal}")
         version = rehearsal
 

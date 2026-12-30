@@ -27,6 +27,14 @@ As the entry of an MCP client:
 }
 ```
 
+To compare with Chronos-3 too, a foundation model that needs no training, start it with the extra `foundation`:
+
+```bash
+uvx "skforecast-ai-mcp[foundation]" --allow-dir /absolute/path/to/project
+```
+
+It is optional because it installs PyTorch: more than 2.6 GB on Linux. Run it once in a terminal with `--help` before you add it to a client, so the first start does not time out.
+
 The setup of each client, the tools, every option and what the server does with your data are in [MCP server for coding agents](https://ai.skforecast.org/stable/user-guides/mcp-server.html).
 
 ## What this package is

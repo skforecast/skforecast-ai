@@ -87,7 +87,7 @@ Pick the tab of your agent. Every setup gives the server one directory, `--allow
     !!! warning "The plugin can read every CSV file of your project"
         The allowed directory is the project you open in Claude Code, the directory you start it in: `--allow-project-dir` reads it from the environment variable `CLAUDE_PROJECT_DIR`, which Claude Code sets. That includes an export of credentials or of personal data saved as `.csv`, whose values an error or a summary can quote. The server does not start in your home directory or in the root of a disk: open Claude Code in the folder of the project.
 
-    To pass other options (another directory, `--allow-model`, `HF_HUB_OFFLINE`, or the backend of a foundation model with `uvx --with`), add the server by hand instead and disable the plugin: with both, two servers run. For every project (`--scope user`):
+    To pass other options (another directory, `--allow-model`, `HF_HUB_OFFLINE`, or [Chronos-3](#foundation-models-and-licenses)), add the server by hand instead and disable the plugin: with both, two servers run. For every project (`--scope user`):
 
     ```bash
     claude mcp add --scope user skforecast-ai -- uvx --from "skforecast-ai[mcp]" skforecast-ai mcp --allow-dir /absolute/path/to/project
@@ -433,6 +433,18 @@ The data never travels whole to the agent, and the agent's language model sees w
 
 The server reads the license of each foundation model from skforecast. By default it only runs the models whose license does not restrict commercial use, whose weights are not gated and whose provider requires no account of its own. The others need `--allow-model` with their prefix, once you have read and accepted their license. So does a model for which skforecast gives no license information.
 
+**To run Chronos-3**, the default model, the server needs its backend, which installs PyTorch (more than 2.6 GB on Linux). The extension of Claude Desktop includes it. In the other setups, `compare` leaves Chronos-3 out until you add the extra `foundation`:
+
+- With the command `uvx --from "skforecast-ai[mcp]"`, write `skforecast-ai[mcp,foundation]` instead of `skforecast-ai[mcp]`.
+- With the launcher, which the button of VS Code uses, write `skforecast-ai-mcp[foundation]` instead of `skforecast-ai-mcp`.
+- The plugin of Claude Code cannot change its command. Disable it and add the server by hand, which reads the same project:
+
+    ```bash
+    claude mcp add --scope user skforecast-ai -- uvx "skforecast-ai-mcp[foundation]" --allow-project-dir
+    ```
+
+Before you connect the client, run `uvx "skforecast-ai-mcp[foundation]" --help` once in a terminal (or the command of your setup): the download may take longer than the client waits for the server.
+
 | Model | Model ID prefix | Runs by default | License |
 |:--|:--|:--|:--|
 | Chronos-3 (the default model) | `amazon/chronos-3` | Yes | |
@@ -501,7 +513,7 @@ A failed call returns an error whose text is `Error executing tool <name>: ` fol
 - The server reads files of at most `--max-file-mb` (256 MB by default), counted also on the content of a `.gz` file, and a horizon (`steps`) longer than the longest series is rejected when the plan is built.
 - Ids live while the server runs. An id of a previous run, or of an object removed to stay within `--max-objects` and `--max-memory-mb`, gives `unknown_id` saying which.
 - A summary, a script or a failure longer than 20,000 characters is cut in the response; the full text is written to the output directory.
-- Foundation models (`ForecasterFoundation`) need their backend package where the server runs: Chronos-3, the default, needs `chronos-forecasting` 3.0 or later (the `foundation` extra). Without it, `backtest` and `forecast` answer `missing_dependency`, whose hint gives the `pip install` command and the `--with` option of `uvx`.
+- Foundation models (`ForecasterFoundation`) need their backend package where the server runs: Chronos-3, the default, needs `chronos-forecasting` 3.0 or later (the `foundation` extra, see [Foundation models and licenses](#foundation-models-and-licenses)). Without it, `backtest` and `forecast` answer `missing_dependency`, whose hint gives the `pip install` command and the `--with` option of `uvx`.
 - The script of a forecast with future exogenous values reads them from the file of `exog_path`, by its path, as it reads the data: with its separator, decimal mark, thousands separator, encoding and date format, as `forecast` read it. For data without dates, the rows of the file are the steps of the horizon, in order; a first column without a name (the index that `to_csv()` writes) holds their positions, which must follow the last row of the data.
 
 ---

@@ -47,8 +47,9 @@ def _launcher_module():
 
 def test_mcp_registry_versions_match_pyproject():
     """
-    Test that the version of the launcher, its pin of `skforecast-ai[mcp]`
-    and the versions of the registry entry and of its package are the
+    Test that the version of the launcher, its pins of `skforecast-ai[mcp]`
+    and, in the extra `foundation`, of `skforecast-ai[foundation]`, and the
+    versions of the registry entry and of its package are the
     version of pyproject.toml, so an entry never starts another server.
     """
     version = _version(ROOT / "pyproject.toml")
@@ -57,9 +58,13 @@ def test_mcp_registry_versions_match_pyproject():
     dependencies = re.search(
         r"^dependencies = \[\n(.*?)^\]", launcher, flags=re.MULTILINE | re.DOTALL
     ).group(1)
+    foundation = re.search(
+        r"^foundation = \[\n(.*?)^\]", launcher, flags=re.MULTILINE | re.DOTALL
+    ).group(1)
 
     assert _version(LAUNCHER / "pyproject.toml") == version
     assert dependencies.split() == [f'"skforecast-ai[mcp]=={version}",']
+    assert foundation.split() == [f'"skforecast-ai[foundation]=={version}",']
     assert server["version"] == version
     assert [p["version"] for p in server["packages"]] == [version]
 

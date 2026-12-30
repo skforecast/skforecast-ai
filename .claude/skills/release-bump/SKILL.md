@@ -26,8 +26,8 @@ Replace the old version with the new one in:
 - `plugin/.claude-plugin/plugin.json` (`version`)
 - `plugin/.mcp.json` (the `skforecast-ai-mcp==X.Y.Z` pin)
 - `.claude-plugin/marketplace.json` (`version`, twice)
-- `packages/skforecast-ai-mcp/pyproject.toml` (`version` and the
-  `skforecast-ai[mcp]==X.Y.Z` pin)
+- `packages/skforecast-ai-mcp/pyproject.toml` (`version` and the pins
+  `skforecast-ai[mcp]==X.Y.Z` and `skforecast-ai[foundation]==X.Y.Z`)
 - `server.json` (`version`, twice)
 - `packages/desktop-extension/manifest.json` (`version`) and
   `packages/desktop-extension/pyproject.toml` (`version` and the two pins)

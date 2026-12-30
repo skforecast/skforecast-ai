@@ -37,6 +37,13 @@ dependencies = [
     "skforecast-ai[mcp]==0.7.0",
 ]
 
+# Optional, because it installs PyTorch: more than 2.6 GB on Linux, which
+# does not fit in the time a client waits for the first start.
+[project.optional-dependencies]
+foundation = [
+    "skforecast-ai[foundation]==0.7.0",
+]
+
 [project.urls]
 Homepage = "https://ai.skforecast.org/stable/user-guides/mcp-server.html"
 Repository = "https://github.com/skforecast/skforecast-ai"

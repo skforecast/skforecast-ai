@@ -125,7 +125,7 @@ El orden está en la sección 9 del roadmap.
    - hecho: que el aviso de `compare` use el texto con `uvx --with` que ya tienen los errores
      (`install_advice`). El resumen de `compare` es el de la librería y sigue proponiendo solo
      `pip install`; el aviso dice que esa orden no sirve con `uvx`;
-   - pendiente: un extra opcional en el lanzador, `uvx "skforecast-ai-mcp[foundation]"`. Quien
+   - hecho: un extra opcional en el lanzador, `uvx "skforecast-ai-mcp[foundation]"`. Quien
      usa el plugin tiene que añadir el servidor a mano.
 
    Medido para el artículo py84 (bicis por horas, 147 bloques de 36 horas, MAE): Chronos-3 small
