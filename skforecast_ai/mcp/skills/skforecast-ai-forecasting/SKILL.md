@@ -37,7 +37,8 @@ and a `metric` of `plan` of your own can list it.
    problem an error reports.
 2. `plan(profile_id, steps, ...)`: `steps` is the horizon in observations
    (12 for a year of monthly data), at most the length of the longest
-   series. When the user gives no horizon (or no target, and more than one
+   series. When the user asks for more, say so, ask which horizon they want
+   and stop there: no shorter forecast meanwhile. When the user gives no horizon (or no target, and more than one
    column could be it), ask; if you assume one, say so before the
    results. Leave the other arguments out to take the recommendation; set
    them only when the user asks (the schema says what each one does).
@@ -263,7 +264,10 @@ user asks for that, or for anything else about forecasting that the server
 does not do, say so in one sentence and go on with skforecast code (next
 section): do not stop there, and do not present a `compare` as the search.
 What stays with the server is what it does: a forecast, a backtest or a
-comparison needs no code of yours.
+comparison needs no code of yours. A limit of the server is not something it
+does not do: when it refuses a horizon longer than the history, a model by
+its license or a file outside its directory, tell the user and let them
+decide, and never pass the limit with code, not even in a script for them.
 
 Neither the server nor the skforecast skills detect anomalies: say so, offer
 what the server does and stop there. Do not do it another way, by hand from

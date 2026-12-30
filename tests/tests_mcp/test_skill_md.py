@@ -248,7 +248,11 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
         "once",
         "its error lists the columns of the file, so never guess a target to "
         "see them",
+        "When the user asks for more, say so, ask which horizon they want and "
+        "stop there",
         "When the user gives no horizon",
+        "A limit of the server is not something it does not do",
+        "never pass the limit with code, not even in a script for them",
         "stop and do not run it: tell the user the number of fits and the "
         "cheaper strategies",
         "asking to retrain regularly is not that choice",

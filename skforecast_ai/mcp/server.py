@@ -2055,8 +2055,10 @@ def _check_steps(steps: Any, profile: Any, argument: str) -> None:
             code    = "invalid_argument",
             field   = argument,
             hint    = (
-                f"Ask the user which horizon they want, of at most {longest} "
-                f"and usually far fewer: do not choose one for them."
+                f"Stop and ask the user which horizon they want, of at most "
+                f"{longest} and usually far fewer: do not choose one for them, "
+                f"run a shorter one meanwhile nor pass this limit with code of "
+                f"your own."
             ),
             details = {"steps": steps, "longest_series": longest},
         )

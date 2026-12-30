@@ -71,7 +71,8 @@ ESTIMATOR_KWARGS_DESCRIPTION = (
 )
 STEPS_DESCRIPTION = (
     "Forecast horizon: number of steps ahead to predict, from 1 to the length "
-    "of the longest series (12 for a year of monthly data)."
+    "of the longest series (12 for a year of monthly data). If the user asks for "
+    "more, stop and ask them which horizon they want."
 )
 INTERVAL_DESCRIPTION = (
     "Prediction interval as two quantiles [lower, upper] with 0 < lower < "
