@@ -498,7 +498,7 @@ def test_security_foundation_kwargs_outside_the_allowlist_in_refine_and_compare(
     )
 
 
-RESTRICTED_MODELS = [info.default_model_id for info in restricted_adapters()]
+RESTRICTED_MODELS = [info.model_id for info in restricted_adapters()]
 
 
 def test_security_restricted_models_are_the_documented_ones():
@@ -518,7 +518,7 @@ def test_security_restricted_models_are_the_documented_ones():
         "h2oai/timeh2o-v1",
         "yhatlabs/ChakraTS-OS-10M",
     ]
-    assert [info.default_model_id for info in permissive_adapters()] == [
+    assert [info.model_id for info in permissive_adapters()] == [
         "autogluon/chronos-2-small",
         "amazon/chronos-3-small",
         "google/timesfm-2.5-200m-pytorch",
