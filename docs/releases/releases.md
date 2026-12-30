@@ -74,6 +74,8 @@ The main changes in this release are:
 
 + The skills of skforecast that [<code>ForecastingAssistant.ask()</code>][assistant] reads were wrong about missing values: they said that every forecaster rejects them by default and that series of different lengths need `dropna_from_series=True`. They now match skforecast 0.28.0, and include a complete script from the data file to the forecast ([#198](https://github.com/skforecast/skforecast-ai/pull/198)).
 
++ In a project managed with uv, `uv add skforecast-ai` could install a beta of numba that does not work with NumPy 2.6, released on 2026-12-28. ARIMA then failed with `module 'numpy' has no attribute 'row_stack'`, and `compare` ranked the other models without it. Installs with `pip` or `uvx` were not affected.
+
 
 ## 0.6.0 <small>Dec 18, 2026</small> { id="0.6.0" }
 
