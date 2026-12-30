@@ -69,7 +69,11 @@ and a `metric` of `plan` of your own can list it.
    from the data, with a baseline that repeats past values: the best of
    up to four tried on the same folds, named after what it repeats
    (`Baseline (last week)`). `links.best_plan_id` is the plan of the
-   winner. Without `candidates` it runs the forecasters the profile
+   winner. Leave `candidates` out unless the user names models or settings
+   to compare, or finds the full comparison too expensive: a list of your
+   own can miss the best model. If you pass one, tell the user which
+   recommended models it leaves out.
+   Without `candidates` it runs the forecasters the profile
    recommends for the family of the data (with several series,
    ForecasterRecursiveMultiSeries and ForecasterFoundation), or the
    estimators of the recommended forecaster when that leaves one, without
@@ -427,6 +431,9 @@ before fixing a problem they have not agreed to.
 
 `ForecasterFoundation` forecasts with a pre-trained model, without
 training. Its default model is Chronos-3 (`amazon/chronos-3-small`).
+Run it like any other candidate, without asking first: that its weights may
+have to be downloaded is no reason to leave it out, only something to
+mention with the results when a notice says so.
 Each of the others has its own license and size, so tell the user which
 model, its license and that it downloads its weights before you choose
 one; never switch models on your own. State a license only as a response
