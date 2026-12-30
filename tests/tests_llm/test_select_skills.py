@@ -869,7 +869,7 @@ def test_select_skills_every_adapter_of_skforecast_is_recognized_in_a_question()
         reference = f"adapter-{info.adapter.removesuffix('Adapter').lower()}.md"
         questions = [
             ADAPTER_QUESTIONS[info.adapter],
-            f"Is {info.default_model_id} a good choice?",
+            f"Is {info.model_id} a good choice?",
             *[f"Can I use {prefix} instead?" for prefix in info.model_id_prefixes],
         ]
         for question in questions:
@@ -881,7 +881,7 @@ def test_select_skills_every_adapter_of_skforecast_is_recognized_in_a_question()
         of_plan = select_skills(
             task_type        = "foundation",
             question         = "general question",
-            foundation_model = info.default_model_id,
+            foundation_model = info.model_id,
         )
         assert of_plan == [f"{FOUNDATION_COMMON}+{reference}"]
 
