@@ -489,6 +489,13 @@ rama. No mergees.
 
 - El check con agentes de la versión, que ya es obligatorio (`tools/mcp/README.md`), con los
   escenarios nuevos y las 18 skills. Sustituye a repetir los de las fases 1 y 3.
+  Antes de lanzarlo (Javier, 2026-12-30):
+  - la skill aclara que la copia corregida que acepta el usuario se puede escribir con cualquier
+    herramienta: 2 de 3 `dirty_data` no la terminaban, ni en `0.6.1` ni en `0.7.0-skills-texts`;
+  - escenario nuevo `baseline_wins`, donde ni LightGBM ni Ridge ganan al baseline;
+  - Haiku hace también `hyperparameter_search` y `concept_intervals`;
+  - sin skills solo se repiten 6 de los 12 escenarios: los otros 6 se midieron en
+    `0.7.0-skills-texts` y sus textos no han cambiado.
 - `python tools/release/build_desktop_extension.py --trial N` y probar en la app, en Mac
   (Javier) y en Windows (Joaquín): una previsión, una duda de concepto y una búsqueda de
   hiperparámetros. En el chat de la app es donde `get_skill` importa más y donde no llega ningún

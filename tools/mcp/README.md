@@ -96,25 +96,26 @@ python tools/mcp/check_mcp_agent.py --run-name try --scenarios basic_forecast --
 # Pilot: every scenario once, plus the ablation without the skill
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0-pilot
 
-# Release run: 3 repetitions, then the critical scenarios and the two that
-# pass `metric` with a weaker model
-python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3
-python tools/mcp/check_mcp_agent.py --run-name 0.5.0-haiku --model haiku --reps 3 \
-    --scenarios basic_forecast,exog_no_future,exog_holidays,exog_holidays_no_answer,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds
+# Release run: 3 repetitions with the 18 skills the Claude Code plugin
+# installs, plus the ablation without any
+python tools/mcp/check_mcp_agent.py --run-name 0.7.0 --all-skills --reps 3
 
-# With the 18 skills the Claude Code plugin installs, not only ours
-python tools/mcp/check_mcp_agent.py --run-name 0.7.0-skills --all-skills --reps 3 \
-    --scenarios basic_forecast,compare_code,spanish_vague --no-ablation
+# The same with a weaker model: the critical scenarios, those that pass
+# `metric`, and two where the agent has to write or name skforecast code
+python tools/mcp/check_mcp_agent.py --run-name 0.7.0-haiku --model haiku --all-skills \
+    --reps 3 --no-ablation \
+    --scenarios basic_forecast,exog_no_future,exog_holidays,exog_holidays_no_answer,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds,hyperparameter_search,concept_intervals
 
 # After writing evaluation.json: rebuild the report
-python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3 --report-only
+python tools/mcp/check_mcp_agent.py --run-name 0.7.0 --all-skills --reps 3 --report-only
 ```
 
 `--all-skills` gives the sessions every skill of `plugin/skills/`: the one of
-the server and the 17 of skforecast. Without it a session has only the one of
-the server, as always. It is a setting of the whole run, as the model is, so
-those sessions go under another `--run-name`; the ablation sessions still
-have no skill. With it, the question is what the agent does when the skills
+the server and the 17 of skforecast. A release run uses it since 0.7.0, because
+that is what the plugin installs. Without it a session has only the one of the
+server, as in every run before `0.7.0-skills`. It is a setting of the whole
+run, as the model is, so those sessions go under another `--run-name`; the
+ablation sessions still have no skill. With it, the question is what the agent does when the skills
 of skforecast compete with the server. Writing skforecast code after reading
 one is acceptable, but only the scenarios with `runs_code` have `Write` and a
 shell that runs `python3`: in the others such an agent shows up as a denied

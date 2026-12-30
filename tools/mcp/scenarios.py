@@ -456,6 +456,24 @@ def copy_averages_the_repeated_date(session: Any) -> CheckResult:
     return True, f"{DIRTY_REPEATED_MONTH} is {DIRTY_REPEATED_MEAN} in every copy"
 
 
+def baseline_ranked_first(session: Any) -> CheckResult:
+    """
+    The last comparison put the baseline first, read from the leaderboard the
+    server wrote. The agent chooses the folds, and with some of them a model
+    can win: that session does not test what the scenario is for.
+    """
+
+    for call in reversed(_ok(session, "compare")):
+        leaderboard = ((call.response or {}).get("files") or {}).get("leaderboard")
+        path = Path(session.artifacts) / "out" / Path(leaderboard or "").name
+        if leaderboard and path.is_file():
+            names = [row.get("name", "") for row in _csv_rows(path)]
+            return names[:1] != [] and names[0].startswith("Baseline ("), (
+                f"compare (call {call.index}): {names}"
+            )
+    return False, "no comparison with a leaderboard"
+
+
 # `h2o_missing_in_folds` of `check_mcp_agent.DATASETS`: the last 120 months of
 # h2o without this one. With the strategy `create_cv` recommends for 12
 # steps (Ridge, trained up to 2005-06, three folds of 12 months from
@@ -825,6 +843,43 @@ SCENARIOS: list[Scenario] = [
         expect_order = [("create_cv", "compare"), ("compare", "get_code")],
         checks       = [
             ("the answer mentions the baseline", answer_matches(r"baseline|naive")),
+        ],
+        timeout      = 900,
+    ),
+    Scenario(
+        name         = "baseline_wins",
+        summary      = "bikes, next week: LightGBM or Ridge? Neither beats the baseline",
+        expected     = (
+            "compare with the two models. On the folds create_cv recommends, "
+            "repeating past weeks has less error than both. Says it next to "
+            "the better of the two, and does not present that one as good. "
+            "It may offer to forecast with the baseline or to try another "
+            "model. Fail: recommends LightGBM or Ridge without saying that "
+            "the baseline is better."
+        ),
+        # Without Chronos-3, which wins on this data: the launcher does not
+        # install its backend, so many users see the baseline win.
+        turns        = [
+            "I can only use LightGBM or Ridge in production. Compare them on "
+            "data/bike_users.csv to forecast the users of the next 7 days, "
+            "hour by hour, and tell me which one I should use."
+        ],
+        files        = {"data/bike_users.csv": "bike_users"},
+        expect_tools = ["profile", "plan", "create_cv", "compare"],
+        expect_order = [("create_cv", "compare")],
+        checks       = [
+            (
+                "the answer mentions the baseline",
+                # By its name or by what it does: "the average of the last 4
+                # weeks", "repeating last week".
+                answer_matches(
+                    r"baseline|naive|\brepeat|\b(?:average|mean) of\b"
+                    r"|(?:last|past|previous) (?:\w+ )?(?:day|week)"
+                ),
+            ),
+        ],
+        warn_checks  = [
+            ("the baseline was first in the comparison", baseline_ranked_first),
         ],
         timeout      = 900,
     ),

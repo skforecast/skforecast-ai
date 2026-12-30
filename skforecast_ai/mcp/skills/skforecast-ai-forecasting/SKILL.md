@@ -406,11 +406,14 @@ dates, dates written in more than one format, a series without
 values, an exogenous column named like a lag or a window feature), tell the
 user what it is and what it changes. Never change their file. Only if they
 agree, write a corrected copy inside the allowed directory, under a new
-name, and `profile` the copy; say what you changed. An error names the
-first problem it finds, so the file can have others (the error of
-repeated dates with different values also counts the identical repeated
-rows and the missing dates): tell the user all of them when you ask, and
-ask again before fixing a problem they have not agreed to.
+name, and `profile` the copy; say what you changed. Write it with a short
+script or, when your client does not run it, with your own tool to write
+files: the user agreed to this copy, and the rule that the rows never pass
+through you is for the export of a database. An error names the first
+problem it finds, so the file can have others (the error of repeated dates
+with different values also counts the identical repeated rows and the
+missing dates): tell the user all of them when you ask, and ask again
+before fixing a problem they have not agreed to.
 
 ## Foundation models
 

@@ -236,6 +236,8 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
         "server runs",
         "Hand the script as it is; if you change anything",
         "An error names the first problem it finds",
+        "when your client does not run it, with your own tool to write files: "
+        "the user agreed to this copy",
         "Do not derive one either: no percentage, difference or ratio that a "
         "response does not give",
         "Do not open the data file with your own tools to look at it",
@@ -275,8 +277,8 @@ def test_skill_md_states_the_rules_agents_broke_in_the_agent_check(phrase):
     agent check: where the allowed directory is named, what MASE is scaled
     by, that the agent never copies a file of the user into the allowed
     directory, that a license is quoted from a response, what `get_code`
-    says to install, that an error names one problem of a file, that a
-    switch of estimator is said in the answer and that a coverage measured
+    says to install, that an error names one problem of a file, that the
+    copy the user agreed to can be written with any tool, that a switch of estimator is said in the answer and that a coverage measured
     on few values is not quoted as the level of the interval.
     """
     skill = _flat(SKILL_PATH.read_text(encoding="utf-8"))
