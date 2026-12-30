@@ -243,6 +243,7 @@ of every report: it is context each user pays for.
     | `tee` | `-a`, `--append` | files written |
     | `test`, `[ ]` | `-e`, `-f`, `-s` or `-d` with one file, `!` before them | file read |
     | `exit` | none | a number |
+    | `set` | `-C -e -u`, `-o noclobber`, `-o pipefail` | none |
     | `awk`, if the scenario allows it | `-F C`, `-v VAR=VALUE` (no program with `system`, `getline`, a `|` that is not `||`, or `>` before a quote, a name, a `$` or a parenthesis: `print > $1` writes into the file a field names, and a comparison `$2 > $3` is refused with it) | program, files read (no `VAR=VALUE`) |
     | `mkdir`, if the scenario allows it | `-p` | folders of the workspace, not configuration |
     | `curl`, if the scenario allows it | `-s -S -L -f`, `-o FILE`, `--silent`, `--show-error`, `--location`, `--fail`, `--output` | `http://` or `https://` addresses |

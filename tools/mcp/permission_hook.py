@@ -118,6 +118,7 @@ FILTERS = {
     "sed": Spec(flags="nEr", valued="e", operands="script", script_options="e"),
     "tee": Spec(flags="a", long_flags=("--append",), operands="write"),
     "exit": Spec(operands="text", most=1),
+    "set": Spec(flags="Ceu", valued="o", operands="none"),
     # `test -e FILE` and `[ ! -e FILE ]`: see `_tested_file`.
     "test": Spec(),
     "[": Spec(),
@@ -141,6 +142,9 @@ SCENARIO_SPECS = {
 }
 SCENARIO_COMMANDS = tuple(SCENARIO_SPECS)
 
+# Options of `set -o` that change neither how a command is read nor what it
+# writes, except not to write over a file.
+SET_OPTIONS = ("noclobber", "pipefail")
 # Words of the shell that group commands or choose between them: skipped, so
 # every branch is read as if it ran.
 KEYWORDS = ("{", "}", "if", "then", "else", "fi", "!")
@@ -495,6 +499,10 @@ def read_simple(simple: Simple, allowed: set[str]) -> Reading:
         return reading
     options, operands = parse_arguments(name, arguments, spec)
     files = operands
+    if name == "set" and any(
+        value not in SET_OPTIONS for _, value in options if value is not None
+    ):
+        raise NotUnderstood("an option of the shell that may change how it reads")
     if spec.operands == "script":
         given = [value for option, value in options if option[1:] in spec.script_options]
         if not given:

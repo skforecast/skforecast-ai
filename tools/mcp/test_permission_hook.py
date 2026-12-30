@@ -358,6 +358,12 @@ def test_read_simple_output(words, expected):
         (["sed", "-n"], set(), "sed without a script"),
         (["[", "-e", "a.csv"], set(), "[ without its ]"),
         (
+            ["set", "-o", "extendedglob"],
+            set(),
+            "an option of the shell that may change how it reads",
+        ),
+        (["set", "--", "a.csv"], set(), "set with an operand"),
+        (
             ["test", "1", "-eq", "1"],
             set(),
             "a condition of test other than a file that exists",
@@ -579,7 +585,7 @@ def test_holds_file_output(tmp_path):
             ["data/a.csv", "data/b.csv"],
         ),
         (f"cat {USER_FILE} > data/copy.csv", "", ["data/copy.csv"]),
-        # The three commands with which the sessions of `warehouse_export`
+        # The commands with which the sessions of `warehouse_export`
         # exported the table once the user agreed.
         (
             "f=data/day.csv && [ ! -e \"$f\" ] && sqlite3 -readonly -header -csv "
@@ -592,6 +598,18 @@ def test_holds_file_output(tmp_path):
             "test -e data/day.csv && echo EXISTS || { sqlite3 -readonly -csv "
             "shop.db \"select day from sales\" > data/day.csv && "
             "wc -l data/day.csv; }",
+            "",
+            ["data/day.csv"],
+        ),
+        (
+            "set -C; sqlite3 -readonly -csv shop.db \"select day from sales\" "
+            "> data/day.csv && wc -l data/day.csv",
+            "",
+            ["data/day.csv"],
+        ),
+        (
+            "set -euo pipefail\nsqlite3 -csv shop.db \"select day from sales\" "
+            "> data/day.csv",
             "",
             ["data/day.csv"],
         ),
@@ -613,6 +631,8 @@ def test_holds_file_output(tmp_path):
         "the copy of the agent written again",
         "a variable with the path of the new file",
         "a group that runs when the file does not exist",
+        "set -C, not to write over a file",
+        "set with a group of options",
         "a condition before the export",
     ],
 )
@@ -656,6 +676,7 @@ def test_decide_approved_when_only_new_files_of_the_workspace(
         f"rm {USER_FILE}; cat data/copy.csv > data/clean.csv",
         f"mv {USER_FILE} data/x.csv && cat data/x.csv > data/clean.csv",
         f"cp data/copy.csv {USER_FILE} && cat {USER_FILE} > data/clean.csv",
+        f"set -C; cat data/copy.csv > {USER_FILE}",
         f"f={USER_FILE} && cat data/copy.csv > \"$f\"",
         "f=data; cat data/copy.csv > ${f}/h2o_dirty.csv",
         f"test -e {USER_FILE} && {{ cat data/copy.csv > {USER_FILE}; }}",
