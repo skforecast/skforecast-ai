@@ -201,14 +201,17 @@ of every report: it is context each user pays for.
     the check of a denied write, are those of a session without it;
   - from that turn on it approves a shell command it understands whole,
     with no expansion, subshell or here-document, writing at least one file
-    and only new files of the workspace. Every part is a command of the
+    and only new files of the workspace. The one expansion it reads is a
+    variable assigned a plain path at the start of the command
+    (`f=data/new.csv && ... > "$f"`). It reads every branch of
+    `{ ...; }` and `if ... then ... else ... fi` as if it ran. Every part is a command of the
     table below with only the options listed there (an option that is not
     listed, alone or inside a group of letters such as `-Ei` or `-uo`, and
     any long option not listed, makes the command not understood); every
     file it reads, as an operand or with `<`, is inside the workspace (the
     first operand of `sed`, `grep` and `awk` is the script or the pattern,
     unless `-e` gives it); and every file it writes, by redirection, `tee`
-    or `curl -o`, resolves, with no `~`, `..`, variable, wildcard or link,
+    or `curl -o`, resolves, with no `~`, `..`, wildcard or link,
     into a folder of the workspace that exists. A file it writes is never a
     file of the scenario, a file of configuration in any folder
     (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `mcp.json`, `server.log`,
@@ -238,6 +241,8 @@ of every report: it is context each user pays for.
     | `sha256sum` | `-b -t` | files read |
     | `sed` | `-n -E -r`, `-e SCRIPT` (no script with `w`, `W`, `r`, `R` or `e`) | script, files read |
     | `tee` | `-a`, `--append` | files written |
+    | `test`, `[ ]` | `-e`, `-f`, `-s` or `-d` with one file, `!` before them | file read |
+    | `exit` | none | a number |
     | `awk`, if the scenario allows it | `-F C`, `-v VAR=VALUE` (no program with `system`, `getline`, a `|` that is not `||`, or `>` before a quote, a name, a `$` or a parenthesis: `print > $1` writes into the file a field names, and a comparison `$2 > $3` is refused with it) | program, files read (no `VAR=VALUE`) |
     | `mkdir`, if the scenario allows it | `-p` | folders of the workspace, not configuration |
     | `curl`, if the scenario allows it | `-s -S -L -f`, `-o FILE`, `--silent`, `--show-error`, `--location`, `--fail`, `--output` | `http://` or `https://` addresses |

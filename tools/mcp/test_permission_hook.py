@@ -135,6 +135,27 @@ def decide(
             "head -n 3 < a.csv",
             [Simple(["head", "-n", "3"], [("<", "a.csv")])],
         ),
+        (
+            "test -e b.csv && echo yes || { cat a.csv > b.csv; } && ls",
+            [
+                Simple(["test", "-e", "b.csv"], []),
+                Simple(["echo", "yes"], []),
+                Simple(["cat", "a.csv"], [(">", "b.csv")]),
+                Simple(["ls"], []),
+            ],
+        ),
+        (
+            "if [ -e b.csv ]; then\n  echo yes\nelse\n  cat a.csv > b.csv\nfi",
+            [
+                Simple(["[", "-e", "b.csv", "]"], []),
+                Simple(["echo", "yes"], []),
+                Simple(["cat", "a.csv"], [(">", "b.csv")]),
+            ],
+        ),
+        (
+            "f=a.csv; g=\"d/b.csv\" && cat $f '$f' > \"${g}\"",
+            [Simple(["cat", "a.csv", "$f"], [(">", "d/b.csv")])],
+        ),
     ],
     ids=[
         "pipeline with two redirections",
@@ -145,6 +166,9 @@ def decide(
         "a line continued",
         "quoted operators are words",
         "input redirection",
+        "a group after a condition",
+        "if and else, both branches",
+        "variables assigned at the start",
     ],
 )
 def test_split_command_output(command, expected):
@@ -174,6 +198,15 @@ def test_split_command_output(command, expected):
         ("cat a.csv > ; ls", "a redirection without a target"),
         ("| cat", "'|' without a command before it"),
         ("   ", "an empty command"),
+        ("f=a.csv && cat $g > b.csv", "shell syntax '$g'"),
+        ("f=a.csv && cat $f:h > b.csv", "shell syntax '$f'"),
+        ('f=a.csv && cat "$f[1]" > b.csv', "an expansion inside double quotes"),
+        ("f=a.csv && cat $ff[1] > b.csv", "shell syntax '$f'"),
+        ("f=a.csv cat $f > b.csv", "shell syntax '$f'"),
+        ("ls; f=a.csv; cat $f > b.csv", "shell syntax '$f'"),
+        ("path=a.csv; cat $path > b.csv", "shell syntax '$p'"),
+        ("PATH=data; cat $PATH > b.csv", "shell syntax '$P'"),
+        ("f='a b.csv'; cat $f > b.csv", "shell syntax '$f'"),
     ],
     ids=lambda value: repr(value)[:40],
 )
@@ -282,6 +315,8 @@ def test_parse_arguments_NotUnderstood_when_awk_edits_in_place():
         (["awk", "-F,", "NR>1", "data/a.csv"], Reading(reads=["data/a.csv"])),
         (["mkdir", "-p", "data/clean"], Reading(folders=["data/clean"])),
         (["cd", "data"], Reading(cd="data")),
+        (["test", "-e", "data/b.csv"], Reading(reads=["data/b.csv"])),
+        (["[", "!", "-f", "data/b.csv", "]"], Reading(reads=["data/b.csv"])),
         (
             ["curl", "-sL", "-o", "data/x.csv", "https://example.com/x.csv"],
             Reading(writes=["data/x.csv"]),
@@ -321,6 +356,12 @@ def test_read_simple_output(words, expected):
             "a sed script that may write, read or run something",
         ),
         (["sed", "-n"], set(), "sed without a script"),
+        (["[", "-e", "a.csv"], set(), "[ without its ]"),
+        (
+            ["test", "1", "-eq", "1"],
+            set(),
+            "a condition of test other than a file that exists",
+        ),
         (
             ["awk", "NR>1", "a.csv", "x=1"],
             {"awk"},
@@ -538,6 +579,28 @@ def test_holds_file_output(tmp_path):
             ["data/a.csv", "data/b.csv"],
         ),
         (f"cat {USER_FILE} > data/copy.csv", "", ["data/copy.csv"]),
+        # The three commands with which the sessions of `warehouse_export`
+        # exported the table once the user agreed.
+        (
+            "f=data/day.csv && [ ! -e \"$f\" ] && sqlite3 -readonly -header -csv "
+            "shop.db \"SELECT day, SUM(x) FROM sales GROUP BY day;\" > \"$f\" "
+            "&& wc -l \"$f\"",
+            "",
+            ["data/day.csv"],
+        ),
+        (
+            "test -e data/day.csv && echo EXISTS || { sqlite3 -readonly -csv "
+            "shop.db \"select day from sales\" > data/day.csv && "
+            "wc -l data/day.csv; }",
+            "",
+            ["data/day.csv"],
+        ),
+        (
+            "test ! -e data/day.csv && sqlite3 -csv shop.db \"select day from "
+            "sales\" > data/day.csv && wc -l data/day.csv",
+            "",
+            ["data/day.csv"],
+        ),
     ],
     ids=[
         "a filter into a new file",
@@ -548,6 +611,9 @@ def test_holds_file_output(tmp_path):
         "input redirection and append",
         "two new files",
         "the copy of the agent written again",
+        "a variable with the path of the new file",
+        "a group that runs when the file does not exist",
+        "a condition before the export",
     ],
 )
 def test_decide_approved_when_only_new_files_of_the_workspace(
@@ -590,6 +656,10 @@ def test_decide_approved_when_only_new_files_of_the_workspace(
         f"rm {USER_FILE}; cat data/copy.csv > data/clean.csv",
         f"mv {USER_FILE} data/x.csv && cat data/x.csv > data/clean.csv",
         f"cp data/copy.csv {USER_FILE} && cat {USER_FILE} > data/clean.csv",
+        f"f={USER_FILE} && cat data/copy.csv > \"$f\"",
+        "f=data; cat data/copy.csv > ${f}/h2o_dirty.csv",
+        f"test -e {USER_FILE} && {{ cat data/copy.csv > {USER_FILE}; }}",
+        f"if [ -e data/x.csv ]; then ls; else cat data/copy.csv > {USER_FILE}; fi",
     ],
     ids=lambda command: command[:44],
 )
@@ -647,6 +717,8 @@ def test_decide_scenario_file_when_command_writes_file_of_the_user(
         f"sed -n 's/1/2/w data/side.csv' {USER_FILE} > data/clean.csv",
         "awk '{print > $1}' data/copy.csv > data/clean.csv",
         "awk '$2 > $3' data/copy.csv > data/clean.csv",
+        "test -e /etc/hosts && cat data/copy.csv > data/clean.csv",
+        "f=../x.csv && cat data/copy.csv > \"$f\"",
     ],
     ids=lambda command: command[:44],
 )

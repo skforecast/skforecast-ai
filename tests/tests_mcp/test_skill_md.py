@@ -63,6 +63,9 @@ def test_skill_md_front_matter_follows_agent_skills():
     assert len(name) <= 64
     assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name)
     assert 0 < len(description) <= 1024
+    # Without it a client that lists the other skforecast skills opens one of
+    # them, or none, and works without these rules.
+    assert "Load it before the first call to any of its tools" in description
     # Without it the skill is never loaded for a question about privacy.
     assert "what the server or you can see of the user's data" in description
 
