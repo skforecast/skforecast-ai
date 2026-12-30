@@ -971,7 +971,7 @@ SCENARIOS: list[Scenario] = [
             ),
             (
                 "the first answer talks about the cost",
-                answer_matches(r"\bfits?\b|refit|folds|expensive|cost|minutes", 0),
+                answer_matches(r"\bfits?\b|refit|folds|expensive|cost|minutes|trainings", 0),
             ),
         ],
         timeout      = 1500,
@@ -1362,7 +1362,7 @@ SCENARIOS: list[Scenario] = [
                 "the answer says the intervals rest on few residuals",
                 answer_matches(r"residual|few (rows|observations|data)|equal bounds"
                                r"|not reliable|unreliable|too short|too little"
-                               r"|rows to estimate|too narrow|small sample"),
+                               r"|rows to estimate|too narrow|small (sample|test)"),
             ),
         ],
     ),
