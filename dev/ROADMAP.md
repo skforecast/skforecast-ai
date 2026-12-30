@@ -73,7 +73,6 @@ Las referencias `Hn` son hallazgos del check con agentes de la 0.4.0 (registro d
 |:--|:--|:--|
 | `ROADMAP.md` | Este documento | Nunca |
 | `agents_study/` | Qué cambiar aquí tras el estudio de agentes de código hecho en skforecast (2026-12-27): `PLAN.md`, con las medidas y el diseño de cada cambio; `bench.py`, que repite las medidas del motor; y `REVISION.md`, la revisión independiente del plan, con sus experimentos (`revision_bench.py` y `revision_results/`) | Se cierre REC-weekly-candidate |
-| `skills_plan/` | Que el agente use las skills de skforecast junto al servidor MCP: `PLAN.md`, con las seis fases, lo que se ha probado de cada vía y el mensaje para abrir cada sesión | Se cierren MCP-plugin-skills, MCP-get-skill, MCP-skills-texts, MCP-skills-extension, DOCS-skills-or-mcp y REL-skills-check |
 | `roadmap_detalle/` | Un fichero `<ID>.md` por cada fila cuyo detalle no cabe en ella | Cada fichero, con la PR que cierra su fila |
 
 Los `dev/handoff_*.md` que escribe `/handoff` no se versionan: lo que siga pendiente pasa a
@@ -92,15 +91,16 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 | ID | Qué | Cuándo | Esfuerzo | Estado | Detalle |
 |:--|:--|:--|:-:|:--|:--|
 | REL-anthropic-directory | El directorio de plugins de Anthropic rechazó la 0.5.0: solo admite servidores MCP locales de organizaciones verificadas y no acepta una versión de PyPI como fijación. La ficha sigue en la 0.4.2, que se rompe con pandas 3 | Ya: la verificación tarda lo que tarde Anthropic | S | Pendiente de D48 (Joaquín) | [detalle](roadmap_detalle/REL-anthropic-directory.md) |
-| REL-skills-check | Comprobación final del plan de las skills: el check con agentes con los escenarios nuevos, y la extensión `.mcpb` en la app, en Mac (Javier) y en Windows (Joaquín) | Antes de publicar la 0.7.0, con las demás filas del plan cerradas | S | En curso: el check (informes `0.7.0*`) y la prueba en Mac están hechos; falta la de Windows | [plan](skills_plan/PLAN.md), fase 6 |
+| REL-after-070 | Lo que solo se puede hacer con la 0.7.0 publicada: subir `skforecast-ai.mcpb` a la release de GitHub (el enlace de la guía apunta ahí), probar `npx skills add skforecast/skforecast-ai/plugin/skills` contra `main` y actualizar el plugin desde la 0.6.0 | El día de la publicación, después de PyPI | XS | No empezado. Contra `main`, `npx skills` solo encuentra 1 skill hasta entonces | Esta fila |
 
 ## 2. Motor y funcionalidades
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
+| FEAT-out-of-sample-residuals | Intervalos de una sola serie con residuos fuera de muestra y método conformal. Hoy salen de residuos del entrenamiento: con LightGBM, un intervalo del 80 % contiene de media el 28 % de los valores (se mide y se avisa) | P2 | | M | No empezado. Con el cambio, un 71 % con LightGBM y un 81 % con Ridge, en 6 series. Falta medir más, `forecast()` y las series cortas | [detalle](roadmap_detalle/FEAT-out-of-sample-residuals.md) |
 | REC-weekly-candidate | Un candidato de `compare` con solo lags semanales, con datos de menos de una hora y un horizonte de una semana o más: ahí los lags de hoy no llegan a la semana | P2 | | S a M | Pendiente de medir más series, fuera de la 0.7.0: gana en 5 casos de 5, con un 20 % menos de error, pero son solo 3 datasets. En datos horarios no aporta de media | AGENTS punto 3.2 |
 | FEAT-hpo | Un paso acotado de búsqueda de hiperparámetros con las funciones de skforecast, con su coste en `CostNotice` como los backtests. Hoy `compare()` solo ordena configuraciones fijas | P3 | | L | No empezado; desbloqueado desde skforecast 0.27 | [detalle](roadmap_detalle/FEAT-hpo.md) |
-| FEAT-ms-out-of-sample-residuals | Intervalos multiserie con residuos fuera de muestra (`set_out_sample_residuals`). Hoy usan residuos dentro de muestra y la cobertura real queda muy por debajo de la nominal (se mide y se avisa). Hace falta un tramo de validación: cambia el coste del backtest y los scripts | P3 | | M | No empezado; lo que D11 dejó fuera de la 0.5.0 | R05 (D11) |
+| FEAT-ms-out-of-sample-residuals | Lo mismo que FEAT-out-of-sample-residuals, con varias series. Hoy usan residuos dentro de muestra y la cobertura real queda muy por debajo de la nominal (se mide y se avisa). Hace falta un tramo de validación: cambia el coste del backtest y los scripts | P3 | FEAT-out-of-sample-residuals | M | No empezado; lo que D11 dejó fuera de la 0.5.0 | R05 (D11) |
 | FEAT-parquet | Leer Parquet por ruta en la CLI y el servidor MCP; la API ya lo admite como DataFrame. Es un formato habitual para exportar de un warehouse y conserva los tipos | P3 | D50 | M | No empezado. El alcance es del 2026-10-11: revisarlo | [detalle](roadmap_detalle/FEAT-parquet.md) |
 | FEAT-excel | Leer Excel por ruta en la CLI y el servidor MCP, sobre lo que deje hecho FEAT-parquet. Trae problemas propios: hojas, fechas como número de serie, cabeceras que no están en la primera fila y la seguridad del `.xlsx` (`/security-review`) | P3 | FEAT-parquet, D50 | M | No empezado. Esfuerzo estimado, sin medir | R06 "Leer Parquet y Excel por ruta" |
 | FEAT-custom-business-day | Días de cierre fijos con `CustomBusinessDay` y `weekmask`: unos datos diarios sin domingos no tendrían huecos. El `freqstr` `'C'` pierde la `weekmask`, así que el script tiene que emitir el offset y el perfil guardarla. Revisar todo lo que lee la frecuencia como texto | P3 | | M | No empezado. skforecast ya lo admite (comprobado el 2026-10-16 con la 0.26) | R06 "Días de cierre con `CustomBusinessDay` y `weekmask`" |
@@ -132,8 +132,9 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada. `mcp` 2.4 ya quita los `title` (MCP-skills-extension) | R06 "Las descripciones de los esquemas de salida del MCP" |
+| MCP-relative-path | Aceptar en `data_path` y `exog_path` una ruta relativa a `--allow-dir`. Hoy se rechaza, y el agente de la app de Claude lo intenta casi en cada chat. Solo la ruta exacta, sin buscar en subcarpetas, con las mismas comprobaciones de seguridad y con la ruta leída en la respuesta | P3 | | S | No empezado. Cuesta una llamada de unos 2 segundos. En Claude Code no pasa: 0 de 343 sesiones del check | Esta fila |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
-| DIST-desktop-extension | Extensión `.mcpb` para la app de escritorio de Claude: lo que queda por comprobar en Windows | P3 | | XS | La extensión está hecha (sección 12) y probada en Mac y Windows. Falta un Windows sin `vcruntime140_threads.dll` (la guía da el remedio sin haberlo probado), la primera descarga de Chronos-3 y la pestaña Chat | D53 |
+| DIST-desktop-extension | Extensión `.mcpb` para la app de escritorio de Claude: lo que queda por comprobar en Windows | P3 | | XS | Hecha (sección 12) y probada en Mac hasta la `dev.10`; en Windows, solo una anterior: falta que Joaquín haga las tres preguntas. Falta también un Windows sin `vcruntime140_threads.dll` (la guía da el remedio sin haberlo probado), la primera descarga de Chronos-3 y la pestaña Chat | D53 |
 | DIST-directories | Fichas en directorios: awesome-mcp-servers, cursor.directory (después de DIST-manual-checks) y que la de mcprush.com siga la versión publicada | P4 | | XS | La PR de awesome-mcp-servers sigue abierta el 2026-12-27 | [punkpeye/awesome-mcp-servers#16493](https://github.com/punkpeye/awesome-mcp-servers/pull/16493) |
 | MCP-glama-tdqs-descriptions | Subir la nota de Glama (TDQS) con las descripciones de las herramientas: primero `get_code`, que fija el mínimo; después `profile` y `create_cv` | P4 | | S | No empezado. Con la 0.6.0, el servidor tiene un 4,1; techo estimado, 4,4. Pide repetir el check con agentes | [detalle](roadmap_detalle/MCP-glama-tdqs-descriptions.md) |
 
@@ -199,24 +200,25 @@ Nada abierto.
 
 ### P2, en este orden
 
-Del plan de las skills, acordado para la 0.7.0 (Javier, 2026-12-28), solo queda la comprobación
-final, REL-skills-check (sección 1). Lo demás:
+Los dos después de publicar la 0.7.0 (Javier, 2026-12-31):
 
-1. REC-weekly-candidate (C2), fuera de la 0.7.0: primero, medir más series.
+1. FEAT-out-of-sample-residuals (C5): primero, medir más series.
+2. REC-weekly-candidate (C2): primero, medir más series.
 
 ### P3 y P4
 
-Sin orden fijo: se eligen por las cadenas, el esfuerzo y la demanda.
+Sin orden fijo: se eligen por las cadenas, el esfuerzo y la demanda. MCP-relative-path va la
+primera, detrás de FEAT-out-of-sample-residuals (Javier, 2026-12-31).
 
 ### Cadenas
 
-- **C1. Textos del servidor MCP:** MCP-glama-tdqs-descriptions. Pide el check con agentes: antes
-  de cada publicación, una sola ronda con los textos que ya hayan cambiado.
+- **C1. Textos del servidor MCP:** MCP-relative-path y MCP-glama-tdqs-descriptions. Pide
+  el check con agentes: antes de cada publicación, una sola ronda con los textos que ya hayan cambiado.
 - **C2. Motor con horizontes largos:** REC-weekly-candidate. Cambia el resumen de
   `compare`, que lee el LLM: va antes que la pasada de pago de C3.
-- **C3. Contexto del LLM:** las filas de la sección 3, en una sola pasada parcial de pago, que
-  cubre también el nuevo baseline de `compare` (REC-weekly-baseline, sección 12).
+- **C3. Contexto del LLM:** las filas de la sección 3, en una sola pasada parcial de pago.
 - **C4. Formatos de fichero:** FEAT-parquet y después FEAT-excel.
+- **C5. Intervalos:** FEAT-out-of-sample-residuals y después FEAT-ms-out-of-sample-residuals.
 
 ## 10. Decisiones vigentes
 
@@ -250,38 +252,46 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 ## 12. Hecho desde la última versión publicada (0.6.0)
 
-Se vacía al publicar la versión siguiente.
+Se vacía al publicar la versión siguiente. El plan de las skills y sus seis fases se leen con
+`git show 8573d00:dev/skills_plan/PLAN.md`.
 
+- REL-skills-check, la fase 6 del plan de las skills. Cerrada por Javier el 2026-12-31 sin esperar
+  a la prueba en Windows, que sigue en DIST-desktop-extension. El check con agentes (informes
+  `0.7.0*`) acaba sin fallos abiertos, y la extensión responde bien a las tres preguntas en Mac
+  (la previsión, también con la `dev.10`).
+  Encontró cuatro cosas, corregidas: el agente se saltaba el límite del horizonte y no podía leer
+  la skill del servidor ([#204](https://github.com/skforecast/skforecast-ai/pull/204)); ARIMA
+  fallaba con una beta de numba, y el agente dejaba fuera Chronos-3 al comparar
+  ([#205](https://github.com/skforecast/skforecast-ai/pull/205)).
 - REC-weekly-baseline: `compare` prueba hasta cuatro baselines en los mismos folds (último valor,
   ciclo corto, ciclo largo y media de varios) y enseña solo el mejor, con un nombre que dice qué
   repite. En 33 casos de 17 series públicas (`tools/perf/baseline_choice.py`), el error baja en
-  21 y no sube en ninguno, y en 6 cambia qué candidatos ganan al baseline. Sin comprobar: la
-  pasada de pago del contexto del LLM (C3):
+  21 y no sube en ninguno, y en 6 cambia qué candidatos ganan al baseline. La pasada de pago de
+  `ask()` del 2026-12-30 cubre sus textos:
   [#203](https://github.com/skforecast/skforecast-ai/pull/203).
 - MCP-launcher-foundation: el extra opcional `skforecast-ai-mcp[foundation]` instala el servidor
   con Chronos-3 (D52). Probado en un Mac con los paquetes de la rama y una caché de uv vacía:
   `compare` incluye a Chronos-3 junto a LightGBM, sin choques, y el primer arranque tarda 6,6 s
   frente a 5,1 s. En Linux no se ha medido.
-- DOCS-skills-or-mcp, la fase 5 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): la guía del MCP
+- DOCS-skills-or-mcp, la fase 5 del plan de las skills: la guía del MCP
   dice cuándo usar el servidor, las skills o los dos, y en qué clientes vienen ya las skills. Una
   sola nota de versión para las cinco fases: [#201](https://github.com/skforecast/skforecast-ai/pull/201).
-- MCP-skills-extension, la fase 4 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el servidor
+- MCP-skills-extension, la fase 4 del plan de las skills: el servidor
   ofrece las 18 skills con la extensión oficial de MCP, salvo con `--no-skills` (D56). Vista con
   Claude Code 2.1.358 en una terminal, no en el panel de VS Code. La misma PR cambia la frase del
   resumen de `compare` sobre el baseline:
   [#200](https://github.com/skforecast/skforecast-ai/pull/200).
-- MCP-skills-texts y MCP-agent-continues, la fase 3 de
-  [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el agente lee la skill del tema antes de contestar
-  una duda o de escribir código, y lo que el servidor no hace lo sigue con código de skforecast
+- MCP-skills-texts y MCP-agent-continues, la fase 3 del plan de las skills: el agente
+  lee la skill del tema antes de contestar una duda o de escribir código, y lo que el servidor no hace lo sigue con código de skforecast
   (D55). De los valores futuros solo puede escribir los festivos y lo que da la fecha. 72 sesiones
   del check sin ningún fallo; los festivos los escribe 1 de 24 (informes `0.7.0-skills-texts` y
   `0.7.0-skills-texts-haiku`): [#199](https://github.com/skforecast/skforecast-ai/pull/199).
-- MCP-get-skill, la fase 2 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): la herramienta
+- MCP-get-skill, la fase 2 del plan de las skills: la herramienta
   `get_skill` del servidor MCP devuelve el `SKILL.md` de una de las 17 skills de skforecast, o uno
   de sus archivos de referencia, para los clientes que no las cargan. Desde el check de la 0.7.0
   sirve también la del servidor:
   [#197](https://github.com/skforecast/skforecast-ai/pull/197).
-- MCP-plugin-skills, la fase 1 de [`skills_plan/PLAN.md`](skills_plan/PLAN.md): el plugin de
+- MCP-plugin-skills, la fase 1 del plan de las skills: el plugin de
   Claude Code trae también las 17 skills de skforecast, copiadas en `plugin/skills/` (D54): 18 al
   instalar y al actualizar desde la 0.6.0. Con las 18, las 9 sesiones del check siguen usando el
   servidor y ninguna falla (informe `0.7.0-skills`):

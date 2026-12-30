@@ -142,7 +142,7 @@ precedente medido: en el check de la 0.4.0, haiku escribió valores futuros en 4
 en 0 de 6 después de endurecer estos textos (fila `0.4.0-fix1-haiku` del registro de
 `tools/mcp/README.md`). Repetirlo también con haiku. Los dos escenarios son `exog_holidays` y
 `exog_holidays_no_answer`; el criterio y las órdenes están en la fase 3 de
-[`skills_plan/PLAN.md`](../skills_plan/PLAN.md).
+`git show 8573d00:dev/skills_plan/PLAN.md`.
 
 ### 3. El motor con datos de menos de una hora y horizontes largos
 
