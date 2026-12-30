@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import Any, NamedTuple
 import numpy as np
 import pandas as pd
+from skforecast.model_selection import TimeSeriesFold
 from .._constants import (
     BASELINE_FORECASTERS,
     COMPARE_FIT_BUDGET,
@@ -30,11 +31,16 @@ from ..exceptions import InvalidInputError, InvalidInputTypeError
 from .interval_coverage import interval_label
 from ..rendering._helpers import _ESTIMATOR_DEFAULTS
 from ..recommendation import (
+    BASELINE_NAME_PREFIX,
+    BaselineOption,
     baseline_missing_values_note,
+    baseline_rule,
     count_estimator_fits,
     count_inference_windows,
     count_trainings,
-    select_baseline_config,
+    first_training_length,
+    select_baseline_options,
+    with_baseline_config,
 )
 from ..schemas import (
     CANDIDATE_CONFIG_KEYS,
@@ -400,6 +406,35 @@ def strategy_candidate_config(plan: ForecastPlan) -> CandidateConfig:
     return config
 
 
+def keep_baseline_config(plan: ForecastPlan, source: ForecastPlan) -> ForecastPlan:
+    """
+    Give a baseline plan that `plan()` rebuilt from another one the `offset`
+    and `n_offsets` of that one, which `plan()` does not take.
+
+    Parameters
+    ----------
+    plan : ForecastPlan
+        Plan built by `plan()`.
+    source : ForecastPlan
+        Plan it was rebuilt from.
+
+    Returns
+    -------
+    plan : ForecastPlan
+        `plan` as it is when either of them is not a baseline, or when the
+        offset of `source` is not a number of steps.
+    """
+
+    if plan.task_type != "baseline" or source.task_type != "baseline":
+        return plan
+    offset = source.forecaster_kwargs.get("offset")
+    n_offsets = source.forecaster_kwargs.get("n_offsets", 1)
+    if not isinstance(offset, int) or not isinstance(n_offsets, int):
+        return plan
+
+    return with_baseline_config(plan, offset=offset, n_offsets=n_offsets)
+
+
 def _is_default_value(value: object, default: object) -> bool:
     """
     Whether an estimator keyword argument holds its default value. `1` is
@@ -529,7 +564,7 @@ def add_strategy_candidate(
 
     config = strategy_candidate_config(strategy_plan)
     try:
-        rebuilt = build_plan(config)
+        rebuilt = keep_baseline_config(build_plan(config), strategy_plan)
     except Exception:
         # It fails again when it runs, and its row records why.
         return [*candidates, (STRATEGY_PLAN_NAME, config)], STRATEGY_PLAN_NAME, None
@@ -616,7 +651,9 @@ def match_strategy_plan(
         return None, note
 
     try:
-        rebuilt = build_plan(strategy_candidate_config(strategy_plan))
+        rebuilt = keep_baseline_config(
+            build_plan(strategy_candidate_config(strategy_plan)), strategy_plan
+        )
     except Exception:
         rebuilt = None
     if rebuilt is not None:
@@ -806,7 +843,10 @@ def add_baseline_candidate(
     candidates: list[tuple[str, CandidateConfig]],
     profile: ForecastingProfile,
     interval: list[float] | None = None,
-) -> tuple[list[tuple[str, CandidateConfig]], str | None, str | None]:
+    cv: TimeSeriesFold | None = None,
+) -> tuple[
+    list[tuple[str, CandidateConfig]], str | None, str | None, list[BaselineOption]
+]:
     """
     Append the `ForecasterEquivalentDate` baseline to the candidates.
 
@@ -818,6 +858,12 @@ def add_baseline_candidate(
     passed a `ForecasterEquivalentDate` candidate, that one is the baseline
     and nothing is appended.
 
+    Only one row is appended, whatever the number of baselines that
+    `compare()` tries for it (`select_baseline_options()`). Which of them it
+    is depends on their errors, so with several the row has a provisional
+    name that says how many they are, `'Baseline (best of 4)'`, until
+    `compare()` tries them.
+
     Parameters
     ----------
     candidates : list of tuple of (str, CandidateConfig)
@@ -826,6 +872,9 @@ def add_baseline_candidate(
         Shared profile used for every candidate.
     interval : list of float, default None
         Prediction interval of the comparison, already validated.
+    cv : TimeSeriesFold, default None
+        Shared strategy, whose first training window leaves out the
+        baselines that do not fit in it. None leaves none out.
 
     Returns
     -------
@@ -833,18 +882,22 @@ def add_baseline_candidate(
         Candidates with the baseline appended last when it applies.
     baseline_name : str, None
         Name of the baseline candidate, or None when there is none.
+        Provisional when there are several `options`.
     note : str, None
         Sentence explaining why no baseline was added, or None.
+    options : list of BaselineOption
+        Baselines to try for the row appended, from the simplest to the
+        least simple. Empty when nothing was appended.
 
     Raises
     ------
     ValueError
-        If a candidate already uses the name reserved for the baseline.
+        If the name of a candidate starts as those of the baselines.
     """
 
     for name, config in candidates:
         if config.get("forecaster") in BASELINE_FORECASTERS:
-            return candidates, name, None
+            return candidates, name, None, []
 
     # An unknown forecaster has no family; it fails on its own when run,
     # so it says nothing about whether the baseline is comparable.
@@ -861,7 +914,7 @@ def add_baseline_candidate(
             "so it cannot be ranked against multi-series or multivariate "
             "candidates."
         )
-        return candidates, None, note
+        return candidates, None, note, []
 
     missing_note = baseline_missing_values_note(profile.data_profile)
     if missing_note is not None:
@@ -869,7 +922,7 @@ def add_baseline_candidate(
             f"No baseline: {missing_note}. Impute the target to compare "
             f"the candidates against it."
         )
-        return candidates, None, note
+        return candidates, None, note, []
 
     if interval is not None and not is_symmetric_interval(interval):
         note = (
@@ -878,23 +931,35 @@ def add_baseline_candidate(
             f"{interval}. Pass a symmetric interval, such as [0.1, 0.9], to "
             f"compare the candidates against it."
         )
-        return candidates, None, note
+        return candidates, None, note, []
 
-    forecaster_kwargs, _ = select_baseline_config(profile.data_profile)
-    if forecaster_kwargs["offset"] == 1:
-        baseline_name = "Baseline (naive)"
-    else:
-        baseline_name = "Baseline (seasonal naive)"
+    for name, _ in candidates:
+        if name.startswith(BASELINE_NAME_PREFIX):
+            raise InvalidInputError(
+                f"The candidate name '{name}' is reserved: the names that "
+                f"start with '{BASELINE_NAME_PREFIX}' are those of the "
+                f"baseline. Rename the candidate or pass `baseline=False`.",
+                field = "candidates",
+            )
 
-    if baseline_name in {name for name, _ in candidates}:
-        raise InvalidInputError(
-            f"The candidate name '{baseline_name}' is reserved for the "
-            f"baseline. Rename the candidate or pass `baseline=False`.",
-            field = "candidates",
-        )
-
+    n_train = None
+    if cv is not None:
+        try:
+            n_train = first_training_length(
+                cv, "ForecasterEquivalentDate", profile.data_profile
+            )
+        except (ValueError, TypeError):
+            # A strategy that cannot be split fails the checks of every
+            # candidate, with its own message.
+            pass
+    options = select_baseline_options(profile.data_profile.frequency, n_train)
+    baseline_name = (
+        options[0].name if len(options) == 1
+        else f"{BASELINE_NAME_PREFIX}best of {len(options)})"
+    )
     baseline_config: CandidateConfig = {"forecaster": "ForecasterEquivalentDate"}
-    return [*candidates, (baseline_name, baseline_config)], baseline_name, None
+
+    return [*candidates, (baseline_name, baseline_config)], baseline_name, None, options
 
 
 def compare_sort_key(
@@ -1176,6 +1241,7 @@ def build_comparison_explanation(
     cv_explanation: str,
     baseline_name: str | None = None,
     baseline_note: str | None = None,
+    baselines_tried: list[str] | None = None,
     backend_note: str | None = None,
     budget_note: str | None = None,
     strategy_row: str | None = None,
@@ -1208,6 +1274,9 @@ def build_comparison_explanation(
         and by how much the best one does (see `_baseline_sentence()`).
     baseline_note : str, default None
         Sentence explaining why no baseline was added, appended as is.
+    baselines_tried : list of str, default None
+        Names of the baselines tried on the folds. When the baseline is the
+        best of several, the summary says so and names them.
     backend_note : str, default None
         Sentences explaining why candidates whose package is not installed
         were left out, appended as is.
@@ -1376,6 +1445,8 @@ def build_comparison_explanation(
         rule = _baseline_rule(ranked, baseline_name)
         if rule is not None:
             parts.append(rule)
+            if baselines_tried is not None and len(baselines_tried) > 1:
+                parts.append(_baselines_tried_sentence(baselines_tried))
         parts.append(_baseline_sentence(ranked, baseline_name, ranking_metric))
     if interval is not None:
         across = " (averaged across series)" if averaged else ""
@@ -1418,9 +1489,7 @@ def _baseline_rule(
 ) -> str | None:
     """
     Say what the baseline predicts, from the `offset` and `n_offsets` of the
-    `ForecasterEquivalentDate` that ran: its name says naive or seasonal
-    naive, not the period it repeats (24 with hourly data, 12 with
-    monthly data, see `select_baseline_config()`).
+    `ForecasterEquivalentDate` that ran, in steps (see `baseline_rule()`).
 
     Parameters
     ----------
@@ -1447,27 +1516,21 @@ def _baseline_rule(
     if not isinstance(offset, int) or not isinstance(n_offsets, int):
         return None
 
-    # skforecast repeats the last `offset` observed values in order, so a
-    # step past the first period takes the value of the same point of the
-    # last period, not the one `offset` steps before it.
-    if offset == 1:
-        rule = (
-            "repeats the last observed value" if n_offsets == 1
-            else f"averages the last {n_offsets} observed values"
-        )
-    elif n_offsets == 1:
-        rule = (
-            f"repeats, at each step, the last value observed at the same "
-            f"point of a period of {offset} steps"
-        )
-    else:
-        rule = (
-            f"averages, at each step, the values observed at the same point "
-            f"of the last {n_offsets} periods of {offset} steps"
-        )
-
     # Unnamed: the sentence after it names the baseline.
-    return f"The baseline {rule}."
+    return f"The baseline {baseline_rule(offset, n_offsets)}."
+
+
+def _baselines_tried_sentence(names: list[str]) -> str:
+    """
+    Say that the baseline is the best of several, and which ones: it was
+    chosen on the folds that rank the comparison, unlike the candidates.
+    """
+    labels = [name[len(BASELINE_NAME_PREFIX):-1] for name in names]
+
+    return (
+        f"It is the best of the {len(labels)} baselines tried on these same "
+        f"folds ({', '.join(labels[:-1])} and {labels[-1]})."
+    )
 
 
 def _baseline_sentence(

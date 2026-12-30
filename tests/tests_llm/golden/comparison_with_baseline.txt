@@ -20,15 +20,15 @@ A single-series ML forecaster (ForecasterRecursive) is recommended. Data: 100 ob
 - Candidates evaluated: 3
 - Ranking metric: MAE
 - Winner: candidate_01
-- Baseline: Baseline (seasonal naive) (ForecasterEquivalentDate, repeats past values). A candidate beats this naive reference only when it ranks above it (strictly lower MAE; the baseline wins ties). This row is not the reference of MASE or RMSSE: those scale every row, this one included, against the one-step naive forecast over the observations known when each prediction is made, so the baseline row can also score below 1.
+- Baseline: Baseline (last week) (ForecasterEquivalentDate, repeats or averages past values). A candidate beats this naive reference only when it ranks above it (strictly lower MAE; the baseline wins ties). This row is not the reference of MASE or RMSSE: those scale every row, this one included, against the one-step naive forecast over the observations known when each prediction is made, so the baseline row can also score below 1.
 The ranking is a deterministic ascending sort of the MAE column (lower is better). Do not re-rank the candidates or recompute the table, and do not suggest reasons for the ranking beyond the metric values: the leaderboard reports what happened, not why.
 </comparison_overview>
 <leaderboard>
 Candidates listed: 3 (all shown below).
-   rank                       name                forecaster estimator  MAE n_evaluated
-0     1               candidate_01       ForecasterRecursive     Ridge  1.5          30
-1     2               candidate_02       ForecasterRecursive     Ridge  2.5          30
-2     3  Baseline (seasonal naive)  ForecasterEquivalentDate       NaN  3.5          30
+   rank                  name                forecaster estimator  MAE n_evaluated
+0     1          candidate_01       ForecasterRecursive     Ridge  1.5          30
+1     2          candidate_02       ForecasterRecursive     Ridge  2.5          30
+2     3  Baseline (last week)  ForecasterEquivalentDate       NaN  3.5          30
 </leaderboard>
 <backtesting_strategy>
 Applied identically to every candidate.

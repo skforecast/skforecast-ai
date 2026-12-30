@@ -1,0 +1,34 @@
+series,frequency,weekly pattern,steps,folds,offset before,error before,baseline now,error now,change %,best candidate,beat it before,beat it now,search s,compare s
+Victoria demand,30min,yes,48,60,48,320.8,Baseline (mean of last 4 weeks),280.1,-12.68,213.7,2,2,0.1051,1.086
+Victoria demand,30min,yes,336,23,48,379.2,Baseline (mean of last 4 weeks),248.2,-34.55,300.9,2,0,0.0747,1.453
+Transformer oil temp.,15min,no,96,60,96,1.552,Baseline (last value),1.233,-20.57,1.259,2,0,0.08147,1.33
+Transformer oil temp.,15min,no,672,11,96,2.775,Baseline (mean of last 4 weeks),2.199,-20.74,2.22,1,0,0.04879,1.202
+Bike sharing,h,yes,24,60,24,65.55,Baseline (mean of last 4 weeks),64.2,-2.057,52.26,2,2,0.06547,0.8682
+Bike sharing,h,yes,168,41,24,93.68,Baseline (mean of last 4 weeks),53.8,-42.56,64.87,2,0,0.06898,1.5
+Spain load,h,yes,24,60,24,1940,Baseline (last week),1372,-29.27,910.6,2,2,0.1554,1.137
+Spain load,h,yes,168,47,24,2075,Baseline (last week),1367,-34.12,1176,2,2,0.08208,2.096
+Valencia NO2,h,weak,24,60,24,14.4,Baseline (last day),14.4,0,12.34,2,2,0.07288,0.7807
+Valencia NO2,h,weak,168,47,24,10.77,Baseline (mean of last 4 weeks),9.299,-13.63,9.763,2,0,0.07579,1.475
+Valencia O3,h,no,24,60,24,13.22,Baseline (last day),13.22,0,11.63,2,2,0.06302,0.7754
+Valencia O3,h,no,168,47,24,17.8,Baseline (mean of last 4 weeks),15.58,-12.48,14.72,2,2,0.07526,1.428
+Website visits,D,yes,7,24,7,273.2,Baseline (last week),273.2,0,321.2,0,0,0.02836,0.2613
+Website visits,D,yes,28,6,7,533.5,Baseline (mean of last 4 weeks),510.3,-4.34,784.6,0,0,0.01879,0.1697
+UK flights,D,yes,7,60,7,181.9,Baseline (last week),181.9,0,379.3,0,0,0.06364,0.5188
+UK flights,D,yes,28,15,7,305.6,Baseline (last week),305.6,0,593,0,0,0.03015,0.2627
+BiciMAD,D,yes,7,60,7,1431,Baseline (last week),1431,0,1179,2,2,0.0609,0.5406
+BiciMAD,D,yes,28,43,7,2132,Baseline (last week),2132,0,2049,1,1,0.05527,0.554
+Madrid metro,D,yes,7,40,7,1.643e+05,Baseline (last week),1.643e+05,0,2.097e+05,0,0,0.04792,0.372
+Madrid metro,D,yes,28,10,7,2.398e+05,Baseline (last year),2.107e+05,-12.14,2.817e+05,0,0,0.02795,0.2706
+Store sales,D,yes,7,60,7,5.252,Baseline (mean of last 4 weeks),4.53,-13.75,3.938,2,2,0.05987,0.5032
+Store sales,D,yes,28,26,7,5.573,Baseline (mean of last 4 weeks),4.516,-18.95,3.88,2,2,0.04159,0.4021
+"Valencia NO2, daily",D,weak,7,60,7,6.597,Baseline (mean of last 4 weeks),6.124,-7.165,5.462,1,1,0.05994,0.5532
+"Valencia NO2, daily",D,weak,28,26,7,7.212,Baseline (mean of last 4 weeks),5.912,-18.02,5.614,1,1,0.0409,0.3677
+"Spain load, weekly",W-SUN,no,4,36,52,1291,Baseline (mean of last 4 years),1133,-12.26,1249,1,0,0.0435,0.3567
+"Spain load, weekly",W-SUN,no,13,11,52,1282,Baseline (mean of last 4 years),1130,-11.88,1383,0,0,0.02594,0.2017
+h2o,MS,no,6,13,12,0.06354,Baseline (last year),0.06354,0,0.06515,0,0,0.02409,0.1855
+h2o,MS,no,12,6,12,0.06403,Baseline (last year),0.06403,0,0.06426,0,0,0.0183,0.1371
+"Fuel, gasoline",MS,no,6,42,12,3.294e+04,Baseline (last year),3.294e+04,0,3.543e+04,0,0,0.04425,0.3705
+"Fuel, gasoline",MS,no,12,21,12,3.294e+04,Baseline (last year),3.294e+04,0,4.136e+04,0,0,0.03191,0.2759
+Australia spending,MS,no,6,33,12,94.43,Baseline (last value),64.11,-32.11,61.42,1,1,0.1671,0.4511
+Australia spending,MS,no,12,16,12,96.84,Baseline (last value),75.98,-21.54,64.21,1,1,0.02948,0.2394
+Australia tourism,QS-OCT,no,4,8,4,1047,Baseline (last value),931.6,-11.02,1713,0,0,0.01877,0.1334

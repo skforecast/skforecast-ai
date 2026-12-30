@@ -439,7 +439,7 @@ def test_tool_create_cv_notice_of_the_cost_of_a_default_compare(
             message  = (
                 "`compare` without `candidates` on this strategy fits 98 "
                 "estimators (ForecasterRecursive: 7, ForecasterDirect: 84, "
-                "ForecasterStats: 7, Baseline (seasonal naive): 0), more than "
+                "ForecasterStats: 7, Baseline (best of 3): 0), more than "
                 "the 7 of this plan. Pass `candidates` to choose what runs, or "
                 "use `refit=3` (retrain every 3 folds: 46 estimator fits), "
                 "fewer folds (a "
@@ -498,7 +498,7 @@ def test_tool_create_cv_cost_notice_of_a_stats_plan_names_only_fewer_folds(
     assert once["notices"][1]["message"] == (
         "`compare` without `candidates` on this strategy fits 56 "
         "estimators (ForecasterRecursive: 1, ForecasterDirect: 1, "
-        "ForecasterStats: 54, Baseline (seasonal naive): 0), more than the 54 "
+        "ForecasterStats: 54, Baseline (best of 3): 0), more than the 54 "
         "of this plan. Pass `candidates` to choose what runs, or use fewer "
         "folds (a later `initial_train_size` or a larger `fold_stride`)."
     )
@@ -1085,7 +1085,7 @@ def test_tool_create_cv_counts_the_strategy_plan_in_the_cost_of_a_default_compar
         message  = (
             "`compare` without `candidates` on this strategy fits 20 "
             "estimators (ForecasterRecursive: 1, ForecasterDirect: 12, "
-            "ForecasterStats: 6, Strategy plan: 1, Baseline (seasonal naive): "
+            "ForecasterStats: 6, Strategy plan: 1, Baseline (best of 3): "
             "0), more than the 1 of this plan. Pass `candidates` to choose what "
             "runs, or use fewer folds (a later `initial_train_size` or a larger "
             "`fold_stride`)."
@@ -1126,7 +1126,7 @@ def test_tool_create_cv_counts_the_strategy_plan_over_the_budget_of_compare(
     assert notice["message"] == (
         "`compare` without `candidates` on this strategy fits 98 "
         "estimators (ForecasterRecursive: 7, ForecasterStats: 7, Strategy "
-        "plan: 84, Baseline (seasonal naive): 0), more than the 84 of this "
+        "plan: 84, Baseline (best of 3): 0), more than the 84 of this "
         "plan. Pass `candidates` to choose what runs, or use an integer "
         "`refit` (retrain every n folds: none fits 50 estimators or fewer), "
         "fewer folds (a later `initial_train_size` or a larger `fold_stride`) "

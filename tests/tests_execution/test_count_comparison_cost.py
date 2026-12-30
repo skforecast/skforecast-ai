@@ -3,7 +3,7 @@
 from skforecast_ai.execution.comparison import count_comparison_cost
 from skforecast_ai.schemas import CandidateCost, ComparisonCost
 
-_BASELINE = ("Baseline (seasonal naive)", {"forecaster": "ForecasterEquivalentDate"})
+_BASELINE = ("Baseline (best of 4)", {"forecaster": "ForecasterEquivalentDate"})
 _DEFAULTS = [
     ("ForecasterRecursive", {"forecaster": "ForecasterRecursive"}),
     ("ForecasterDirect", {"forecaster": "ForecasterDirect"}),
@@ -70,7 +70,7 @@ def test_count_comparison_cost_output_when_default_candidates_and_baseline():
             forecaster="ForecasterStats", n_fits=10, estimator_fits=10,
             inference_windows=0,
         ),
-        "Baseline (seasonal naive)": CandidateCost(
+        "Baseline (best of 4)": CandidateCost(
             forecaster="ForecasterEquivalentDate", n_fits=4, estimator_fits=0,
             inference_windows=0,
         ),
@@ -197,12 +197,12 @@ def test_count_comparison_cost_keeps_the_order_and_dumps_the_totals():
     )
 
     assert list(result.candidates) == [
-        "Baseline (seasonal naive)", "ForecasterDirect", "ForecasterRecursive"
+        "Baseline (best of 4)", "ForecasterDirect", "ForecasterRecursive"
     ]
     assert result.model_dump() == {
         "n_folds": 5,
         "candidates": {
-            "Baseline (seasonal naive)": {
+            "Baseline (best of 4)": {
                 "forecaster": "ForecasterEquivalentDate", "n_fits": 3,
                 "estimator_fits": 0, "inference_windows": 0,
             },

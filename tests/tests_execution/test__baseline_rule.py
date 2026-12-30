@@ -87,10 +87,10 @@ def test_baseline_rule_names_the_baseline_that_ran_among_the_ranked():
     """
     ranked = [
         _ranked_entry("other", {"offset": 5}, 0.5),
-        _ranked_entry("Baseline (seasonal naive)", {"offset": 24}, 1.0),
+        _ranked_entry("Baseline (last day)", {"offset": 24}, 1.0),
     ]
 
-    result = _baseline_rule(ranked, "Baseline (seasonal naive)")
+    result = _baseline_rule(ranked, "Baseline (last day)")
 
     assert result == (
         "The baseline repeats, at each step, the last value observed at the "
@@ -105,7 +105,7 @@ def test_baseline_rule_returns_None_when_baseline_missing_from_ranked():
     """
     ranked = [_ranked_entry("model", {"offset": 24}, 0.5)]
 
-    assert _baseline_rule(ranked, "Baseline (naive)") is None
+    assert _baseline_rule(ranked, "Baseline (last value)") is None
 
 
 @pytest.mark.parametrize(

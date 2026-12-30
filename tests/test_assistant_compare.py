@@ -1253,7 +1253,7 @@ def test_add_baseline_candidate_skips_baseline_when_foundation_on_multi_series()
     )
     candidates = [("foundation", {"forecaster": "ForecasterFoundation"})]
 
-    resolved, baseline_name, note = add_baseline_candidate(candidates, profile)
+    resolved, baseline_name, note, options = add_baseline_candidate(candidates, profile)
 
     assert resolved == candidates
     assert baseline_name is None
@@ -2012,7 +2012,7 @@ def test_compare_cost_counts_the_baseline_and_matches_what_ran():
                 "forecaster": "ForecasterRecursive", "n_fits": 1,
                 "estimator_fits": 1, "inference_windows": 0,
             },
-            "Baseline (seasonal naive)": {
+            "Baseline (last value)": {
                 "forecaster": "ForecasterEquivalentDate", "n_fits": 1,
                 "estimator_fits": 0, "inference_windows": 0,
             },
@@ -2152,9 +2152,10 @@ _CV_EXPLANATION = (
 
 def test_compare_output_when_baseline_added_by_default():
     """
-    Test that compare() adds the seasonal naive baseline as one more ranked
-    row by default and states by how much the best configuration beats it.
-    On the linear fixture the baseline (offset 7) is off by 7 at every step.
+    Test that compare() adds the baseline as one more ranked row by default,
+    says which ones it tried and states by how much the best configuration
+    beats it. On the linear fixture, with 5 steps, the last value is off by 1
+    to 5 (a MAE of 3) and the last week by 7.
     """
     result = assistant.compare(
         data=df_single,
@@ -2165,21 +2166,21 @@ def test_compare_output_when_baseline_added_by_default():
         show_progress=False,
     )
 
-    assert result.baseline_name == "Baseline (seasonal naive)"
+    assert result.baseline_name == "Baseline (last value)"
     assert list(result.results["name"]) == [
         "recursive_default",
         "direct_ridge",
-        "Baseline (seasonal naive)",
+        "Baseline (last value)",
     ]
     baseline_row = result.results.iloc[2]
     assert baseline_row["forecaster"] == "ForecasterEquivalentDate"
     assert pd.isna(baseline_row["estimator"])
-    assert baseline_row["mean_absolute_error"] == 7.0
-    assert baseline_row["root_mean_squared_error"] == 7.0
-    assert baseline_row["mean_absolute_scaled_error"] == 7.0
+    assert baseline_row["mean_absolute_error"] == 3.0
+    assert np.isclose(baseline_row["root_mean_squared_error"], np.sqrt(11))
+    assert baseline_row["mean_absolute_scaled_error"] == 3.0
 
-    baseline_plan = result.candidates["Baseline (seasonal naive)"].plan
-    assert baseline_plan.forecaster_kwargs == {"offset": 7, "n_offsets": 1}
+    baseline_plan = result.candidates["Baseline (last value)"].plan
+    assert baseline_plan.forecaster_kwargs == {"offset": 1, "n_offsets": 1}
 
     assert result.explanation == (
         f"Compared 3 configurations (the baseline and 2 candidates), "
@@ -2189,11 +2190,11 @@ def test_compare_output_when_baseline_added_by_default():
         f"(n_evaluated in the table: a count, not a metric, and it does not "
         f"change the ranking). Best: "
         f"'recursive_default' (ForecasterRecursive / Ridge) = 0.3652, 22.5% "
-        f"ahead of 'direct_ridge' (0.4711). The baseline repeats, at each "
-        f"step, the last value observed at the same point of a period of 7 "
-        f"steps. Both configurations beat the "
-        f"baseline 'Baseline (seasonal naive)' (7.0000). The best, "
-        f"'recursive_default', beats it by 94.8%."
+        f"ahead of 'direct_ridge' (0.4711). The baseline repeats the last "
+        f"observed value. It is the best of the 3 baselines tried on these "
+        f"same folds (last value, last week and mean of last 4 weeks). Both "
+        f"configurations beat the baseline 'Baseline (last value)' (3.0000). "
+        f"The best, 'recursive_default', beats it by 87.8%."
     )
 
 
@@ -2224,12 +2225,12 @@ def test_compare_explanation_counts_candidates_behind_baseline():
 
     assert list(result.results["name"]) == [
         "recursive_default",
-        "Baseline (seasonal naive)",
+        "Baseline (last value)",
         "strong_ridge",
     ]
     assert result.explanation.endswith(
-        "1 of 2 configurations beats the baseline 'Baseline (seasonal naive)' "
-        "(7.0000): 'recursive_default', by 94.8%."
+        "1 of 2 configurations beats the baseline 'Baseline (last value)' "
+        "(3.0000): 'recursive_default', by 87.8%."
     )
 
 
@@ -2257,11 +2258,11 @@ def test_compare_explanation_when_no_candidate_beats_baseline():
         show_progress=False,
     )
 
-    assert result.best_name == "Baseline (seasonal naive)"
+    assert result.best_name == "Baseline (last value)"
     assert result.best_candidate.plan.task_type == "baseline"
     assert result.explanation.endswith(
-        "No configuration beats the baseline 'Baseline (seasonal naive)' "
-        "(7.0000): the added complexity is not justified on this data."
+        "No configuration beats the baseline 'Baseline (last value)' "
+        "(3.0000): the added complexity is not justified on this data."
     )
 
 
@@ -2330,7 +2331,7 @@ def test_compare_baseline_uses_conformal_intervals():
     assert methods == {
         "recursive_default": "bootstrapping",
         "direct_ridge": "bootstrapping",
-        "Baseline (seasonal naive)": "conformal",
+        "Baseline (last value)": "conformal",
     }
 
 
@@ -2365,12 +2366,13 @@ def test_compare_ValueError_when_candidate_uses_baseline_name():
     would add, instead of producing two rows with the same name.
     """
     candidates = [
-        ("Baseline (seasonal naive)", {"forecaster": "ForecasterRecursive"}),
+        ("Baseline (last value)", {"forecaster": "ForecasterRecursive"}),
     ]
 
     err_msg = re.escape(
-        "The candidate name 'Baseline (seasonal naive)' is reserved for the "
-        "baseline. Rename the candidate or pass `baseline=False`."
+        "The candidate name 'Baseline (last value)' is reserved: the names "
+        "that start with 'Baseline (' are those of the baseline. Rename the "
+        "candidate or pass `baseline=False`."
     )
     with pytest.raises(ValueError, match=err_msg):
         assistant.compare(
@@ -2398,7 +2400,7 @@ def test_compare_baseline_name_is_serialized():
 
     dumped = json.loads(result.model_dump_json())
 
-    assert dumped["baseline_name"] == "Baseline (seasonal naive)"
+    assert dumped["baseline_name"] == "Baseline (last value)"
 
 
 def _ranked_entry(name: str, forecaster: str, value: float) -> tuple:
@@ -2429,14 +2431,14 @@ def test_build_comparison_explanation_when_baseline_failed():
         ranking_metric = "mean_absolute_error",
         any_error      = True,
         cv_explanation = "Folds.",
-        baseline_name  = "Baseline (naive)",
+        baseline_name  = "Baseline (last value)",
     )
 
     assert explanation == (
         "Compared 2 configurations (the baseline and 1 candidate), "
         "ranked ascending by mean_absolute_error. "
         "Shared cross-validation strategy: Folds. Best: 'model' "
-        "(ForecasterRecursive) = 1.0000. The baseline 'Baseline (naive)' "
+        "(ForecasterRecursive) = 1.0000. The baseline 'Baseline (last value)' "
         "failed to run, so the candidates cannot be checked against it. "
         "1 configuration failed to run and is ranked last."
     )
@@ -2495,15 +2497,15 @@ def test_build_comparison_explanation_when_only_baseline_ran():
     explanation = build_comparison_explanation(
         n_candidates   = 2,
         ranked         = [
-            _ranked_entry("Baseline (naive)", "ForecasterEquivalentDate", 2.0)
+            _ranked_entry("Baseline (last value)", "ForecasterEquivalentDate", 2.0)
         ],
         ranking_metric = "mean_absolute_error",
         any_error      = True,
         cv_explanation = "Folds.",
-        baseline_name  = "Baseline (naive)",
+        baseline_name  = "Baseline (last value)",
     )
 
-    assert "Only the baseline 'Baseline (naive)' ran successfully." in explanation
+    assert "Only the baseline 'Baseline (last value)' ran successfully." in explanation
 
 
 
@@ -2516,16 +2518,16 @@ def test_build_comparison_explanation_when_candidate_ties_baseline():
         n_candidates   = 2,
         ranked         = [
             _ranked_entry("model", "ForecasterRecursive", 2.0),
-            _ranked_entry("Baseline (naive)", "ForecasterEquivalentDate", 2.0),
+            _ranked_entry("Baseline (last value)", "ForecasterEquivalentDate", 2.0),
         ],
         ranking_metric = "mean_absolute_error",
         any_error      = False,
         cv_explanation = "Folds.",
-        baseline_name  = "Baseline (naive)",
+        baseline_name  = "Baseline (last value)",
     )
 
     assert explanation.endswith(
-        "No configuration beats the baseline 'Baseline (naive)' (2.0000): the "
+        "No configuration beats the baseline 'Baseline (last value)' (2.0000): the "
         "added complexity is not justified on this data."
     )
 
@@ -2540,17 +2542,17 @@ def test_build_comparison_explanation_counts_tied_candidate_as_not_beating():
         n_candidates   = 3,
         ranked         = [
             _ranked_entry("model_a", "ForecasterRecursive", 1.0),
-            _ranked_entry("Baseline (naive)", "ForecasterEquivalentDate", 2.0),
+            _ranked_entry("Baseline (last value)", "ForecasterEquivalentDate", 2.0),
             _ranked_entry("model_b", "ForecasterDirect", 2.0),
         ],
         ranking_metric = "mean_absolute_error",
         any_error      = False,
         cv_explanation = "Folds.",
-        baseline_name  = "Baseline (naive)",
+        baseline_name  = "Baseline (last value)",
     )
 
     assert explanation.endswith(
-        "1 of 2 configurations beats the baseline 'Baseline (naive)' (2.0000): "
+        "1 of 2 configurations beats the baseline 'Baseline (last value)' (2.0000): "
         "'model_a', by 50.0%."
     )
 
@@ -2572,17 +2574,17 @@ def test_build_comparison_explanation_when_baseline_value_is_not_finite(
         ranked         = [
             _ranked_entry("model", "ForecasterRecursive", 1.0),
             _ranked_entry(
-                "Baseline (naive)", "ForecasterEquivalentDate", baseline_value
+                "Baseline (last value)", "ForecasterEquivalentDate", baseline_value
             ),
         ],
         ranking_metric = "mean_absolute_percentage_error",
         any_error      = False,
         cv_explanation = "Folds.",
-        baseline_name  = "Baseline (naive)",
+        baseline_name  = "Baseline (last value)",
     )
 
     assert explanation.endswith(
-        "The baseline 'Baseline (naive)' has no finite "
+        "The baseline 'Baseline (last value)' has no finite "
         "mean_absolute_percentage_error, so the candidates cannot be checked "
         "against it."
     )
@@ -2600,14 +2602,20 @@ def test_add_baseline_candidate_ignores_unknown_forecaster():
         ("typo", {"forecaster": "ForecasterRecursve"}),
     ]
 
-    resolved, baseline_name, note = add_baseline_candidate(candidates, profile)
+    resolved, baseline_name, note, options = add_baseline_candidate(candidates, profile)
 
     assert resolved == [
         *candidates,
-        ("Baseline (seasonal naive)", {"forecaster": "ForecasterEquivalentDate"}),
+        ("Baseline (best of 4)", {"forecaster": "ForecasterEquivalentDate"}),
     ]
-    assert baseline_name == "Baseline (seasonal naive)"
+    assert baseline_name == "Baseline (best of 4)"
     assert note is None
+    assert [option.name for option in options] == [
+        "Baseline (last value)",
+        "Baseline (last week)",
+        "Baseline (last year)",
+        "Baseline (mean of last 4 weeks)",
+    ]
 
 
 def test_add_baseline_candidate_skips_baseline_when_target_has_missing_values():
@@ -2622,7 +2630,7 @@ def test_add_baseline_candidate_skips_baseline_when_target_has_missing_values():
         )
     candidates = [("recursive", {"forecaster": "ForecasterRecursive"})]
 
-    resolved, baseline_name, note = add_baseline_candidate(candidates, profile)
+    resolved, baseline_name, note, options = add_baseline_candidate(candidates, profile)
 
     assert resolved == candidates
     assert baseline_name is None
@@ -2651,20 +2659,20 @@ def test_build_comparison_table_ranks_baseline_first_on_tie():
     rows = [
         _row("model_a", "ForecasterRecursive", "Ridge", 2.0),
         _row("model_b", "ForecasterDirect", "Ridge", 1.0),
-        _row("Baseline (naive)", "ForecasterEquivalentDate", None, 2.0),
+        _row("Baseline (last value)", "ForecasterEquivalentDate", None, 2.0),
     ]
 
     results = build_comparison_table(
         rows           = rows,
         metric_columns = ["MAE"],
         any_error      = False,
-        baseline_name  = "Baseline (naive)",
+        baseline_name  = "Baseline (last value)",
     )
 
     expected = pd.DataFrame(
         {
             "rank": [1, 2, 3],
-            "name": ["model_b", "Baseline (naive)", "model_a"],
+            "name": ["model_b", "Baseline (last value)", "model_a"],
             "forecaster": [
                 "ForecasterDirect",
                 "ForecasterEquivalentDate",
@@ -2685,17 +2693,17 @@ def test_compare_sort_key_ranks_baseline_first_on_tie():
     ranked = [
         ("model_a", None, 2.0),
         ("model_nan", None, float("nan")),
-        ("Baseline (naive)", None, 2.0),
+        ("Baseline (last value)", None, 2.0),
         ("model_b", None, 1.0),
     ]
 
     ranked_sorted = sorted(
-        ranked, key=lambda item: compare_sort_key(item, "Baseline (naive)")
+        ranked, key=lambda item: compare_sort_key(item, "Baseline (last value)")
     )
 
     assert [name for name, _, _ in ranked_sorted] == [
         "model_b",
-        "Baseline (naive)",
+        "Baseline (last value)",
         "model_a",
         "model_nan",
     ]
@@ -2986,7 +2994,7 @@ def test_compare_progress_callback_receives_start_and_end_of_each_candidate():
         progress_callback=events.append,
     )
 
-    baseline = "Baseline (seasonal naive)"
+    baseline = "Baseline (last value)"
     expected = [
         CompareProgress(
             candidate="recursive_default", status="started", completed=0, total=3
@@ -3259,16 +3267,16 @@ def test_compare_output_when_interval_symmetric_adds_baseline():
             show_progress = False,
         )
 
-    assert result.baseline_name == "Baseline (seasonal naive)"
-    assert list(result.results["name"]) == ["ridge", "Baseline (seasonal naive)"]
+    assert result.baseline_name == "Baseline (last value)"
+    assert list(result.results["name"]) == ["ridge", "Baseline (last value)"]
 
 
 @pytest.mark.parametrize(
     "interval, expected_baseline",
     [
-        (None, "Baseline (seasonal naive)"),
-        ([0.1, 0.9], "Baseline (seasonal naive)"),
-        ([0.05, 0.95], "Baseline (seasonal naive)"),
+        (None, "Baseline (best of 4)"),
+        ([0.1, 0.9], "Baseline (best of 4)"),
+        ([0.05, 0.95], "Baseline (best of 4)"),
         ([0.1, 0.8], None),
         ([0.2, 0.7], None),
     ],
@@ -3283,13 +3291,14 @@ def test_add_baseline_candidate_output_when_interval(interval, expected_baseline
     profile = assistant.profile(data=df_single, target="sales", date_column="date")
     candidates = [("recursive", {"forecaster": "ForecasterRecursive"})]
 
-    resolved, baseline_name, note = add_baseline_candidate(
+    resolved, baseline_name, note, options = add_baseline_candidate(
         candidates, profile, interval
     )
 
     assert baseline_name == expected_baseline
     if expected_baseline is None:
         assert resolved == candidates
+        assert options == []
         assert note == (
             f"No baseline: ForecasterEquivalentDate predicts symmetric "
             f"intervals only (lower + upper = 1), and the interval is "
@@ -3300,7 +3309,7 @@ def test_add_baseline_candidate_output_when_interval(interval, expected_baseline
         assert resolved == [
             *candidates,
             (
-                "Baseline (seasonal naive)",
+                "Baseline (best of 4)",
                 {"forecaster": "ForecasterEquivalentDate"},
             ),
         ]
@@ -3713,7 +3722,7 @@ def test_compare_candidates_with_different_differentiation_share_the_strategy():
 
     assert result.failures == {}
     assert set(result.candidates) == {
-        "plain", "diff", "direct_diff", "Baseline (seasonal naive)"
+        "plain", "diff", "direct_diff", "Baseline (last value)"
     }
     orders = {
         name: candidate.plan.forecaster_kwargs.get("differentiation")
@@ -3721,7 +3730,7 @@ def test_compare_candidates_with_different_differentiation_share_the_strategy():
     }
     assert orders == {
         "plain": None, "diff": 1, "direct_diff": 2,
-        "Baseline (seasonal naive)": None,
+        "Baseline (last value)": None,
     }
     assert all(
         candidate.cv_config == result.cv_config
@@ -3997,7 +4006,7 @@ def test_compare_strategy_plan_row_when_plan_was_refined(monkeypatch):
     assert list(result.results["name"]) == [
         "ForecasterStats",
         "ForecasterRecursive",
-        "Baseline (seasonal naive)",
+        "Baseline (last year)",
         "ForecasterDirect",
         "Strategy plan",
     ]
@@ -4052,8 +4061,9 @@ def test_compare_strategy_plan_row_when_plan_was_refined(monkeypatch):
         "'ForecasterStats' (ForecasterStats / Arima) = 0.0607, 2.1% ahead of "
         "'ForecasterRecursive' (0.0620). The baseline repeats, at each "
         "step, the last value observed at the same point of a period of 12 "
-        "steps. 2 of 4 configurations beat the "
-        "baseline 'Baseline (seasonal naive)' (0.0661): 'ForecasterStats' and "
+        "steps. It is the best of the 3 baselines tried on these same folds "
+        "(last value, last year and mean of last 4 years). 2 of 4 configurations beat the "
+        "baseline 'Baseline (last year)' (0.0661): 'ForecasterStats' and "
         "'ForecasterRecursive'. The best, 'ForecasterStats', beats it by "
         "8.2%. " + _MISSING_BACKEND_NOTE
     )
@@ -4158,7 +4168,7 @@ def test_compare_strategy_plan_row_without_overridden_metric_unless_passed():
     } == {
         "ForecasterDirect": [],
         "ForecasterRecursive": [],
-        "Baseline (seasonal naive)": [],
+        "Baseline (last value)": [],
         "Strategy plan": ["estimator", "lags"],
     }
     assert {
@@ -4167,7 +4177,7 @@ def test_compare_strategy_plan_row_without_overridden_metric_unless_passed():
     } == {
         "ForecasterDirect": ["metric"],
         "ForecasterRecursive": ["metric"],
-        "Baseline (seasonal naive)": ["metric"],
+        "Baseline (last value)": ["metric"],
         "Strategy plan": ["estimator", "lags", "metric"],
     }
     assert with_metric.ranking_metric == "mean_squared_error"
@@ -4193,7 +4203,7 @@ def test_compare_strategy_plan_row_is_in_the_explanation_when_it_ran_last():
     assert list(result.results["name"]) == [
         "ForecasterDirect",
         "ForecasterRecursive",
-        "Baseline (seasonal naive)",
+        "Baseline (last value)",
         "Strategy plan",
     ]
     assert result.strategy_plan_name == "Strategy plan"
@@ -4210,11 +4220,12 @@ def test_compare_strategy_plan_row_is_in_the_explanation_when_it_ran_last():
         "count, not a metric, and it does not change the ranking). Best: "
         "'ForecasterDirect' "
         "(ForecasterDirect / Ridge) = 0.3163, 13.4% ahead of "
-        "'ForecasterRecursive' (0.3652). The baseline repeats, at each "
-        "step, the last value observed at the same point of a period of 7 "
-        "steps. 2 of 3 configurations beat the "
-        "baseline 'Baseline (seasonal naive)' (7.0000); 'Strategy plan' does "
-        "not. The best, 'ForecasterDirect', beats it by 95.5%."
+        "'ForecasterRecursive' (0.3652). The baseline repeats the last "
+        "observed value. It is the best of the 3 baselines tried on these "
+        "same folds (last value, last week and mean of last 4 weeks). 2 of 3 "
+        "configurations beat the baseline 'Baseline (last value)' (3.0000); "
+        "'Strategy plan' does not. The best, 'ForecasterDirect', beats it by "
+        "89.5%."
     )
 
 
@@ -4254,7 +4265,7 @@ def test_compare_UserWarning_when_explicit_candidates_leave_out_the_plan_of_the_
         )
 
     assert sorted(result.results["name"]) == [
-        "Baseline (seasonal naive)", "forest", "ridge"
+        "Baseline (last value)", "forest", "ridge"
     ]
     assert result.strategy_plan_name is None
     assert warn_msg in result.explanation
@@ -4292,7 +4303,7 @@ def test_compare_names_the_explicit_candidate_that_runs_the_plan_of_the_strategy
         )
 
     assert sorted(result.results["name"]) == [
-        "Baseline (seasonal naive)", "forest", "ridge"
+        "Baseline (last value)", "forest", "ridge"
     ]
     assert result.strategy_plan_name is None
     assert "was not compared" not in result.explanation
@@ -4461,7 +4472,7 @@ def _explanation_with_baseline(values: dict[str, float], baseline_value: float) 
         for name, value in values.items()
     ]
     entries.append(
-        _ranked_entry("Baseline (naive)", "ForecasterEquivalentDate", baseline_value)
+        _ranked_entry("Baseline (last value)", "ForecasterEquivalentDate", baseline_value)
     )
     entries.sort(key=lambda entry: entry[2])
 
@@ -4471,7 +4482,7 @@ def _explanation_with_baseline(values: dict[str, float], baseline_value: float) 
         ranking_metric = "mean_absolute_error",
         any_error      = False,
         cv_explanation = "Folds.",
-        baseline_name  = "Baseline (naive)",
+        baseline_name  = "Baseline (last value)",
     )
 
 
@@ -4480,58 +4491,58 @@ def _explanation_with_baseline(values: dict[str, float], baseline_value: float) 
     [
         (
             {"a": 3.0},
-            "No configuration beats the baseline 'Baseline (naive)' (2.0000): "
+            "No configuration beats the baseline 'Baseline (last value)' (2.0000): "
             "the added complexity is not justified on this data.",
         ),
         (
             {"a": 3.0, "b": 4.0},
-            "No configuration beats the baseline 'Baseline (naive)' (2.0000): "
+            "No configuration beats the baseline 'Baseline (last value)' (2.0000): "
             "the added complexity is not justified on this data.",
         ),
         (
             {"a": 1.0},
-            "'a' beats the baseline 'Baseline (naive)' (2.0000) by 50.0%.",
+            "'a' beats the baseline 'Baseline (last value)' (2.0000) by 50.0%.",
         ),
         (
             {"a": 1.0, "b": 3.0, "c": 4.0},
-            "1 of 3 configurations beats the baseline 'Baseline (naive)' "
+            "1 of 3 configurations beats the baseline 'Baseline (last value)' "
             "(2.0000): 'a', by 50.0%.",
         ),
         (
             {"a": 0.5, "b": 1.0, "c": 3.0, "d": 4.0, "e": 5.0},
-            "2 of 5 configurations beat the baseline 'Baseline (naive)' "
+            "2 of 5 configurations beat the baseline 'Baseline (last value)' "
             "(2.0000): 'a' and 'b'. The best, 'a', beats it by 75.0%.",
         ),
         (
             {"a": 0.5, "b": 1.0, "c": 1.5, "d": 3.0, "e": 4.0, "f": 5.0, "g": 6.0},
-            "3 of 7 configurations beat the baseline 'Baseline (naive)' "
+            "3 of 7 configurations beat the baseline 'Baseline (last value)' "
             "(2.0000): 'a', 'b' and 'c'. The best, 'a', beats it by 75.0%.",
         ),
         (
             {"a": 0.5, "b": 1.0, "c": 1.5, "d": 3.0, "e": 4.0},
-            "3 of 5 configurations beat the baseline 'Baseline (naive)' "
+            "3 of 5 configurations beat the baseline 'Baseline (last value)' "
             "(2.0000); 'd' and 'e' do not. The best, 'a', beats it by 75.0%.",
         ),
         (
             {"a": 0.5, "b": 1.0, "c": 3.0},
-            "2 of 3 configurations beat the baseline 'Baseline (naive)' "
+            "2 of 3 configurations beat the baseline 'Baseline (last value)' "
             "(2.0000); 'c' does not. The best, 'a', beats it by 75.0%.",
         ),
         (
             {"a": 0.5, "b": 1.0, "c": 1.5, "d": 3.0, "e": 4.0, "f": 5.0, "g": 6.0,
              "h": 0.6, "i": 0.7, "j": 0.8},
-            "6 of 10 configurations beat the baseline 'Baseline (naive)' "
+            "6 of 10 configurations beat the baseline 'Baseline (last value)' "
             "(2.0000); 'd', 'e', 'f' and 'g' do not. The best, 'a', beats it "
             "by 75.0%.",
         ),
         (
             {"a": 1.0, "b": 1.5},
-            "Both configurations beat the baseline 'Baseline (naive)' "
+            "Both configurations beat the baseline 'Baseline (last value)' "
             "(2.0000). The best, 'a', beats it by 50.0%.",
         ),
         (
             {"a": 1.0, "b": 1.5, "c": 1.8},
-            "All 3 configurations beat the baseline 'Baseline (naive)' "
+            "All 3 configurations beat the baseline 'Baseline (last value)' "
             "(2.0000). The best, 'a', beats it by 50.0%.",
         ),
     ],
@@ -4570,13 +4581,13 @@ def test_build_comparison_explanation_names_the_row_of_the_strategy_plan():
         n_candidates   = 3,
         ranked         = [
             _ranked_entry("model", "ForecasterRecursive", 1.0),
-            _ranked_entry("Baseline (naive)", "ForecasterEquivalentDate", 2.0),
+            _ranked_entry("Baseline (last value)", "ForecasterEquivalentDate", 2.0),
             strategy_entry,
         ],
         ranking_metric = "mean_absolute_error",
         any_error      = False,
         cv_explanation = "Folds.",
-        baseline_name  = "Baseline (naive)",
+        baseline_name  = "Baseline (last value)",
         strategy_row   = "Strategy plan",
         strategy_note  = "Edited values.",
     )
@@ -4590,7 +4601,7 @@ def test_build_comparison_explanation_names_the_row_of_the_strategy_plan():
         "recommends, not that plan. Shared cross-validation strategy: Folds. "
         "Best: 'model' (ForecasterRecursive) = 1.0000. The baseline repeats "
         "the last observed value. 1 of 2 configurations "
-        "beats the baseline 'Baseline (naive)' (2.0000): 'model', by 50.0%. "
+        "beats the baseline 'Baseline (last value)' (2.0000): 'model', by 50.0%. "
         "Edited values."
     )
 
@@ -4800,7 +4811,7 @@ def test_compare_default_candidates_leave_out_exog_when_the_user_did(monkeypatch
         "ForecasterRecursive": False,
         "ForecasterDirect": False,
         "ForecasterStats": False,
-        "Baseline (seasonal naive)": False,
+        "Baseline (last value)": False,
     }
     assert result.strategy_plan_name == "ForecasterRecursive"
 

@@ -161,7 +161,7 @@ skforecast-ai backtest-code "$DATA" --target y --date-column fecha --steps 12 \
 
 `compare` backtests several candidates on the same folds and ranks them by the metric. Without `--candidates`, the candidates are built from the profile. With it, each candidate is a `[name, config]` pair; the config takes `forecaster`, `estimator`, `estimator_kwargs`, `lags`, `window_features`, `use_exog`, `differentiation`, `calendar_features`, `target_transformer` and `dropna_from_series`, and all the candidates must belong to the same forecaster family. Candidates with different `differentiation` orders run on the same folds.
 
-For a single series, a seasonal naive baseline (`ForecasterEquivalentDate`) is ranked as one more row, and the explanation says whether the best candidate beats it; `--no-baseline` leaves it out.
+For a single series, a baseline that repeats past values (`ForecasterEquivalentDate`) is ranked as one more row: the best of up to four tried on the same folds, named after what it repeats (`Baseline (last day)`, `Baseline (mean of last 4 weeks)`). The explanation says which ones were tried, and whether the best candidate beats it; `--no-baseline` leaves it out.
 
 ```bash
 # Candidates built from the profile
@@ -173,7 +173,7 @@ skforecast-ai compare "$DATA" --target y --date-column fecha --steps 12 \
   --metric "mean_absolute_scaled_error,mean_absolute_error" \
   --output-code best.py
 
-# Leave the seasonal naive baseline out of the ranking
+# Leave the baseline out of the ranking
 skforecast-ai compare "$DATA" --target y --date-column fecha --steps 12 --no-baseline
 ```
 

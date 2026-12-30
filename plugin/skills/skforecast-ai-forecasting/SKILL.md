@@ -65,12 +65,14 @@ and a `metric` of `plan` of your own can list it.
 6. Optionally `compare(cv_id, candidates?, confirm_cost?)`: several
    configurations on the same folds, ranked by its `metric`, else by the
    metric chosen for the plan of the strategy, else by the one selected
-   from the data, with a seasonal naive baseline. `links.best_plan_id` is the plan of the winner. Without
-   `candidates` it runs the forecasters the profile recommends for the
-   family of the data (with several series, ForecasterRecursiveMultiSeries
-   and ForecasterFoundation), or the estimators of the recommended
-   forecaster when that leaves one, without those above 500 estimator
-   fits. Without `candidates`, when the strategy was created for another
+   from the data, with a baseline that repeats past values: the best of
+   up to four tried on the same folds, named after what it repeats
+   (`Baseline (last week)`). `links.best_plan_id` is the plan of the
+   winner. Without `candidates` it runs the forecasters the profile
+   recommends for the family of the data (with several series,
+   ForecasterRecursiveMultiSeries and ForecasterFoundation), or the
+   estimators of the recommended forecaster when that leaves one, without
+   those above 500 estimator fits. Without `candidates`, when the strategy was created for another
    plan (one from `refine_plan`, say), that plan runs too, with its own
    decisions, in the row `Strategy plan`, a name no candidate can take.
    With `candidates` only they run: the summary names the candidate that
@@ -120,10 +122,9 @@ From most to least reliable:
    summary says how many configurations beat the baseline: quote that
    count, and never call the winner the only one unless it says so. If
    the baseline wins, say so: the data may not be forecastable better
-   than repeating the last season. There is no baseline with several series,
-   when the target has missing values or dates, or with an asymmetric
-   interval (the summary says why):
-   then read the rows per series of `files.best_metrics` (`files.metrics`
+   than by repeating past values. There is no baseline with several
+   series, when the target has missing values or dates, or with an
+   asymmetric interval (the summary says why): then read the rows per series of `files.best_metrics` (`files.metrics`
    of a backtest). A `mean_absolute_scaled_error` below 1 beats the
    one-step naive forecast of that series, above 1 does worse. The summary
    of a `compare` only gives the average, and that of a `backtest` the

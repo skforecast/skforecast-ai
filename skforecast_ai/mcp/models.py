@@ -365,7 +365,7 @@ class CandidateArg(BaseModel):
 
     name: str = Field(description=(
         "Unique name of the candidate, which labels its row of the "
-        "leaderboard. 'Baseline (seasonal naive)' and 'Baseline (naive)' are "
+        "leaderboard. Names that start with 'Baseline (' are "
         "reserved for the baseline, and 'Strategy plan' for the plan of the "
         "strategy."
     ))

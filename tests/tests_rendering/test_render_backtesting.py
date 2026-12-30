@@ -8,6 +8,7 @@ import pytest
 
 from skforecast_ai.rendering.backtesting import (
     _format_initial_train_size,
+    render_baseline_search,
     render_backtesting_baseline,
     render_backtesting_foundation,
     render_backtesting_multi_series,
@@ -1700,5 +1701,75 @@ def test_render_backtesting_statistical_output_when_order_given():
         "    .reset_index(name='mean_absolute_error')\n"
         ')\n'
         'print(error_by_step)'
+    )
+    assert result.full_script == expected
+
+
+# =============================================================================
+# Tests: render_baseline_search
+# =============================================================================
+def test_render_baseline_search_output():
+    """
+    Test that render_baseline_search loads and prepares the data and writes
+    the strategy as the script of the baseline does, and tries the
+    configurations with grid_search_equivalent_date without refitting the
+    best one.
+    """
+    result = render_baseline_search(
+        plan       = plan_baseline,
+        profile    = profile_single,
+        cv         = cv_basic,
+        param_grid = [
+            {"alias": "Baseline (last value)", "offset": 1, "n_offsets": 1},
+            {"alias": "Baseline (last week)", "offset": 7, "n_offsets": 1},
+        ],
+        metric     = "mean_absolute_error",
+    )
+
+    assert isinstance(result, RenderedScript)
+
+    expected = (
+        "import pandas as pd\n"
+        "from skforecast.recursive import ForecasterEquivalentDate\n"
+        "from skforecast.model_selection import TimeSeriesFold, grid_search_equivalent_date\n"
+        "\n"
+        "# Load data\n"
+        "data = pd.read_csv('data.csv')\n"
+        "\n"
+        "data['date'] = pd.to_datetime(data['date'])\n"
+        "data = data.set_index('date')\n"
+        "data = data.asfreq('D')\n"
+        "data = data.sort_index()\n"
+        "\n"
+        "# Create forecaster (baseline, seasonal naive)\n"
+        "forecaster = ForecasterEquivalentDate(\n"
+        "    offset    = 7,\n"
+        "    n_offsets = 1,\n"
+        ")\n"
+        "\n"
+        "# Time series cross-validation configuration\n"
+        "cv = TimeSeriesFold(\n"
+        "    steps              = 10,\n"
+        "    initial_train_size = 80,\n"
+        "    refit              = False,\n"
+        ")\n"
+        "\n"
+        "# Try several baselines\n"
+        "param_grid = [\n"
+        "    {'alias': 'Baseline (last value)', 'offset': 1, 'n_offsets': 1},\n"
+        "    {'alias': 'Baseline (last week)', 'offset': 7, 'n_offsets': 1},\n"
+        "]\n"
+        "results = grid_search_equivalent_date(\n"
+        "    forecaster        = forecaster,\n"
+        "    y                 = data['sales'],\n"
+        "    cv                = cv,\n"
+        "    param_grid        = param_grid,\n"
+        "    metric            = 'mean_absolute_error',\n"
+        "    return_best       = False,\n"
+        "    n_jobs            = 'auto',\n"
+        "    verbose           = False,\n"
+        "    show_progress     = False,\n"
+        "    suppress_warnings = True,\n"
+        ")"
     )
     assert result.full_script == expected

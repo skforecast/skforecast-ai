@@ -1070,7 +1070,7 @@ def test_render_comparison_overview_section_names_the_baseline():
     comparison = make_comparison_result(assistant)
     with_baseline = comparison.model_copy(update={"baseline_name": "runner_up"})
 
-    assert "- Baseline: runner_up (ForecasterEquivalentDate, repeats past values)." in (
+    assert "- Baseline: runner_up (ForecasterEquivalentDate, repeats or averages past values)." in (
         render_comparison_overview_section(with_baseline)
     )
     assert "Baseline" not in render_comparison_overview_section(comparison)

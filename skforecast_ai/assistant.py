@@ -66,6 +66,7 @@ from .exceptions import (
 )
 from .execution import run_backtest, run_forecast
 from .execution.backtesting_runner import render_backtesting_script
+from .execution.baseline_search import search_baseline
 from .execution.comparison import (
     STRATEGY_PLAN_NAME,
     add_baseline_candidate,
@@ -74,6 +75,7 @@ from .execution.comparison import (
     build_comparison_table,
     compare_sort_key,
     count_comparison_cost,
+    keep_baseline_config,
     match_strategy_plan,
     resolve_compare_candidates,
     resolve_default_candidates,
@@ -110,6 +112,7 @@ from .profiling.data_profile import (
     validate_target_numeric,
 )
 from .recommendation import (
+    BaselineOption,
     _build_profile_explanation,
     baseline_missing_values_note,
     build_cv,
@@ -147,6 +150,7 @@ from .recommendation import (
     select_window_features,
     warn_first_window,
     warn_interval_residuals,
+    with_baseline_config,
 )
 from .recommendation.autoregressive import arima_seasonal_period
 from .recommendation.missing_values import tolerant_estimator_phrase
@@ -160,6 +164,7 @@ from .schemas import (
     CandidateFailure,
     CodeGenerationResult,
     CompareProgress,
+    ComparisonCost,
     ComparisonResult,
     CVResult,
     DataProfile,
@@ -500,6 +505,44 @@ def _check_backtest_run(
         cv      = _cv_in_time_zone(cv, data, data_profile),
     )
     check_estimator_installed(plan.estimator, plan.task_type)
+
+
+def _choose_baseline(
+    data: pd.DataFrame,
+    profile: DataProfile,
+    plan: ForecastPlan,
+    cv: TimeSeriesFold,
+    options: list[BaselineOption],
+    metric: str,
+) -> tuple[BaselineOption, list[str]]:
+    """
+    Choose the baseline of `compare()` by its error on the folds, and name
+    those it was chosen among (see `search_baseline`).
+
+    When none can be measured, the simplest one is the baseline and no name
+    is returned: its row then shows why (it fails, or has no finite error).
+    """
+
+    try:
+        chosen, measured = search_baseline(
+            data    = data,
+            profile = profile,
+            plan    = plan,
+            cv      = _cv_in_time_zone(cv, data, profile),
+            options = options,
+            metric  = metric,
+        )
+    except Exception as exc:
+        warnings.warn(
+            f"The baselines could not be compared with each other ("
+            f"{type(exc).__name__}: {exc}), so the baseline is the simplest "
+            f"one, '{options[0].name}'.",
+            UserWarning,
+            stacklevel=3,
+        )
+        return options[0], []
+
+    return chosen or options[0], [option.name for option in measured]
 
 
 def _candidate_failed(name: str, exc: Exception) -> CandidateFailure:
@@ -2166,6 +2209,9 @@ class ForecastingAssistant:
             llm_applied_fields = []
             reasoning = None
             refined_plan = self.plan(**plan_arguments)
+        # `plan()` takes no `offset`, and the baseline that `compare()` chose
+        # is not the one `plan()` gives.
+        refined_plan = keep_baseline_config(refined_plan, plan)
 
         # `self.plan()` returns a fresh plan that knows nothing about the
         # original one, so its LLM marks would otherwise be lost. A mark is
@@ -3930,9 +3976,15 @@ class ForecastingAssistant:
         show_progress : bool, default True
             Whether to display a progress bar across candidates.
         baseline : bool, default True
-            Whether to add a `ForecasterEquivalentDate` baseline (seasonal
-            naive, or naive when no seasonal period applies) as one more
-            row, ranked like the other candidates. The explanation states
+            Whether to add a `ForecasterEquivalentDate` baseline as one more
+            row, ranked like the other candidates. It is the best of up to
+            four, tried on the same folds with the ranking metric: the last
+            value, the last short cycle of the frequency (the day for hourly
+            data), the last long one (the week) and the mean of the last
+            cycles (up to four). Those that do not fit in the first training
+            window are left out, and the simplest one wins a tie. Its name
+            says what it repeats, `'Baseline (last week)'` for example, and
+            the explanation which ones were tried. The explanation states
             how many configurations beat it, which ones, and by how much
             the best one does. It is
             not added for multi-series data, which it cannot forecast, nor
@@ -3941,7 +3993,7 @@ class ForecastingAssistant:
             why), nor with an asymmetric `interval`, which it cannot
             predict, nor when `candidates` already contains a
             `ForecasterEquivalentDate` (that candidate is then the
-            baseline).
+            baseline, as it is, and no other is tried).
         progress_callback : Callable, default None
             Function called with a `CompareProgress` when each candidate
             starts and when it ends, for example to report progress
@@ -4023,8 +4075,9 @@ class ForecastingAssistant:
             `candidates` is empty,
             contains a malformed entry, repeats a name, mixes forecaster
             families whose metrics are not comparable (multi-series with
-            multivariate), or uses a reserved name (that of the baseline,
-            or `'Strategy plan'`), or if `data` does not have the structure
+            multivariate), or uses a reserved name (one that starts with
+            `'Baseline ('` when a baseline is added, or `'Strategy plan'`),
+            or if `data` does not have the structure
             of `profile`.
 
         Warns
@@ -4082,6 +4135,12 @@ class ForecastingAssistant:
         an exogenous column), a first training window too short for it, a
         gap for a direct forecaster, or an estimator that is not installed.
         The warnings of those checks come when the candidate runs.
+
+        The baselines are tried after the cost is confirmed and before the
+        first candidate runs. They train no estimator, so `cost` counts the
+        row of the baseline only, not the trials. A `CostNotConfirmedError`
+        raised before them names that row by their number,
+        `'Baseline (best of 4)'`.
 
         The winning configuration, `best_candidate`, is a full
         `BacktestResult` carrying both a `profile` and a `plan`, which can
@@ -4235,9 +4294,10 @@ class ForecastingAssistant:
 
         baseline_name = None
         baseline_note = None
+        baseline_options: list[BaselineOption] = []
         if baseline:
-            candidate_configs, baseline_name, baseline_note = (
-                add_baseline_candidate(candidate_configs, profile, interval)
+            candidate_configs, baseline_name, baseline_note, baseline_options = (
+                add_baseline_candidate(candidate_configs, profile, interval, cv)
             )
 
         # Every plan is built before anything runs, so the cost counts only
@@ -4285,6 +4345,14 @@ class ForecastingAssistant:
             except Exception as exc:
                 failures[name] = _candidate_failed(name, exc)
                 continue
+            # `plan()` takes no `offset`: see `with_baseline_config()`.
+            if name == strategy_row:
+                cand_plan = keep_baseline_config(cand_plan, strategy_plan)
+            elif baseline_options and name == baseline_name:
+                # The simplest one; the others are tried below.
+                cand_plan = with_baseline_config(
+                    cand_plan, **baseline_options[0].forecaster_kwargs
+                )
             # `plan()` records every argument it receives as a decision of
             # the user. The forecaster and the estimator of an automatic
             # candidate and of the baseline are chosen here, by the rules:
@@ -4353,18 +4421,22 @@ class ForecastingAssistant:
         # the inference windows of the foundation candidates add up likewise.
         # Each backtest() below runs confirmed: its cost is part of this one.
         n_series = profile.data_profile.n_series
-        cost = count_comparison_cost(
-                   candidate_configs = [
-                                           (name, config)
-                                           for name, config in candidate_configs
-                                           if name in plans
-                                       ],
-                   preferred         = profile.forecaster,
-                   steps             = steps,
-                   n_fits            = n_fits,
-                   n_folds           = cv_config["n_folds"],
-                   n_series          = n_series,
-               )
+
+        def count_cost() -> ComparisonCost:
+            return count_comparison_cost(
+                candidate_configs = [
+                                        (name, config)
+                                        for name, config in candidate_configs
+                                        if name in plans
+                                    ],
+                preferred         = profile.forecaster,
+                steps             = steps,
+                n_fits            = n_fits,
+                n_folds           = cv_config["n_folds"],
+                n_series          = n_series,
+            )
+
+        cost = count_cost()
         check_comparison_cost(
             confirm_cost = confirm_cost,
             cost         = cost,
@@ -4373,6 +4445,28 @@ class ForecastingAssistant:
             n_series     = n_series,
             not_counted  = list(failures),
         )
+
+        # The baselines are tried once the cost is confirmed, and before the
+        # first candidate runs: the name of the row says which one it is.
+        baselines_tried: list[str] = []
+        if len(baseline_options) > 1 and baseline_name in plans:
+            chosen, baselines_tried = _choose_baseline(
+                data    = data_df,
+                profile = profile.data_profile,
+                plan    = plans[baseline_name],
+                cv      = cv,
+                options = baseline_options,
+                metric  = ranking_metric,
+            )
+            provisional_name, baseline_name = baseline_name, chosen.name
+            plans[baseline_name] = with_baseline_config(
+                plans.pop(provisional_name), **chosen.forecaster_kwargs
+            )
+            candidate_configs = [
+                (baseline_name if name == provisional_name else name, config)
+                for name, config in candidate_configs
+            ]
+            cost = count_cost()
 
         iterator: Any = candidate_configs
         if show_progress:
@@ -4538,6 +4632,7 @@ class ForecastingAssistant:
             cv_explanation   = cv_explanation,
             baseline_name    = baseline_name,
             baseline_note    = baseline_note,
+            baselines_tried  = baselines_tried,
             backend_note     = backend_note,
             budget_note      = budget_note,
             strategy_row     = strategy_row,
@@ -4988,7 +5083,9 @@ class ForecastingAssistant:
             try:
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
-                    rebuilt = self.plan(profile=profile, **arguments)
+                    rebuilt = keep_baseline_config(
+                        self.plan(profile=profile, **arguments), plan
+                    )
             except SkforecastAIError:
                 continue
             return discarded_plan_edits(plan, rebuilt, explicit_keys)

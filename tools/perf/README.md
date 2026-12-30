@@ -12,11 +12,12 @@ there afterwards.
 | `timing.py` | Times every public call and every MCP tool (stdio, with the start of the server) on small, medium and large data; splits the time by package with cProfile; `-X importtime`; peak memory of `profile()`. |
 | `seasonal_periods.py` | Lists, for every frequency pandas infers, the seasonal period of `FREQUENCY_TO_SEASONAL_PERIOD`, of `estimate_seasonality`, the `m` of Auto-ARIMA and the period of the baseline, and the rows where they differ. |
 | `subhourly_periods.py` | Backtests data every 5 to 30 minutes with the hour and with the day as seasonal period (lags and window features, baseline, Auto-ARIMA): MASE, MAE, time and predictors. |
+| `baseline_choice.py` | Runs `compare()` on 17 public series, from every 15 minutes to quarterly, and compares the baseline it chooses on its folds with the fixed one of `plan()`: error, candidates that beat each one, and time of the search. |
 | `foundation_cost.py` | Times the backtest of a foundation model by number of inference windows (series times folds) and fits the fixed cost and the cost per window. Needs the backend of the model. |
 | `mcp_startup.py` | Starts the MCP server as the plugin does (the launcher, `--allow-project-dir`, stdio) and times the answers to the handshake, `tools/list` and a first `profile`, with and without compiled bytecode (`PYTHONPYCACHEPREFIX` in an empty directory), from the checkout or with `uvx` and an empty `UV_CACHE_DIR`; `importtime` splits `-X importtime` by the answer each import came before. See its docstring. |
 | `gc_after_test.py` | pytest plugin that collects the garbage after every test, so a `ResourceWarning` (unclosed socket, file or event loop) fails the test that left the resource open. See its docstring. |
 | `_datasets.py` | The datasets both scripts use. |
-| `results/` | The measurements of phase 7 (`phase7_*`: 5 to 30 minute data and the cost of foundation models). The timings of phase 6 are deleted: section 20 of the notes of 0.4.0 summarizes them (`git show 28ba4ba:dev/mcp-preparation.md`). |
+| `results/` | The measurements of phase 7 (`phase7_*`: 5 to 30 minute data and the cost of foundation models) and `baseline_choice.csv`, the last run of `baseline_choice.py`. The timings of phase 6 are deleted: section 20 of the notes of 0.4.0 summarizes them (`git show 28ba4ba:dev/mcp-preparation.md`). |
 
 ```bash
 python tools/perf/parity.py dump before.json        # a few minutes

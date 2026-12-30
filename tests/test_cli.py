@@ -1768,7 +1768,7 @@ class TestCompare:
 
     def test_compare_adds_baseline_by_default(self, tmp_path):
         """
-        Compare adds the seasonal naive baseline row unless --no-baseline is
+        Compare adds the baseline row unless --no-baseline is
         passed.
         """
         csv_path = _write_csv(tmp_path, df_single)
@@ -1779,9 +1779,9 @@ class TestCompare:
         result = runner.invoke(app, args)
         assert result.exit_code == 0, result.output
         data = json.loads(result.output)
-        assert data["baseline_name"] == "Baseline (seasonal naive)"
+        assert data["baseline_name"] == "Baseline (last value)"
         assert [row["name"] for row in data["results"]] == [
-            "rec", "dir", "Baseline (seasonal naive)"
+            "rec", "dir", "Baseline (last value)"
         ]
 
         result = runner.invoke(app, [*args, "--no-baseline"])

@@ -811,7 +811,7 @@ def make_comparison_result(
 
     baseline_name = None
     if with_baseline:
-        baseline_name = "Baseline (seasonal naive)"
+        baseline_name = "Baseline (last week)"
         mae = 1.5 + n_candidates
         candidates[baseline_name] = BacktestResult(
             profile     = profile_single,
@@ -905,17 +905,25 @@ def make_comparison_result(
     )
     if with_strategy_plan or with_interval:
         explanation = build_comparison_explanation(
-            n_candidates   = n_candidates + len(failures),
-            ranked         = [
+            n_candidates    = n_candidates + len(failures),
+            ranked          = [
                 (row["name"], candidates[row["name"]], row["MAE"])
                 for row in rows if row["name"] in candidates
             ],
-            ranking_metric = "MAE",
-            any_error      = bool(failures),
-            cv_explanation = "Initial training of 70 observations, 6 folds.",
-            baseline_name  = baseline_name,
-            strategy_row   = STRATEGY_PLAN_NAME if with_strategy_plan else None,
-            interval       = [0.1, 0.9] if with_interval else None,
+            ranking_metric  = "MAE",
+            any_error       = bool(failures),
+            cv_explanation  = "Initial training of 70 observations, 6 folds.",
+            baseline_name   = baseline_name,
+            baselines_tried = (
+                [
+                    "Baseline (last value)",
+                    "Baseline (last week)",
+                    "Baseline (mean of last 4 weeks)",
+                ]
+                if with_baseline else None
+            ),
+            strategy_row    = STRATEGY_PLAN_NAME if with_strategy_plan else None,
+            interval        = [0.1, 0.9] if with_interval else None,
         )
 
     return ComparisonResult(

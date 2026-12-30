@@ -1499,7 +1499,7 @@
         },
         "baseline": {
           "default": true,
-          "description": "Whether to add a seasonal naive baseline (ForecasterEquivalentDate) to the ranking.",
+          "description": "Whether to add a baseline that repeats past values (ForecasterEquivalentDate) to the ranking: the best of up to four tried on the same folds (last value, last day, last week, mean of last 4 weeks for hourly data).",
           "type": "boolean"
         },
         "confirm_cost": {
@@ -1525,7 +1525,7 @@
           "description": "A configuration to compare, with a unique name.",
           "properties": {
             "name": {
-              "description": "Unique name of the candidate, which labels its row of the leaderboard. 'Baseline (seasonal naive)' and 'Baseline (naive)' are reserved for the baseline, and 'Strategy plan' for the plan of the strategy.",
+              "description": "Unique name of the candidate, which labels its row of the leaderboard. Names that start with 'Baseline (' are reserved for the baseline, and 'Strategy plan' for the plan of the strategy.",
               "type": "string"
             },
             "config": {

@@ -1482,8 +1482,8 @@ def render_comparison_overview_section(
     if result.baseline_name is not None:
         parts.append(
             f"- Baseline: {result.baseline_name} (ForecasterEquivalentDate, "
-            f"repeats past values). A candidate beats this naive reference "
-            f"only when it ranks above it (strictly lower "
+            f"repeats or averages past values). A candidate beats this "
+            f"naive reference only when it ranks above it (strictly lower "
             f"{result.ranking_metric}; the baseline wins ties). This row is "
             f"not the reference of MASE or RMSSE: those scale every row, this "
             f"one included, against the one-step naive forecast over the "

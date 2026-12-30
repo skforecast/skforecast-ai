@@ -2370,7 +2370,9 @@ def _default_compare_cost(
                      n_folds       = n_folds,
                      skip_folds    = cv_result.cv.skip_folds,
                  ).candidates
-    candidates, _, _ = add_baseline_candidate(candidates, profile, interval)
+    candidates, _, _, _ = add_baseline_candidate(
+        candidates, profile, interval, cv_result.cv
+    )
     candidates = buildable_candidates(candidates, build_plan)
 
     cost = count_comparison_cost(
@@ -3406,8 +3408,10 @@ def _build_tools(state: _ServerState) -> list[Tool]:
             f"was chosen, else the one selected from the data."
         ))] = None,
         baseline: Annotated[bool, Field(description=(
-            "Whether to add a seasonal naive baseline (ForecasterEquivalentDate) "
-            "to the ranking."
+            "Whether to add a baseline that repeats past values "
+            "(ForecasterEquivalentDate) to the ranking: the best of up to four "
+            "tried on the same folds (last value, last day, last week, mean of "
+            "last 4 weeks for hourly data)."
         ))] = True,
         confirm_cost: Annotated[NonNegative | None, Field(description=(
             "Confirms an expensive run (all the candidates together above 50 "

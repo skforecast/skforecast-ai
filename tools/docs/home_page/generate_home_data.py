@@ -455,14 +455,16 @@ def write_backtesting_data(
     print(f"Scenario: {scenario.explanation} MAE {metrics['mean_absolute_error']:.4f}")
 
 
-def baseline_detail(offset: int) -> str:
+def baseline_detail(offset: int, n_offsets: int) -> str:
     """
-    Describe the values the hourly seasonal naive baseline repeats.
+    Describe the values the hourly baseline of `compare()` repeats.
 
     Parameters
     ----------
     offset : int
         `offset` of the `ForecasterEquivalentDate` baseline, in hours.
+    n_offsets : int
+        Its `n_offsets`: how many past values it averages.
 
     Returns
     -------
@@ -470,6 +472,9 @@ def baseline_detail(offset: int) -> str:
         Short description shown under the baseline in the animation.
     """
 
+    if n_offsets > 1:
+        cycle = {24: "days", 168: "weeks"}.get(offset, f"cycles of {offset} hours")
+        return f"same hour, mean of the last {n_offsets} {cycle}"
     if offset == 1:
         return "repeats the last hour"
     if offset == 24:
@@ -556,7 +561,7 @@ def write_compare_data(
             )
         kwargs = result.plan.forecaster_kwargs
         if name == comparison.baseline_name:
-            detail = baseline_detail(kwargs["offset"])
+            detail = baseline_detail(kwargs["offset"], kwargs["n_offsets"])
         elif kwargs.get("lags") is not None:
             detail = f"{len(lags_list(kwargs['lags']))} lags, rolling windows"
         else:

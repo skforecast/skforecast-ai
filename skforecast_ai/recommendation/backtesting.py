@@ -1479,6 +1479,45 @@ def training_length_needed(plan: ForecastPlan) -> tuple[int, str] | None:
     return window_size + 1, f"more than its window size, {window_size}"
 
 
+def first_training_length(
+    cv: TimeSeriesFold,
+    forecaster: str,
+    data_profile: DataProfile,
+) -> int | None:
+    """
+    Count the observations of the first training window of a strategy.
+
+    Parameters
+    ----------
+    cv : TimeSeriesFold
+        Strategy of the backtest.
+    forecaster : str
+        Forecaster class name, which decides the strategy that runs (see
+        `cv_as_executed`).
+    data_profile : DataProfile
+        Profile of the data, to place a date `initial_train_size`.
+
+    Returns
+    -------
+    n_train : int, None
+        Number of observations, or None when the strategy has no folds.
+    """
+    # skforecast splits the dates of every series, from the earliest first
+    # date in long format, where `start_date` is the latest one.
+    folds = _split_folds(
+        cv             = cv_as_executed(cv, forecaster),
+        n_observations = data_profile.span_index_length,
+        start_date     = data_profile.span_start_date,
+        frequency      = data_profile.frequency,
+        time_zone      = data_profile.time_zone,
+    )
+    if not folds:
+        return None
+    train_start, train_end = folds[0][1]
+
+    return train_end - train_start
+
+
 def first_window_issue(
     plan: ForecastPlan,
     cv: TimeSeriesFold,
@@ -1513,20 +1552,8 @@ def first_window_issue(
     if needed is None:
         return None
     needed, reason = needed
-    # skforecast splits the dates of every series, from the earliest first
-    # date in long format, where `start_date` is the latest one.
-    folds = _split_folds(
-        cv             = cv_as_executed(cv, plan.forecaster),
-        n_observations = data_profile.span_index_length,
-        start_date     = data_profile.span_start_date,
-        frequency      = data_profile.frequency,
-        time_zone      = data_profile.time_zone,
-    )
-    if not folds:
-        return None
-    train_start, train_end = folds[0][1]
-    n_train = train_end - train_start
-    if n_train >= needed:
+    n_train = first_training_length(cv, plan.forecaster, data_profile)
+    if n_train is None or n_train >= needed:
         return None
 
     return (
