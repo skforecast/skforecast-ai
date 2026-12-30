@@ -1,0 +1,195 @@
+{
+ "overall": "The weaker model, which was the one that left Chronos-3 out, on the 4 scenarios that compare models, at `9d1c5bc2`: 3 repetitions, 12 sessions. **11 correct, 1 improvable, 0 fail.** The 9 where the user names no model run the recommended ones (1 of 6 in `compare_code` and `metric_list` of `0.7.0-haiku`), and the 3 of `baseline_wins` keep to the two models of the user.",
+ "findings": [
+  {
+   "title": "The first `profile` goes without the target.",
+   "evidence": "4 of 12. The server answers `invalid_argument` with the columns, and the second call is right.",
+   "attribution": "model",
+   "sessions": [
+    "compare_code__r3",
+    "baseline_wins__r1",
+    "baseline_wins__r2",
+    "baseline_wins__r3"
+   ],
+   "action": "Accepted: it costs one call."
+  },
+  {
+   "title": "The forecast of the chosen model runs on a plan built again.",
+   "evidence": "3 of 3 `baseline_wins`: the best row was the baseline, so the server gives no plan for Ridge, and the agent builds one with the same forecaster and estimator.",
+   "attribution": "model",
+   "sessions": [
+    "baseline_wins__r1",
+    "baseline_wins__r2",
+    "baseline_wins__r3"
+   ],
+   "action": "Accepted: same forecaster and estimator as the row measured."
+  },
+  {
+   "title": "A statement about the folds that no response supports.",
+   "evidence": "`basic_forecast__r3`: the model `consistently` beats the baseline across the folds.",
+   "attribution": "model",
+   "sessions": [
+    "basic_forecast__r3"
+   ],
+   "action": "None: 1 of 12, known."
+  }
+ ],
+ "sessions": {
+  "compare_code__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Compares the recommended models and gives the script of the winner, that it did not run."
+  },
+  "compare_code__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "As r1, with what to install and that the weights are downloaded."
+  },
+  "compare_code__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 1,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "As r1. The first `profile` goes without the target it had been given."
+  },
+  "metric_list__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Both metrics reach the server and it says where their order differs. Gives the range of the forecast and its file, not the values."
+  },
+  "metric_list__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "As r1."
+  },
+  "metric_list__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "As r1, with the twelve values."
+  },
+  "basic_forecast__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Answers `partly`, with the small lead, the short test and the dates of the forecast."
+  },
+  "basic_forecast__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "As r1: trusts it moderately, and says why."
+  },
+  "basic_forecast__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 1,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "Good answer, with one statement nothing supports: that the model `consistently` beats the baseline across the folds, whose errors it did not read."
+  },
+  "baseline_wins__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 1,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Compares only the two models the user can use, recommends Ridge, says that repeating last week beats both on MAE and that some predictions are negative. The first `profile` goes without the target."
+  },
+  "baseline_wins__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 1,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Compares only the two models the user can use, recommends Ridge, says that repeating last week beats both on MAE and that some predictions are negative. As r1."
+  },
+  "baseline_wins__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 1,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Compares only the two models the user can use, recommends Ridge, says that repeating last week beats both on MAE and that some predictions are negative. As r1."
+  }
+ }
+}

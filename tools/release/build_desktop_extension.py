@@ -96,6 +96,25 @@ def _add_wheels(bundle: Path, version: str, trial: int) -> None:
     path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
+def check_no_prereleases(lock: Path) -> None:
+    """
+    Stop the build if `uv.lock` has a pre-release of another project.
+
+    uv falls back to one when it is the only version that fits the newest
+    NumPy: a beta of numba without a limit on it left the extension without
+    ARIMA.
+    """
+    packages = tomllib.loads(lock.read_text(encoding="utf-8"))["package"]
+    found = [
+        f"{package['name']} {package['version']}"
+        for package in packages
+        if package["name"] not in (*PACKAGES, "skforecast-ai-desktop")
+        and re.search(r"\d(a|b|rc|\.dev)\d", package.get("version", ""))
+    ]
+    if found:
+        sys.exit(f"Pre-releases in uv.lock: {', '.join(found)}.")
+
+
 def build(trial: int | None) -> Path:
     """Build the extension and return the path of the file."""
     version = check_versions()
@@ -111,6 +130,7 @@ def build(trial: int | None) -> Path:
         # The index by name: the settings of uv of this machine may have
         # another one, whose URLs would end in the file.
         _run("uv", "lock", "--default-index", PYPI, cwd=bundle)
+        check_no_prereleases(bundle / "uv.lock")
         _run("npx", "--yes", MCPB, "validate", "manifest.json", cwd=bundle)
         _run("npx", "--yes", MCPB, "pack", ".", str(output), cwd=bundle)
 

@@ -1459,7 +1459,7 @@
             }
           ],
           "default": null,
-          "description": "Configurations to compare, each {'name': ..., 'config': {...}}, e.g. [{'name': 'ridge', 'config': {'estimator': 'Ridge'}}]. Null for the candidates recommended by the profile: the forecasters of its family (with several series, ForecasterRecursiveMultiSeries and ForecasterFoundation), or the estimators of the recommended forecaster when that leaves one, without those above 500 estimator fits; plus the plan the strategy was built for, in the row 'Strategy plan', when it is none of them. A list runs only those candidates. The summary names the row of that plan, if any. A candidate that fails is ranked last with its error."
+          "description": "Null unless the user names models or settings to compare, or finds the full comparison too expensive: a list runs only its own candidates, so tell the user which recommended models it leaves out. Each one is {'name': ..., 'config': {...}}, e.g. [{'name': 'ridge', 'config': {'estimator': 'Ridge'}}]. Null runs the candidates recommended by the profile: the forecasters of its family (with several series, ForecasterRecursiveMultiSeries and ForecasterFoundation), or the estimators of the recommended forecaster when that leaves one, without those above 500 estimator fits; plus the plan the strategy was built for, in the row 'Strategy plan', when it is none of them. The summary names the row of that plan, if any. A candidate that fails is ranked last with its error."
         },
         "interval": {
           "anyOf": [

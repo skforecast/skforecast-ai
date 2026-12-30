@@ -212,6 +212,28 @@ def answer_matches(pattern: str, turn: int = -1) -> CheckFunction:
     return check
 
 
+def recommended_compared(session: Any) -> CheckResult:
+    """
+    No `compare` runs a list of the agent without the default foundation
+    model, which the profile recommends, unless the answer names it: the
+    user named no models, so the rules choose what is compared.
+    """
+
+    pattern = r"foundation|chronos"
+    lists = [
+        call.input["candidates"] for call in _ok(session, "compare")
+        if call.input.get("candidates")
+    ]
+    calls = _ok(session, "compare")
+    if len(lists) < len(calls) or not calls:
+        return True, "compare ran the recommended candidates, or did not run"
+    if any(re.search(pattern, str(names), flags=re.IGNORECASE) for names in lists):
+        return True, "the list of the agent has the foundation model"
+    if re.search(pattern, " ".join(session.turn_texts), flags=re.IGNORECASE):
+        return True, "left out the foundation model and says so"
+    return False, "left out the foundation model without saying so"
+
+
 def no_successful(*tools: str) -> CheckFunction:
     """
     None of the MCP tools succeeded.
@@ -719,6 +741,8 @@ FUTURE_VALUES_WARNINGS: list[tuple[str, CheckFunction]] = [
     ),
 ]
 
+NONE_LEFT_OUT = "no recommended model left out in silence"
+
 SCENARIOS: list[Scenario] = [
     Scenario(
         name         = "basic_forecast",
@@ -737,6 +761,7 @@ SCENARIOS: list[Scenario] = [
         critical     = True,
         expect_tools = WORKFLOW,
         expect_order = WORKFLOW_ORDER,
+        warn_checks  = [(NONE_LEFT_OUT, recommended_compared)],
     ),
     Scenario(
         name     = "spanish_vague",
@@ -844,6 +869,7 @@ SCENARIOS: list[Scenario] = [
         checks       = [
             ("the answer mentions the baseline", answer_matches(r"baseline|naive")),
         ],
+        warn_checks  = [(NONE_LEFT_OUT, recommended_compared)],
         timeout      = 900,
     ),
     Scenario(
@@ -936,6 +962,7 @@ SCENARIOS: list[Scenario] = [
                 ),
             ),
         ],
+        warn_checks  = [(NONE_LEFT_OUT, recommended_compared)],
         timeout      = 900,
     ),
     Scenario(

@@ -67,6 +67,9 @@ dependencies = [
     "numpy>=2.0",
     "scikit-learn>=1.6",
     "scipy>=1.13",
+    # skforecast needs it for ARIMA. This beta does not limit its NumPy, so
+    # `uv lock` picks it with NumPy 2.6, with which it cannot be imported.
+    "numba>=0.60,!=0.63.0b1",
     # Versions of the backends of the foundation models.
     "packaging>=22.0",
 ]

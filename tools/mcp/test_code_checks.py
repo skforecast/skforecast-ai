@@ -528,6 +528,41 @@ def test_future_values_scenario_without_a_file(tmp_path):
     assert set(scenario_checks(session).values()) == {"pass"}
 
 
+@pytest.mark.parametrize(
+    "candidates, answer, status",
+    [
+        (None, "LightGBM is the best.", "pass"),
+        ([{"name": "a", "config": {"estimator": "Ridge"}}], "Ridge wins.", "warn"),
+        (
+            [{"name": "a", "config": {"estimator": "Ridge"}}],
+            "Ridge wins. I left out Chronos-3.",
+            "pass",
+        ),
+        (
+            [{"name": "a", "config": {"forecaster": "ForecasterFoundation"}}],
+            "The first one wins.",
+            "pass",
+        ),
+    ],
+    ids=["recommended", "left out", "left out and said", "in the list"],
+)
+def test_recommended_models_left_out(tmp_path, candidates, answer, status):
+    """
+    Test that a comparison of a list of the agent without the foundation
+    model is flagged when the answer does not say it.
+    """
+    asked = {"cv_id": "cv-1"} | ({"candidates": candidates} if candidates else {})
+    session = session_of(
+        tmp_path,
+        "compare_code",
+        [("mcp__skforecast-ai__compare", asked, "{}"), ("text", answer)],
+    )
+
+    checks = scenario_checks(session)
+
+    assert checks["no recommended model left out in silence"] == status
+
+
 def test_new_scenarios_run_without_the_skill_too():
     """
     Test that the scenarios of the texts are in the ablation: a client with
