@@ -410,8 +410,9 @@ def test_tool_plan_invalid_argument_when_steps_longer_than_the_series(
         f"series of the data. The horizon must not exceed the history."
     )
     assert error["hint"] == (
-        "Ask the user which horizon they want, of at most 204 and usually far "
-        "fewer: do not choose one for them."
+        "Stop and ask the user which horizon they want, of at most 204 and "
+        "usually far fewer: do not choose one for them, run a shorter one "
+        "meanwhile nor pass this limit with code of your own."
     )
     assert error["details"] == {"steps": steps, "longest_series": 204}
     assert content_of(longest)["kind"] == "plan"

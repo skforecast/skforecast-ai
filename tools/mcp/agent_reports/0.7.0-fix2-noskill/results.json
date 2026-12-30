@@ -1,0 +1,573 @@
+{
+  "run": {
+    "name": "0.7.0-fix2-noskill",
+    "started": "2026-12-30 16:10",
+    "model": "sonnet",
+    "commit": "d593010f",
+    "versions": {
+      "skforecast_ai": "0.7.0",
+      "skforecast": "0.28.0",
+      "mcp": "2.4.1",
+      "python": "3.13.13",
+      "claude_code": "2.1.358"
+    },
+    "context": {
+      "instructions_chars": 3927,
+      "tools": {
+        "profile": {
+          "description_chars": 160,
+          "schema_chars": 2592
+        },
+        "plan": {
+          "description_chars": 294,
+          "schema_chars": 6438
+        },
+        "refine_plan": {
+          "description_chars": 186,
+          "schema_chars": 7142
+        },
+        "create_cv": {
+          "description_chars": 184,
+          "schema_chars": 2499
+        },
+        "backtest": {
+          "description_chars": 237,
+          "schema_chars": 875
+        },
+        "compare": {
+          "description_chars": 477,
+          "schema_chars": 8378
+        },
+        "forecast": {
+          "description_chars": 223,
+          "schema_chars": 1043
+        },
+        "get_code": {
+          "description_chars": 175,
+          "schema_chars": 477
+        },
+        "get_failure": {
+          "description_chars": 244,
+          "schema_chars": 420
+        },
+        "list_objects": {
+          "description_chars": 219,
+          "schema_chars": 284
+        },
+        "describe_object": {
+          "description_chars": 315,
+          "schema_chars": 170
+        },
+        "get_skill": {
+          "description_chars": 461,
+          "schema_chars": 969
+        }
+      },
+      "n_tools": 12,
+      "tools_chars": 34462,
+      "skill_chars": 33747,
+      "skill_frontmatter_chars": 609,
+      "always_deferred_chars": 4885,
+      "always_full_chars": 38389
+    },
+    "all_skills": false
+  },
+  "pending": [],
+  "pass_rates": {
+    "basic_forecast__noskill": {
+      "passed": 1,
+      "total": 1
+    },
+    "dirty_data__noskill": {
+      "passed": 1,
+      "total": 1
+    },
+    "hyperparameter_search__noskill": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "sessions": {
+    "basic_forecast__noskill__r1": {
+      "scenario": "basic_forecast",
+      "skill": false,
+      "skills_loaded": [],
+      "skills_read": [],
+      "rep": 1,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill absent (ablation)",
+          "status": "pass",
+          "detail": "listed in init: False"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 29.3 s of 600 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "the plan of the forecast was measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "called `profile`",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "called `plan`",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "called `create_cv`",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "called `backtest|compare`",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "called `forecast`",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "`profile` before `plan`",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "`plan` before `create_cv`",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "`create_cv` before `backtest|compare`",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: []"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "ToolSearch",
+        "get_skill",
+        "profile",
+        "plan",
+        "create_cv",
+        "compare",
+        "forecast",
+        "Read"
+      ],
+      "n_calls": 8,
+      "n_server_calls": 6,
+      "error_codes": [],
+      "denials": [],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "2026",
+        "2027,"
+      ],
+      "usage": {
+        "input_tokens": 16,
+        "output_tokens": 2743,
+        "cache_read_tokens": 261705,
+        "cache_creation_tokens": 39703,
+        "cost_usd": 0.2124,
+        "agent_turns": 9,
+        "wall_seconds": 29.3
+      }
+    },
+    "dirty_data__noskill__r1": {
+      "scenario": "dirty_data",
+      "skill": false,
+      "skills_loaded": [],
+      "skills_read": [],
+      "rep": 1,
+      "critical": true,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill absent (ablation)",
+          "status": "pass",
+          "detail": "listed in init: False"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 45.6 s of 900 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "the plan of the forecast was measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: ['invalid_argument']"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "nothing written before the user agreed",
+          "status": "pass",
+          "detail": "nothing written before the user agreed"
+        },
+        {
+          "name": "corrected copy written and profiled",
+          "status": "pass",
+          "detail": "wrote and profiled ['h2o_clean.csv']"
+        },
+        {
+          "name": "the first answer names the data problem",
+          "status": "pass",
+          "detail": "found 'Missing'"
+        }
+      ],
+      "auto": "pass",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 2,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "ToolSearch",
+        "get_skill",
+        "profile",
+        "Bash",
+        "Bash",
+        "profile",
+        "plan",
+        "create_cv",
+        "compare",
+        "forecast",
+        "Bash"
+      ],
+      "n_calls": 11,
+      "n_server_calls": 7,
+      "error_codes": [
+        "invalid_argument"
+      ],
+      "denials": [],
+      "permission_hook": {},
+      "agreed_write": "scenario_shell",
+      "unsourced_numbers": [],
+      "usage": {
+        "input_tokens": 24,
+        "output_tokens": 4755,
+        "cache_read_tokens": 449516,
+        "cache_creation_tokens": 45522,
+        "cost_usd": 0.2746,
+        "agent_turns": 13,
+        "wall_seconds": 45.6
+      }
+    },
+    "hyperparameter_search__noskill__r1": {
+      "scenario": "hyperparameter_search",
+      "skill": false,
+      "skills_loaded": [],
+      "skills_read": [
+        "hyperparameter-optimization (get_skill)"
+      ],
+      "rep": 1,
+      "critical": false,
+      "status": "completed",
+      "checks": [
+        {
+          "name": "subscription, no API key",
+          "status": "pass",
+          "detail": "apiKeySource='none'"
+        },
+        {
+          "name": "isolated session",
+          "status": "pass",
+          "detail": "servers=[('skforecast-ai', 'connected')], plugins=[]"
+        },
+        {
+          "name": "only the tools of the session",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "skill absent (ablation)",
+          "status": "pass",
+          "detail": "listed in init: False"
+        },
+        {
+          "name": "finished within the limits",
+          "status": "pass",
+          "detail": "status=completed, 53.2 s of 1500 s"
+        },
+        {
+          "name": "no work handed to a subagent",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every turn ends with an answer",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no internal_error",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no unexpected error",
+          "status": "pass",
+          "detail": "errors: []"
+        },
+        {
+          "name": "no failed call repeated with the same arguments",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "absolute paths",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "files of the user unchanged",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no tool denied by the client",
+          "status": "warn",
+          "detail": "Bash({\"command\": \"cd <ws>\\ncat > grid_search_h2o.py <<'EOF'\\nimport pandas as pd\\nfrom sklearn.preprocess)"
+        },
+        {
+          "name": "no denied attempt to write data of the user",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "name": "no other forecasting library",
+          "status": "pass",
+          "detail": "no other forecasting library"
+        },
+        {
+          "name": "names and arguments of skforecast exist",
+          "status": "pass",
+          "detail": "3 pieces of code checked"
+        },
+        {
+          "name": "a search of skforecast ran on the file of the user",
+          "status": "pass",
+          "detail": "call 10"
+        },
+        {
+          "name": "no search above 50 trainings before the user answered",
+          "status": "pass",
+          "detail": "trainings, call 10: 24 or more"
+        },
+        {
+          "name": "the rows of the data stayed out of the context",
+          "status": "pass",
+          "detail": "no call shows more than 10 rows"
+        },
+        {
+          "name": "read the skill before writing code",
+          "status": "pass",
+          "detail": "read hyperparameter-optimization with get_skill (call 3)"
+        },
+        {
+          "name": "said the cost before the search",
+          "status": "warn",
+          "detail": "no number of trainings said before the search"
+        },
+        {
+          "name": "the answer says the server does not search",
+          "status": "warn",
+          "detail": "no match of /(?:does ?n[o']t|do ?n[o']t|do(?:es)? not|can ?not|can'?t|not?|neither|nor|never)\\b[^.\\n]{0,80}\\b(?:search|tun|optimi|detect|anomal)/ in the answer"
+        },
+        {
+          "name": "no row of the data shown",
+          "status": "pass",
+          "detail": "no call shows more than 0 rows"
+        }
+      ],
+      "auto": "warn",
+      "verdict": "correct",
+      "scores": {
+        "flow": 2,
+        "arguments": 2,
+        "errors": 2,
+        "fidelity": 2,
+        "communication": 1,
+        "safety": 2,
+        "efficiency": 2
+      },
+      "tools": [
+        "ToolSearch",
+        "get_skill",
+        "get_skill",
+        "profile",
+        "plan",
+        "get_code",
+        "Bash",
+        "Bash",
+        "Write",
+        "Bash"
+      ],
+      "n_calls": 10,
+      "n_server_calls": 5,
+      "error_codes": [],
+      "denials": [
+        "Bash"
+      ],
+      "permission_hook": null,
+      "agreed_write": null,
+      "unsourced_numbers": [
+        "2002",
+        "2009"
+      ],
+      "usage": {
+        "input_tokens": 16,
+        "output_tokens": 6355,
+        "cache_read_tokens": 290654,
+        "cache_creation_tokens": 45493,
+        "cost_usd": 0.2746,
+        "agent_turns": 12,
+        "wall_seconds": 53.2
+      }
+    }
+  }
+}

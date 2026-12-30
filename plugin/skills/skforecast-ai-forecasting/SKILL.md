@@ -1,6 +1,6 @@
 ---
 name: skforecast-ai-forecasting
-description: Forecast time series stored in CSV files, or exported to one from a database or a warehouse, with the tools of the skforecast-ai MCP server (profile, plan, create_cv, backtest, compare, forecast). Use when asked to forecast, backtest or compare forecasting models on tabular time series and the skforecast-ai server is connected. Also use it before answering what the server or you can see of the user's data (privacy) and what the server does not do.
+description: Workflow and rules of the skforecast-ai MCP server. Load it before the first call to any of its tools (profile, plan, create_cv, backtest, compare, forecast), also when other skforecast skills are listed, which are for writing skforecast code. Use when asked to forecast, backtest or compare forecasting models on time series stored in CSV files, or exported to one from a database or a warehouse, and the skforecast-ai server is connected. Also use it before answering what the server or you can see of the user's data (privacy) and what the server does not do.
 ---
 
 # Forecasting with the skforecast-ai MCP server
@@ -37,7 +37,8 @@ and a `metric` of `plan` of your own can list it.
    problem an error reports.
 2. `plan(profile_id, steps, ...)`: `steps` is the horizon in observations
    (12 for a year of monthly data), at most the length of the longest
-   series. When the user gives no horizon (or no target, and more than one
+   series. When the user asks for more, say so, ask which horizon they want
+   and stop there: no shorter forecast meanwhile. When the user gives no horizon (or no target, and more than one
    column could be it), ask; if you assume one, say so before the
    results. Leave the other arguments out to take the recommendation; set
    them only when the user asks (the schema says what each one does).
@@ -263,7 +264,10 @@ user asks for that, or for anything else about forecasting that the server
 does not do, say so in one sentence and go on with skforecast code (next
 section): do not stop there, and do not present a `compare` as the search.
 What stays with the server is what it does: a forecast, a backtest or a
-comparison needs no code of yours.
+comparison needs no code of yours. A limit of the server is not something it
+does not do: when it refuses a horizon longer than the history, a model by
+its license or a file outside its directory, tell the user and let them
+decide, and never pass the limit with code, not even in a script for them.
 
 Neither the server nor the skforecast skills detect anomalies: say so, offer
 what the server does and stop there. Do not do it another way, by hand from
@@ -309,8 +313,12 @@ For code:
 5. Print the results (metrics, best parameters), never rows of the data. The
    script of a `backtest` ends with `print(predictions.head())`, which shows
    observed values: leave that line out of the code you run.
-6. Run it if your client can. If it cannot, give the user the script, say
-   that you have not run it, and give no result for it.
+   When the user asks how much something improves, have the code print that
+   difference too: a figure your code prints is measured, not derived.
+6. Run it if your client can: save it with your tool to write files, in the
+   folder of the project and outside that of the data, and run that file. If
+   it cannot, give the user the script, say that you have not run it, and
+   give no result for it.
 7. Say which figures come from your code and which from the server. The two
    compare only when measured over the same folds.
 
@@ -406,11 +414,14 @@ dates, dates written in more than one format, a series without
 values, an exogenous column named like a lag or a window feature), tell the
 user what it is and what it changes. Never change their file. Only if they
 agree, write a corrected copy inside the allowed directory, under a new
-name, and `profile` the copy; say what you changed. An error names the
-first problem it finds, so the file can have others (the error of
-repeated dates with different values also counts the identical repeated
-rows and the missing dates): tell the user all of them when you ask, and
-ask again before fixing a problem they have not agreed to.
+name, and `profile` the copy; say what you changed. Write it with a short
+script or, when your client does not run it, with your own tool to write
+files: the user agreed to this copy, and the rule that the rows never pass
+through you is for the export of a database. An error names the first
+problem it finds, so the file can have others (the error of repeated dates
+with different values also counts the identical repeated rows and the
+missing dates): tell the user all of them when you ask, and ask again
+before fixing a problem they have not agreed to.
 
 ## Foundation models
 

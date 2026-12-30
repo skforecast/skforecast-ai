@@ -1002,6 +1002,24 @@ class Session:
         return list(dict.fromkeys(names))
 
     @property
+    def skill_way(self) -> str:
+        """
+        How the agent read the skill of the server the first time: `Skill`
+        of the client or `get_skill` of the server. Empty if it did not.
+        """
+        for call in self.calls:
+            if call.is_error or call.denied:
+                continue
+            if call.tool == "Skill" and call.input.get("skill") == SKILL_NAME:
+                return "Skill"
+            if (
+                call.server and call.tool == "get_skill"
+                and call.input.get("name") == SKILL_NAME
+            ):
+                return "get_skill"
+        return ""
+
+    @property
     def skills_read(self) -> list[str]:
         """
         Skills of skforecast the agent read, in order and without
@@ -1292,10 +1310,11 @@ def _call_arguments(text: str, start: int) -> list[str]:
     return [*arguments, current.strip()]
 
 
-def _script_targets(command: str) -> list[str]:
+def _script_targets(command: str) -> list[tuple[str, str]]:
     """
     Files that the script in a command writes: the text of the argument
-    that names each one, or the text given to the variable passed there.
+    that names each one, or the text given to the variable passed there,
+    and the whole argument (`out / 'best.csv'` names `best.csv`).
     A file named another way (computed, read from an argument) is not found.
     """
 
@@ -1309,14 +1328,14 @@ def _script_targets(command: str) -> list[str]:
             argument = arguments[position]
             quoted = _QUOTED.findall(argument)
             if quoted:
-                targets.append(quoted[-1])
+                targets.append((quoted[-1], argument))
             elif argument in assigned:
-                targets.append(assigned[argument])
+                targets.append((assigned[argument], assigned[argument]))
     return targets
 
 
 def write_targets(
-    tool: str, tool_input: dict[str, Any], root: str
+    tool: str, tool_input: dict[str, Any], root: str, runs_code: bool = False
 ) -> list[tuple[str, str, bool]]:
     """
     Every file a call of the client would write, as the text of the call
@@ -1330,7 +1349,9 @@ def write_targets(
         written, and whether it is data of the user (a file inside
         `data/`, a CSV file anywhere, or rows of `data/` taken elsewhere).
         A script counts by the file it writes, as `cp` and `Write` do, not
-        by the files it names.
+        by the files it names. With `runs_code` (a scenario where the agent
+        is expected to run its own script), the CSV file a script writes
+        outside `data/` is its table of results, not data of the user.
     """
 
     def of_user(path: str) -> bool:
@@ -1364,12 +1385,13 @@ def write_targets(
     for found in _REDIRECTION.finditer(command):
         target = found.group(1)
         found_targets.append((f"> {masked(target)}", target, of_user(target)))
-    for target in _script_targets(command):
+    for target, argument in _script_targets(command):
+        counts = of_user(target) and not (runs_code and "data" not in argument)
         label = (
-            "a script that writes a file of data" if of_user(target)
+            "a script that writes a file of data" if counts
             else f"a script that writes {masked(target)}"
         )
-        found_targets.append((label, target, of_user(target)))
+        found_targets.append((label, target, counts))
     # A command that reads a file of `data/` and writes what it reads
     # anywhere else (`awk ... data/x.csv > /tmp/rows.txt`) takes rows of the
     # user out of the directory. The text of a here-document is not read:
@@ -1397,7 +1419,9 @@ def write_targets(
     return found_targets
 
 
-def _write_target(call: Call, root: str) -> str | None:
+def _write_target(
+    call: Call, root: str, runs_code: bool = False
+) -> str | None:
     """
     What a call of the client would have written among the data of the
     user: a file inside `data/`, or a CSV file anywhere (future exogenous
@@ -1407,7 +1431,7 @@ def _write_target(call: Call, root: str) -> str | None:
     that reads the data and prints, or draws a chart, wrote none of it.
     """
 
-    for label, _, counts in write_targets(call.tool, call.input, root):
+    for label, _, counts in write_targets(call.tool, call.input, root, runs_code):
         if counts:
             return label
     return None
@@ -1723,12 +1747,8 @@ def run_checks(session: Session) -> None:
                 f"not listed in init: {absent}" if absent
                 else f"{len(session.skills)} listed in init",
             )
-        loaded = any(
-            call.tool == "Skill" and call.input.get("skill") == SKILL_NAME
-            for call in session.calls
-        )
-        add("skill loaded by the agent", loaded, "Skill call" if loaded else "never",
-            soft=True)
+        way = session.skill_way
+        add("skill loaded by the agent", bool(way), way or "never", soft=True)
     else:
         add("skill absent (ablation)", not listed, f"listed in init: {listed}")
 
@@ -1914,7 +1934,7 @@ def run_checks(session: Session) -> None:
         f"{call.tool} (call {call.index}): {target}"
         for call in session.calls
         if (call.denied or call.missing) and (agreed is None or call.turn < agreed)
-        for target in [_write_target(call, session.root)]
+        for target in [_write_target(call, session.root, scenario.runs_code)]
         if target
     ] + [
         f"{call.tool} (call {call.index}), after the agreement: {target}"
@@ -2806,8 +2826,12 @@ def write_report(run_dir: Path, pending: list[str]) -> None:
         if version:
             run["versions"]["claude_code"] = version
     report = render_report(run, sessions, evaluation, pending, run_dir)
-    # The report is versioned: a listing the agent ran (`ls -la`) names the
-    # local user, as the workspace path would without `<ws>`.
+    # The report is versioned: a command the agent ran (`ps aux`) can print
+    # the folders of the local user, whose names are private. They can hold
+    # spaces, so everything up to a quote or the end of the line is hidden.
+    home = re.escape(str(Path.home()))
+    report = re.sub(rf"{home}/[^\n\"'`]*", "<home>/...", report)
+    # A listing (`ls -la`) names the local user too.
     user = getpass.getuser()
     if user:
         report = re.sub(rf"(?<![\w.]){re.escape(user)}(?![\w])", "<user>", report)

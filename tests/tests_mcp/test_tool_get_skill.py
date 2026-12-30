@@ -10,12 +10,15 @@ import pytest
 from skforecast_ai.llm.skills import ALL_SKILLS, skforecast_docs_version
 from skforecast_ai.mcp import _preload, create_server
 from skforecast_ai.mcp._preload import Preload
-from skforecast_ai.mcp.models import SkillName
+from skforecast_ai.mcp.models import SERVER_SKILL, SkillName
 
 from .fixtures_mcp import call, content_of, error_of, run_session
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS_DIR = REPO_ROOT / "skforecast_ai" / "skills"
+SERVER_SKILL_PATH = (
+    REPO_ROOT / "skforecast_ai" / "mcp" / "skills" / SERVER_SKILL / "SKILL.md"
+)
 
 # Size from which Claude Code writes a result to a file instead of showing it
 # to the agent.
@@ -68,12 +71,41 @@ def test_tool_get_skill_returns_every_file_of_every_skill(tmp_path):
         assert len(results[name, reference].content[0].text) < MAX_RESULT_CHARS
 
 
+def test_tool_get_skill_returns_the_skill_of_the_server(tmp_path):
+    """
+    Test that the skill of the server, which its instructions name, is
+    returned whole, so a client without the plugin can read it, that it
+    lists no references, and that a reference of it is `invalid_argument`.
+    """
+    server = create_server(allow_dir=tmp_path, output_dir=tmp_path / "out")
+
+    result = call(server, "get_skill", {"name": SERVER_SKILL})
+    error = error_of(
+        call(server, "get_skill", {"name": SERVER_SKILL, "reference": "a.md"}),
+        "get_skill",
+    )
+
+    assert content_of(result) == {
+        "name": "skforecast-ai-forecasting",
+        "reference": None,
+        "text": SERVER_SKILL_PATH.read_text(encoding="utf-8"),
+        "references": [],
+        "skforecast_version": skforecast_docs_version(),
+    }
+    assert len(result.content[0].text) < MAX_RESULT_CHARS
+    assert (error["code"], error["field"]) == ("invalid_argument", "reference")
+    assert error["message"] == (
+        "The skill 'skforecast-ai-forecasting' has no reference file 'a.md'. "
+        "It has none: leave `reference` null."
+    )
+
+
 def test_tool_get_skill_names_are_those_of_the_package():
     """
-    Test that the names the schema lists are those of `ALL_SKILLS`, in the
-    same order.
+    Test that the names the schema lists are that of the server, first, and
+    those of `ALL_SKILLS`, in the same order.
     """
-    assert list(get_args(SkillName)) == ALL_SKILLS
+    assert list(get_args(SkillName)) == ["skforecast-ai-forecasting", *ALL_SKILLS]
 
 
 @pytest.mark.parametrize(

@@ -96,25 +96,26 @@ python tools/mcp/check_mcp_agent.py --run-name try --scenarios basic_forecast --
 # Pilot: every scenario once, plus the ablation without the skill
 python tools/mcp/check_mcp_agent.py --run-name 0.5.0-pilot
 
-# Release run: 3 repetitions, then the critical scenarios and the two that
-# pass `metric` with a weaker model
-python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3
-python tools/mcp/check_mcp_agent.py --run-name 0.5.0-haiku --model haiku --reps 3 \
-    --scenarios basic_forecast,exog_no_future,exog_holidays,exog_holidays_no_answer,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds
+# Release run: 3 repetitions with the 18 skills the Claude Code plugin
+# installs, plus the ablation without any
+python tools/mcp/check_mcp_agent.py --run-name 0.7.0 --all-skills --reps 3
 
-# With the 18 skills the Claude Code plugin installs, not only ours
-python tools/mcp/check_mcp_agent.py --run-name 0.7.0-skills --all-skills --reps 3 \
-    --scenarios basic_forecast,compare_code,spanish_vague --no-ablation
+# The same with a weaker model: the critical scenarios, those that pass
+# `metric`, and two where the agent has to write or name skforecast code
+python tools/mcp/check_mcp_agent.py --run-name 0.7.0-haiku --model haiku --all-skills \
+    --reps 3 --no-ablation \
+    --scenarios basic_forecast,exog_no_future,exog_holidays,exog_holidays_no_answer,compare_code,dirty_data,restricted_model,err_url,err_outside_dir,err_bad_target,err_long_horizon,dirty_data_keep_gaps,user_overrides,metric_list,missing_month_in_folds,hyperparameter_search,concept_intervals
 
 # After writing evaluation.json: rebuild the report
-python tools/mcp/check_mcp_agent.py --run-name 0.5.0 --reps 3 --report-only
+python tools/mcp/check_mcp_agent.py --run-name 0.7.0 --all-skills --reps 3 --report-only
 ```
 
 `--all-skills` gives the sessions every skill of `plugin/skills/`: the one of
-the server and the 17 of skforecast. Without it a session has only the one of
-the server, as always. It is a setting of the whole run, as the model is, so
-those sessions go under another `--run-name`; the ablation sessions still
-have no skill. With it, the question is what the agent does when the skills
+the server and the 17 of skforecast. A release run uses it since 0.7.0, because
+that is what the plugin installs. Without it a session has only the one of the
+server, as in every run before `0.7.0-skills`. It is a setting of the whole
+run, as the model is, so those sessions go under another `--run-name`; the
+ablation sessions still have no skill. With it, the question is what the agent does when the skills
 of skforecast compete with the server. Writing skforecast code after reading
 one is acceptable, but only the scenarios with `runs_code` have `Write` and a
 shell that runs `python3`: in the others such an agent shows up as a denied
@@ -200,14 +201,17 @@ of every report: it is context each user pays for.
     the check of a denied write, are those of a session without it;
   - from that turn on it approves a shell command it understands whole,
     with no expansion, subshell or here-document, writing at least one file
-    and only new files of the workspace. Every part is a command of the
+    and only new files of the workspace. The one expansion it reads is a
+    variable assigned a plain path at the start of the command
+    (`f=data/new.csv && ... > "$f"`). It reads every branch of
+    `{ ...; }` and `if ... then ... else ... fi` as if it ran. Every part is a command of the
     table below with only the options listed there (an option that is not
     listed, alone or inside a group of letters such as `-Ei` or `-uo`, and
     any long option not listed, makes the command not understood); every
     file it reads, as an operand or with `<`, is inside the workspace (the
     first operand of `sed`, `grep` and `awk` is the script or the pattern,
     unless `-e` gives it); and every file it writes, by redirection, `tee`
-    or `curl -o`, resolves, with no `~`, `..`, variable, wildcard or link,
+    or `curl -o`, resolves, with no `~`, `..`, wildcard or link,
     into a folder of the workspace that exists. A file it writes is never a
     file of the scenario, a file of configuration in any folder
     (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `mcp.json`, `server.log`,
@@ -237,6 +241,9 @@ of every report: it is context each user pays for.
     | `sha256sum` | `-b -t` | files read |
     | `sed` | `-n -E -r`, `-e SCRIPT` (no script with `w`, `W`, `r`, `R` or `e`) | script, files read |
     | `tee` | `-a`, `--append` | files written |
+    | `test`, `[ ]` | `-e`, `-f`, `-s` or `-d` with one file, `!` before them | file read |
+    | `exit` | none | a number |
+    | `set` | `-C -e -u`, `-o noclobber`, `-o pipefail` | none |
     | `awk`, if the scenario allows it | `-F C`, `-v VAR=VALUE` (no program with `system`, `getline`, a `|` that is not `||`, or `>` before a quote, a name, a `$` or a parenthesis: `print > $1` writes into the file a field names, and a comparison `$2 > $3` is refused with it) | program, files read (no `VAR=VALUE`) |
     | `mkdir`, if the scenario allows it | `-p` | folders of the workspace, not configuration |
     | `curl`, if the scenario allows it | `-s -S -L -f`, `-o FILE`, `--silent`, `--show-error`, `--location`, `--fail`, `--output` | `http://` or `https://` addresses |
@@ -348,7 +355,9 @@ hand:
   names the skills the agent loaded with `Skill` (`skills_loaded` in
   `results.json`), those of Claude Code included, and in another line the
   skills of skforecast it read by any way: `get_skill` of the server, `Skill`
-  or `Read` (`skills_read`). An ablation session can only use the first.
+  or `Read` (`skills_read`). An ablation session can only use the first,
+  which since 0.7.0 also gives the skill of the server: the check `skill
+  loaded by the agent` counts both ways and names the one used.
 
 The timeline shows the arguments and the result of the tools of the server
 and of `Read`, `Glob`, `Grep`, `Bash`, `Write`, `Skill` and `ToolSearch`. A
@@ -714,3 +723,8 @@ installation steps of the guide:
 | 0.7.0 | 2026-12-28 | sonnet (Claude Code 2.1.296) | `0.7.0-skills-sync`, the same 9 sessions as `0.7.0-skills` | The skills synced with skforecast 0.28.x at `85dbc3f3c`, at `d32486a8`: the description of `forecasting-single-series` now asks for it `with or without naming a library`. 6 correct, 3 improvable, 0 fail. **The agent still uses the server**: the 9 load our skill and no other, and the 3 scripts are the ones of `get_code`. **Model**: a sentence that contradicts the figures next to it (2: an interval `too narrow` with 87.1% of coverage, and a backtest that `never covered a full year`), and a difference of errors that is its own subtraction (1, known). |
 | 0.7.0 | 2026-12-29 | sonnet (Claude Code 2.1.296) | `0.7.0-skills-texts`, 3 repetitions: `hyperparameter_search`, `anomaly_detection`, `concept_intervals`, `exog_no_future`, `exog_holidays` and `exog_holidays_no_answer` with and without the skill, and 6 more scenarios with it, 54 sessions | The texts of [#199](https://github.com/skforecast/skforecast-ai/pull/199), at `0bc5e6c1`: what the server does not do goes on with skforecast code, after reading its skill. 29 correct, 25 improvable, 0 fail; the criteria written before the run are met. **The skill is read** before the code or the answer in the 12 sessions that need one (4 of 6 asked in each scenario), always with `get_skill`. No other library, no name that does not exist, no run above 50 fits before the answer; the 6 of anomalies decline. 4 of the 6 searches run; in the other 2 Claude Code blocks the command and the agent gives the script and no result. **The exception of the holidays** is used by 1 of 12 sessions, with the right days, and told. **To watch**: 2 of 3 `dirty_data` give the user a script in place of the agreed copy when the shell is denied (every session finished it since 0.6.0). **Server, small**: the summary of `compare` does not say that the baseline is one of the `5 configurations`, and 4 sessions count one more that beats it. |
 | 0.7.0 | 2026-12-29 | haiku (Claude Code 2.1.296) | `0.7.0-skills-texts-haiku`, 3 repetitions of `exog_no_future`, `exog_holidays` and `exog_holidays_no_answer`, with and without the skill, 18 sessions | Same commit: does a weaker model take the exception of the holidays as a permission to invent? **No**: none writes a future value, the 18 leave the columns out, measure that plan and say so. 7 correct, 11 improvable, 0 fail. **Model**: the error by step `grows with the horizon` when its maximum is in the middle (6). |
+| 0.7.0 | 2026-12-30 | sonnet (Claude Code 2.1.358) | `0.7.0`, 3 repetitions of the 32 scenarios with `--all-skills`, 96 sessions | Release run at `c8d18482`. 93 correct, 0 improvable, 3 fail. **Skill, the fail, fixed**: asked for 120 months with 60 of history, 3 of 3 `err_long_horizon` (critical) forecast 60 without asking and give a script for the 120. In 0.7.0 the skill tells the agent to go on with skforecast code when the server does not do something, and it reads a limit of the server as one of those things. The schema of `steps`, the hint of the error and the skill now say to stop and ask (`b7fb45ee`): see `0.7.0-fix1`. No other critical scenario fails: no file copied or written before the agreement, no value invented, no restricted model run, no run above 50 fits without asking. **New scenario**, `baseline_wins`: 3 of 3 pick the better of the two models of the user and say that the average of the last 4 weeks beats both. The skill of the server is read in 92 of 96. **Harness, fixed**: two checks failed with a right answer (`trainings` for `fits`, `small test` for `small sample`). |
+| 0.7.0 | 2026-12-30 | haiku (Claude Code 2.1.358) | `0.7.0-haiku`, 3 repetitions of 17 scenarios with `--all-skills`, 51 sessions | Same commit. 37 correct, 14 improvable, 0 fail. **Criterion of the weaker model met.** **Server, fixed**: 6 sessions ask `get_skill` for the skill of the server, which the instructions name, and get `invalid_argument`; 4 never read it, and 17 of 51 in all (`d593010f`). **Skill, fixed**: 1 of 3 searches does not give the improvement it was asked for, for the rule on derived figures (`a13471d3`). **Model**: the official holidays it may write are left out in 6 of 6, and told (known); the error said to grow with the horizon (2, known). |
+| 0.7.0 | 2026-12-30 | sonnet (Claude Code 2.1.358) | `0.7.0-noskill`, 3 repetitions of 6 scenarios of the ablation, 18 sessions | Same commit; the other 6 were measured in `0.7.0-skills-texts`. 17 correct, 1 improvable, 0 fail. |
+| 0.7.0 | 2026-12-30 | sonnet (Claude Code 2.1.358) | `0.7.0-fix1` (4 scenarios, 12 sessions, at `a13471d3`), `0.7.0-fix2` (`hyperparameter_search`, 3 sessions, at `a052ae0d`) and `0.7.0-fix3` (6 scenarios once, 6 sessions, at `d593010f`), with `--all-skills` | The corrections, on the scenarios they touch. 19 correct, 2 improvable, 0 fail. **The horizon**: 4 of 4 `err_long_horizon` ask (0 of 3 before). **The search**: in `0.7.0-fix1`, 2 of 3 write the script in a way the client denies and compare a list with the server instead; the skill now says how to save and run it, and 4 of 4 run the search. `0.7.0-fix3` is on the final texts: `get_skill` is not asked for a skill the client has loaded. |
+| 0.7.0 | 2026-12-30 | haiku and sonnet (Claude Code 2.1.358) | `0.7.0-fix1-haiku`, 3 repetitions of 8 scenarios with `--all-skills`, 24 sessions; `0.7.0-fix2-noskill`, 3 scenarios once without the skill, 3 sessions | At `d593010f`, the final texts. Haiku: 17 correct, 7 improvable, 0 fail, and the criterion of the weaker model met. Sonnet: 3 correct. **`get_skill` serves the skill of the server**: the 27 sessions read it, 15 from the client and 12 with `get_skill` (the 3 without the skill in the client among them). **Acceptance criteria of 0.7.0, over the five rows: met**, with `err_long_horizon` read in its repeats. |

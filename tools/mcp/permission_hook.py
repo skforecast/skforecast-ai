@@ -117,6 +117,11 @@ FILTERS = {
     "sha256sum": Spec(flags="bt"),
     "sed": Spec(flags="nEr", valued="e", operands="script", script_options="e"),
     "tee": Spec(flags="a", long_flags=("--append",), operands="write"),
+    "exit": Spec(operands="text", most=1),
+    "set": Spec(flags="Ceu", valued="o", operands="none"),
+    # `test -e FILE` and `[ ! -e FILE ]`: see `_tested_file`.
+    "test": Spec(),
+    "[": Spec(),
 }
 # Commands that a scenario may allow (`Bash(<name>:*)` in `extra_tools`),
 # approved here only when it does. `python3` and `sqlite3` are not read: the
@@ -136,6 +141,21 @@ SCENARIO_SPECS = {
     "sqlite3": Spec(),
 }
 SCENARIO_COMMANDS = tuple(SCENARIO_SPECS)
+
+# Options of `set -o` that change neither how a command is read nor what it
+# writes, except not to write over a file.
+SET_OPTIONS = ("noclobber", "pipefail")
+# Words of the shell that group commands or choose between them: skipped, so
+# every branch is read as if it ran.
+KEYWORDS = ("{", "}", "if", "then", "else", "fi", "!")
+# An assignment at the start of a command (`f=data/new.csv && ...`), with a
+# value that is the same text once expanded, in any quotes. No name that
+# changes what runs: those of the environment are in capitals, and zsh ties
+# `path` to `PATH` (also `fpath`, `cdpath`).
+_ASSIGNMENT = re.compile(r"(?![a-z_]*path=)([a-z_][a-z0-9_]*)=([\w./-]+)", re.ASCII)
+# A use of a variable. What follows cannot be `[` or `:`, which zsh reads as
+# part of the expansion (`$f[1]`, `$f:h`).
+_VARIABLE = re.compile(r"\$(?:(\w+)|\{(\w+)\})(?![\w\[:])", re.ASCII)
 
 # Files of the workspace that are configuration, never approved as a
 # target, in any folder: these names, and any name that starts with a dot
@@ -219,19 +239,28 @@ class NotUnderstood(Exception):
 def split_command(command: str) -> list[Simple]:
     """
     Split a shell command into its simple commands (at `&&`, `||`, `;`, `|`
-    and new lines) with their words and redirections.
+    and new lines) with their words and redirections. The words of
+    `KEYWORDS` are left out, and a variable assigned at the start of the
+    command is replaced by its value.
 
     Raises
     ------
     NotUnderstood
-        When the command holds what only a shell can read: an expansion,
-        a subshell, a here-document, a background job, a comment, or a
+        When the command holds what only a shell can read: any other
+        expansion, a subshell, a here-document, a background job, a comment, or a
         quote that does not close.
     """
 
     tokens: list[tuple[str, bool]] = []
+    variables: dict[str, str] = {}
     word, quoted, has_word = "", False, False
     index = 0
+
+    def expansion() -> tuple[str, int] | None:
+        """Value of the variable used at `index`, and where its use ends."""
+        found = _VARIABLE.match(command, index)
+        name = (found[1] or found[2]) if found else None
+        return (variables[name], found.end()) if name in variables else None
 
     def push() -> None:
         nonlocal word, quoted, has_word
@@ -252,6 +281,10 @@ def split_command(command: str) -> list[Simple]:
         if char == '"':
             index += 1
             while index < len(command) and command[index] != '"':
+                if (used := expansion()) is not None:
+                    word += used[0]
+                    index = used[1]
+                    continue
                 if command[index] in "$`":
                     raise NotUnderstood("an expansion inside double quotes")
                 if command[index] == "\\" and index + 1 < len(command):
@@ -278,6 +311,11 @@ def split_command(command: str) -> list[Simple]:
             continue
         if char == "#" and not has_word:
             raise NotUnderstood("a comment")
+        if (used := expansion()) is not None:
+            word += used[0]
+            has_word = True
+            index = used[1]
+            continue
         rest = command[index:]
         if _SHELL_SYNTAX.match(rest):
             raise NotUnderstood(f"shell syntax {rest[:2]!r}")
@@ -299,6 +337,13 @@ def split_command(command: str) -> list[Simple]:
         push()
         if operator == "&":
             raise NotUnderstood("a background job")
+        if operator in ("&&", ";", "\n") and len(tokens) == 1:
+            assigned = _ASSIGNMENT.fullmatch(tokens[0][0])
+            if assigned:
+                variables[assigned[1]] = assigned[2]
+                tokens.clear()
+                index += length
+                continue
         tokens.append((operator, False))
         index += length
     push()
@@ -306,14 +351,21 @@ def split_command(command: str) -> list[Simple]:
     commands: list[Simple] = []
     current = Simple()
     position = 0
+    closed = False
     while position < len(tokens):
         text, was_quoted = tokens[position]
+        if not was_quoted and text in KEYWORDS and not current.words:
+            # What follows a group may start with a separator: `{ ...; } && ls`.
+            closed = text in ("}", "fi")
+            position += 1
+            continue
         if not was_quoted and text in ("&&", "||", ";", "|", "\n"):
             if current.words or current.redirections:
                 commands.append(current)
-            elif text != "\n" and text != ";":
+            elif text not in ("\n", ";") and not closed:
                 raise NotUnderstood(f"{text!r} without a command before it")
             current = Simple()
+            closed = False
             position += 1
             continue
         if not was_quoted and re.fullmatch(r"\d*(>>|>&|>|<)", text):
@@ -403,6 +455,23 @@ def parse_arguments(
     return options, operands
 
 
+def _tested_file(name: str, arguments: list[str]) -> str:
+    """
+    File whose existence `test` or `[` checks. Only that check is read:
+    `-e`, `-f`, `-s` or `-d` with one file, negated or not.
+    """
+
+    if name == "[":
+        if arguments[-1:] != ["]"]:
+            raise NotUnderstood("[ without its ]")
+        arguments = arguments[:-1]
+    if arguments[:1] == ["!"]:
+        arguments = arguments[1:]
+    if len(arguments) != 2 or arguments[0] not in ("-e", "-f", "-s", "-d"):
+        raise NotUnderstood(f"a condition of {name} other than a file that exists")
+    return arguments[1]
+
+
 def read_simple(simple: Simple, allowed: set[str]) -> Reading:
     """
     What a simple command reads, writes and creates, besides its
@@ -425,8 +494,15 @@ def read_simple(simple: Simple, allowed: set[str]) -> Reading:
         raise NotUnderstood(f"the command {name!r}")
     if name in ("python3", "sqlite3"):
         return reading
+    if name in ("test", "["):
+        reading.reads = [_tested_file(name, arguments)]
+        return reading
     options, operands = parse_arguments(name, arguments, spec)
     files = operands
+    if name == "set" and any(
+        value not in SET_OPTIONS for _, value in options if value is not None
+    ):
+        raise NotUnderstood("an option of the shell that may change how it reads")
     if spec.operands == "script":
         given = [value for option, value in options if option[1:] in spec.script_options]
         if not given:

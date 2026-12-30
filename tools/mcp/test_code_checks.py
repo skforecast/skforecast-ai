@@ -283,6 +283,25 @@ def test_read_skill_before_accepts_every_way(tmp_path, call, way):
 
 
 @pytest.mark.parametrize(
+    "step, way",
+    [
+        (("Skill", {"skill": "skforecast-ai-forecasting"}, "ok"), "Skill"),
+        ((GET_SKILL, {"name": "skforecast-ai-forecasting"}, "{}"), "get_skill"),
+        ((GET_SKILL, {"name": "skforecast-ai-forecasting"}, "{}", "error"), ""),
+        ((GET_SKILL, {"name": "prediction-intervals"}, "{}"), ""),
+    ],
+    ids=["client", "server", "failed call", "another skill"],
+)
+def test_skill_way_of_the_skill_of_the_server(tmp_path, step, way):
+    """
+    Test that the skill of the server counts as read with `Skill` or with
+    `get_skill`, and not when the call failed or read another skill.
+    """
+    session = session_of(tmp_path, "basic_forecast", [step])
+    assert session.skill_way == way
+
+
+@pytest.mark.parametrize(
     "step",
     [
         ("Skill", {"skill": "skforecast-ai-forecasting"}, "ok"),
@@ -542,3 +561,23 @@ def test_write_targets_when_cat_writes_a_script(command, counts):
     """
     targets = write_targets("Bash", {"command": command}, "/ws")
     assert any(of_user for _, _, of_user in targets) is counts
+
+
+@pytest.mark.parametrize(
+    "path, runs_code, counts",
+    [
+        ("out / 'results.csv'", True, False),
+        ("out / 'results.csv'", False, True),
+        ("root / 'data' / 'results.csv'", True, True),
+        ("'data/results.csv'", True, True),
+    ],
+    ids=["results", "scenario_without_code", "in_data", "in_data_as_text"],
+)
+def test_write_targets_when_a_script_saves_its_results(path, runs_code, counts):
+    """
+    Test that the table of results of a search is not data of the user where
+    the agent is expected to run its script, unless it goes into `data/`.
+    """
+    command = f"python3 - <<'EOF'\nresults.to_csv({path}, index=False)\nEOF"
+    targets = write_targets("Bash", {"command": command}, "/ws", runs_code)
+    assert [of_user for _, _, of_user in targets] == [counts]

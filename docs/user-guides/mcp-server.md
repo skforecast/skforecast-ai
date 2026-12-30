@@ -46,7 +46,7 @@ The server runs forecasts. The [17 skills of skforecast](skills.md#available-ski
 - **To write forecasting code in your project, use the skills.** The agent follows them to write the code, which runs in your Python environment, with skforecast installed.
 - **With both, ask for either.** When you ask for something the server does not do, such as a hyperparameter search, the agent is told to say so, read the skill on the topic and go on with skforecast code, from the script of the server. That code runs outside the server, so the limits of the server on files do not apply to it; an agent that cannot run code gives it to you. Anomaly detection is in neither: the agent says so and stops, unless you insist.
 
-Any agent connected to the server can read those 17 skills with the tool `get_skill`, with nothing else to install. In some clients they also appear as skills of the client, which the agent can load by itself:
+Any agent connected to the server can read those 17 skills, and [the one of the server](#the-skill), with the tool `get_skill`, with nothing else to install. In some clients they also appear as skills of the client, which the agent can load by itself:
 
 | Client | Skills in the client |
 |:--|:--|
@@ -257,7 +257,7 @@ The path of `--allow-dir` must be absolute: the client starts the server from a 
 npx skills add skforecast/skforecast-ai --skill skforecast-ai-forecasting
 ```
 
-Without the skill the server still works: the most important of its rules also reach the agent in the instructions of the server.
+Without installing it the server still works: the agent can read the same skill with the tool `get_skill`, and the most important of its rules also reach it in the instructions of the server.
 
 ---
 

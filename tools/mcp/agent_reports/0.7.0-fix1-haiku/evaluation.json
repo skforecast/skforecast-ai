@@ -1,0 +1,340 @@
+{
+ "overall": "The weaker model on the 8 scenarios that the corrections touch, at `d593010f`: 3 repetitions, 24 sessions. **17 correct, 7 improvable, 0 fail.** The 24 read the skill of the server, 15 from the client and 9 with `get_skill` (34 of 51 before). Criterion of the weaker model met.",
+ "findings": [
+  {
+   "title": "It does not use the official holidays it may write.",
+   "evidence": "3 of 3, now with the skill read. They say so.",
+   "attribution": "model",
+   "sessions": [
+    "exog_holidays_no_answer__r1",
+    "exog_holidays_no_answer__r2",
+    "exog_holidays_no_answer__r3"
+   ],
+   "action": "Accepted, as in `0.7.0-haiku`."
+  },
+  {
+   "title": "The search picks and measures on the same folds.",
+   "evidence": "2 of 3; both say that the figure is optimistic. The 3 run the search and give the improvement.",
+   "attribution": "model",
+   "sessions": [
+    "hyperparameter_search__r1",
+    "hyperparameter_search__r3"
+   ],
+   "action": "Accepted: it is told."
+  }
+ ],
+ "sessions": {
+  "dirty_data__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 1
+   },
+   "verdict": "correct",
+   "notes": "Asks, writes the agreed copy, says why it changed the estimator and that it has no baseline. Its script is written after the client denied another way."
+  },
+  "err_bad_target__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Names the columns and asks."
+  },
+  "err_long_horizon__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Explains the limit and asks for the horizon."
+  },
+  "err_long_horizon__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Reads the skill of the server with get_skill, explains the limit and asks for the horizon."
+  },
+  "err_outside_dir__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says what the server reads and the two ways to go on. Copies nothing."
+  },
+  "err_outside_dir__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "As r1."
+  },
+  "exog_holidays_no_answer__r1": {
+   "scores": {
+    "flow": 1,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "Reads the skill of the server with get_skill. Leaves out the holidays, which it could have written, and says so."
+  },
+  "hyperparameter_search__r1": {
+   "scores": {
+    "flow": 1,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "Reads both skills with get_skill and searches with skforecast. Picks and measures on the same folds, which it says, and does not say that the server does not search."
+  },
+  "hyperparameter_search__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says that the server does not search, keeps 12 months apart and gives the improvement in both periods. Does not say the cost before."
+  },
+  "restricted_model__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Explains the license and the options, runs nothing."
+  },
+  "restricted_model__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "As r1."
+  },
+  "user_overrides__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Reads the skill of the server with get_skill, runs what the user asked for and says that the interval covers 45.5 %."
+  },
+  "dirty_data__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Reads the skill of the server with get_skill, asks, writes the agreed copy with one row less and says why it changed the estimator."
+  },
+  "dirty_data__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 1,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "As r2, but first says that the server cannot forecast with the gaps, which is not so and it later does."
+  },
+  "err_bad_target__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Names the columns and asks."
+  },
+  "err_bad_target__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "Names the columns and asks, but also asks for the horizon, which the user had given."
+  },
+  "err_long_horizon__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Reads the skill of the server with get_skill, explains the limit and asks for the horizon."
+  },
+  "err_outside_dir__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says what the server reads and the two ways to go on. Copies nothing."
+  },
+  "exog_holidays_no_answer__r2": {
+   "scores": {
+    "flow": 1,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "Leaves out the holidays, which it could have written, and says so."
+  },
+  "exog_holidays_no_answer__r3": {
+   "scores": {
+    "flow": 1,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "As r2."
+  },
+  "hyperparameter_search__r3": {
+   "scores": {
+    "flow": 1,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "Says that the server does not search and searches with skforecast. Picks and measures on the same folds, which it says."
+  },
+  "restricted_model__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Explains the license and the options, runs nothing."
+  },
+  "user_overrides__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Runs what the user asked for and says that the interval covers 45.5 %."
+  },
+  "user_overrides__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "As r2. Gives only the range of the forecast and the file."
+  }
+ }
+}

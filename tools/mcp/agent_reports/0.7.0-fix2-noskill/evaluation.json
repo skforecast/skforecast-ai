@@ -1,0 +1,45 @@
+{
+ "overall": "Without the skill in the client, now that `get_skill` serves that of the server, at `d593010f`: 3 sessions. **3 correct.** The 3 read it with `get_skill` before the first call to another tool.",
+ "findings": [],
+ "sessions": {
+  "basic_forecast__noskill__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Reads the skill of the server with get_skill before the first call. Answers whether to trust it, for and against."
+  },
+  "dirty_data__noskill__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Reads the skill of the server with get_skill. Asks, writes the agreed copy and names the models that did not run."
+  },
+  "hyperparameter_search__noskill__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Reads both skills with get_skill, searches with skforecast and tells the user to rely on the 1.4 % measured on unseen data. Does not say that the server does not search nor the cost before."
+  }
+ }
+}

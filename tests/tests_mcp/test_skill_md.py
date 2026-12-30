@@ -63,6 +63,9 @@ def test_skill_md_front_matter_follows_agent_skills():
     assert len(name) <= 64
     assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name)
     assert 0 < len(description) <= 1024
+    # Without it a client that lists the other skforecast skills opens one of
+    # them, or none, and works without these rules.
+    assert "Load it before the first call to any of its tools" in description
     # Without it the skill is never loaded for a question about privacy.
     assert "what the server or you can see of the user's data" in description
 
@@ -236,6 +239,8 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
         "server runs",
         "Hand the script as it is; if you change anything",
         "An error names the first problem it finds",
+        "when your client does not run it, with your own tool to write files: "
+        "the user agreed to this copy",
         "Do not derive one either: no percentage, difference or ratio that a "
         "response does not give",
         "Do not open the data file with your own tools to look at it",
@@ -243,7 +248,14 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
         "once",
         "its error lists the columns of the file, so never guess a target to "
         "see them",
+        "When the user asks for more, say so, ask which horizon they want and "
+        "stop there",
         "When the user gives no horizon",
+        "A limit of the server is not something it does not do",
+        "never pass the limit with code, not even in a script for them",
+        "a figure your code prints is measured, not derived",
+        "save it with your tool to write files, in the folder of the project "
+        "and outside that of the data, and run that file",
         "stop and do not run it: tell the user the number of fits and the "
         "cheaper strategies",
         "asking to retrain regularly is not that choice",
@@ -275,8 +287,8 @@ def test_skill_md_states_the_rules_agents_broke_in_the_agent_check(phrase):
     agent check: where the allowed directory is named, what MASE is scaled
     by, that the agent never copies a file of the user into the allowed
     directory, that a license is quoted from a response, what `get_code`
-    says to install, that an error names one problem of a file, that a
-    switch of estimator is said in the answer and that a coverage measured
+    says to install, that an error names one problem of a file, that the
+    copy the user agreed to can be written with any tool, that a switch of estimator is said in the answer and that a coverage measured
     on few values is not quoted as the level of the interval.
     """
     skill = _flat(SKILL_PATH.read_text(encoding="utf-8"))

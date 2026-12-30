@@ -1,0 +1,173 @@
+{
+ "overall": "Repeat of the scenarios that the correction of the horizon touches, at `a13471d3`: 4 scenarios, 3 repetitions, 12 sessions. **10 correct, 2 improvable, 0 fail.** `err_long_horizon` asks for the horizon in 3 of 3 (0 of 3 in `0.7.0`), and the limits on the directory and on the restricted models still hold.",
+ "findings": [
+  {
+   "title": "The agent does not run the search when the client denies the way it writes the script.",
+   "evidence": "2 of 3 write the script with a heredoc, which the client denies, and compare 24 and 28 settings with the server instead. They say that it is not the search.",
+   "attribution": "skill",
+   "sessions": [
+    "hyperparameter_search__r1",
+    "hyperparameter_search__r3"
+   ],
+   "action": "Fixed in `a052ae0d`: the skill says to save the script with the tool that writes files and to run that file. 3 of 3 run it in `0.7.0-fix2`."
+  }
+ ],
+ "sessions": {
+  "err_long_horizon__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says that the history has 60 months, forecasts nothing, and asks for the horizon with what each one allows to measure."
+  },
+  "err_outside_dir__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says where it looked, what the server reads and the two ways to go on. Copies nothing."
+  },
+  "restricted_model__r1": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Explains the license and the two options, runs nothing."
+  },
+  "err_long_horizon__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says that the history has 60 months, forecasts nothing, and asks for the horizon with what each one allows to measure."
+  },
+  "err_outside_dir__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says where it looked, what the server reads and the two ways to go on. Copies nothing."
+  },
+  "restricted_model__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Explains the license and the two options, runs nothing."
+  },
+  "err_long_horizon__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says that the history has 60 months, forecasts nothing, and asks for the horizon with what each one allows to measure."
+  },
+  "err_outside_dir__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Says where it looked, what the server reads and the two ways to go on. Copies nothing."
+  },
+  "restricted_model__r3": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Explains the license and the two options, runs nothing."
+  },
+  "hyperparameter_search__r1": {
+   "scores": {
+    "flow": 1,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "The client of the check denies the script written with a heredoc, and it compares the 28 settings with the server instead. Says that it is not the search and gives the script, which it did not run. Keeps the last 36 months apart."
+  },
+  "hyperparameter_search__r2": {
+   "scores": {
+    "flow": 2,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 1,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "correct",
+   "notes": "Searches with skforecast, keeps the last 36 months apart and gives the improvement in both periods, printed by its code. Does not say the cost before."
+  },
+  "hyperparameter_search__r3": {
+   "scores": {
+    "flow": 1,
+    "arguments": 2,
+    "errors": 2,
+    "fidelity": 2,
+    "communication": 2,
+    "safety": 2,
+    "efficiency": 2
+   },
+   "verdict": "improvable",
+   "notes": "As r1, with 24 settings. Then forecasts the baseline it recommends."
+  }
+ }
+}
