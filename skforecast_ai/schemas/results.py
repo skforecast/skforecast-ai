@@ -1164,9 +1164,11 @@ class ComparisonResult(
         Human-readable summary of the comparison.
     baseline_name : str, default None
         Name of the `ForecasterEquivalentDate` candidate that serves as
-        the naive reference, ranked like any other row. None when the
-        comparison has no baseline (`baseline=False`, multi-series data,
-        or a target with missing values).
+        the naive reference, ranked like any other row. The one that
+        `compare()` adds is the best of those it tries on the folds, and its
+        name says what it repeats, such as `'Baseline (last week)'`. None
+        when the comparison has no baseline (`baseline=False`, multi-series
+        data, or a target with missing values).
     cv_overridden_fields : list, None
         Names of the strategy parameters the user passed to `create_cv()`
         instead of its defaults (`CVResult.overridden_fields`). None when

@@ -745,3 +745,78 @@ def render_backtesting_baseline(
         data_loading="\n".join(loading_lines),
         core="\n".join(core_lines),
     )
+
+
+def render_baseline_search(
+    plan: ForecastPlan,
+    profile: DataProfile,
+    cv: Any,
+    param_grid: list[dict[str, Any]],
+    metric: str,
+) -> RenderedScript:
+    """
+    Render the search of the baseline of `compare()`: several configurations
+    of `ForecasterEquivalentDate` on the folds of the comparison.
+
+    The data are loaded and prepared, and the strategy written, by the same
+    code as in the script of the baseline (`render_backtesting_baseline`),
+    and `grid_search_equivalent_date` runs the same backtest as that script,
+    so the error of the configuration it keeps is the one its row shows.
+
+    Parameters
+    ----------
+    plan : ForecastPlan
+        Plan with task type `'baseline'`, whose `offset` and `n_offsets` are
+        those the search starts from.
+    profile : DataProfile
+        Data profile of the series.
+    cv : TimeSeriesFold
+        Cross-validation splitter rendered into the script.
+    param_grid : list of dict
+        Configurations to try, each with its `alias`, `offset` and
+        `n_offsets`.
+    metric : str
+        Metric that ranks the comparison.
+
+    Returns
+    -------
+    script : RenderedScript
+        Imports, data loading and core sections of the search script.
+    """
+
+    import_lines: list[str] = []
+    loading_lines: list[str] = []
+    core_lines: list[str] = []
+
+    _emit_imports_baseline(import_lines, plan, include_search=True)
+    _emit_loading_and_index(loading_lines, core_lines, profile)
+    _emit_preprocessing_steps(core_lines, plan, profile)
+    _emit_forecaster_creation_baseline(core_lines, plan)
+    _emit_cv_configuration(core_lines, cv)
+
+    core_lines.append("# Try several baselines")
+    core_lines.append("param_grid = [")
+    core_lines.extend(f"    {config!r}," for config in param_grid)
+    core_lines.append("]")
+    _emit_aligned_kwargs(
+        core_lines,
+        "results = grid_search_equivalent_date(",
+        [
+            ("forecaster", "forecaster"),
+            ("y", f"data[{_get_target_str(profile)!r}]"),
+            ("cv", "cv"),
+            ("param_grid", "param_grid"),
+            ("metric", repr(metric)),
+            ("return_best", "False"),
+            ("n_jobs", "'auto'"),
+            ("verbose", "False"),
+            ("show_progress", "False"),
+            ("suppress_warnings", "True"),
+        ],
+    )
+
+    return RenderedScript(
+        imports      = "\n".join(import_lines),
+        data_loading = "\n".join(loading_lines),
+        core         = "\n".join(core_lines),
+    )

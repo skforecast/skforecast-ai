@@ -6,7 +6,15 @@ from .autoregressive import (
     select_lags,
     select_window_features,
 )
-from .baseline import baseline_missing_values_note, select_baseline_config
+from .baseline import (
+    BASELINE_NAME_PREFIX,
+    BaselineOption,
+    baseline_missing_values_note,
+    baseline_rule,
+    select_baseline_config,
+    select_baseline_options,
+    with_baseline_config,
+)
 from .backtesting import (
     build_cv,
     build_cv_explanation,
@@ -19,6 +27,7 @@ from .backtesting import (
     count_trainings,
     cv_as_executed,
     derive_cv_defaults,
+    first_training_length,
     resolve_cv_config,
     resolve_cv_provenance,
     warn_first_window,
@@ -64,8 +73,11 @@ from .preprocessing import (
 )
 
 __all__ = [
+    "BASELINE_NAME_PREFIX",
+    "BaselineOption",
     "_build_profile_explanation",
     "baseline_missing_values_note",
+    "baseline_rule",
     "build_cv",
     "build_cv_explanation",
     "build_estimator_explanation",
@@ -92,10 +104,12 @@ __all__ = [
     "constant_calendar_features",
     "drop_colliding_calendar_features",
     "finalize_lags",
+    "first_training_length",
     "recommended_estimator",
     "resolve_cv_config",
     "resolve_cv_provenance",
     "select_baseline_config",
+    "select_baseline_options",
     "select_calendar_encoding",
     "select_calendar_features",
     "select_dropna_from_series",
@@ -111,4 +125,5 @@ __all__ = [
     "series_near_zero",
     "warn_first_window",
     "warn_interval_residuals",
+    "with_baseline_config",
 ]

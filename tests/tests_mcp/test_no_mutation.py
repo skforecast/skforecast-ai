@@ -90,7 +90,7 @@ def test_tools_do_not_modify_registered_objects(tmp_path):
         await checked("get_code", {"object_id": plan["id"]})
         await checked(
             "get_code",
-            {"object_id": comparison["id"], "candidate": "Baseline (seasonal naive)"},
+            {"object_id": comparison["id"], "candidate": "Baseline (last year)"},
         )
         await checked("describe_object", {"object_id": profile["id"]})
         await checked("list_objects", {})

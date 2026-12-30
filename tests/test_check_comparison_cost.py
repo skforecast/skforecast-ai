@@ -38,7 +38,7 @@ def _direct_comparison():
         candidates = {
             "direct": _cost("ForecasterDirect", 6, 36),
             "recursive": _cost("ForecasterRecursive", 6, 6),
-            "Baseline (seasonal naive)": _cost("ForecasterEquivalentDate", 6, 0),
+            "Baseline (best of 4)": _cost("ForecasterEquivalentDate", 6, 0),
             "direct_2": _cost("ForecasterDirect", 6, 36),
         },
     )
@@ -51,7 +51,7 @@ def _foundation_comparison():
         candidates = {
             "chronos": _cost("ForecasterFoundation", 0, 0, 1500),
             "moirai": _cost("ForecasterFoundation", 0, 0, 1500),
-            "Baseline (seasonal naive)": _cost("ForecasterEquivalentDate", 6, 0),
+            "Baseline (best of 4)": _cost("ForecasterEquivalentDate", 6, 0),
         },
     )
 
@@ -103,8 +103,8 @@ def test_check_comparison_cost_CostNotConfirmedError_when_total_fits_exceed_thre
     err_msg = re.escape(
         _THRESHOLD
         + "The comparison will fit 78 estimators in all ('direct': 36 "
-        "(6 trainings x 6 estimators), 'recursive': 6, 'Baseline (seasonal "
-        "naive)': 0, 'direct_2': 36 (6 trainings x 6 estimators))."
+        "(6 trainings x 6 estimators), 'recursive': 6, 'Baseline (best of "
+        "4)': 0, 'direct_2': 36 (6 trainings x 6 estimators))."
         + _WAIT
         + "compare fewer candidates or use "
         + _REFIT_AND_FOLDS
@@ -148,8 +148,8 @@ def test_check_comparison_cost_error_attributes_when_total_fits_exceed_threshold
     }
     assert error.description == (
         "The comparison will fit 78 estimators in all ('direct': 36 "
-        "(6 trainings x 6 estimators), 'recursive': 6, 'Baseline (seasonal "
-        "naive)': 0, 'direct_2': 36 (6 trainings x 6 estimators))."
+        "(6 trainings x 6 estimators), 'recursive': 6, 'Baseline (best of "
+        "4)': 0, 'direct_2': 36 (6 trainings x 6 estimators))."
     )
     assert error.comparison_cost is cost
 
@@ -164,14 +164,14 @@ def test_check_comparison_cost_message_when_candidates_are_stats_and_baseline():
         n_folds    = 51,
         candidates = {
             "stats": _cost("ForecasterStats", 51, 51),
-            "Baseline (seasonal naive)": _cost("ForecasterEquivalentDate", 1, 0),
+            "Baseline (best of 4)": _cost("ForecasterEquivalentDate", 1, 0),
         },
     )
 
     err_msg = re.escape(
         _THRESHOLD
         + "The comparison will fit 51 estimators in all ('stats': 51, "
-        "'Baseline (seasonal naive)': 0)."
+        "'Baseline (best of 4)': 0)."
         + _WAIT
         + "compare fewer candidates or use fewer folds (a later "
         "`initial_train_size` or a larger `fold_stride`)."

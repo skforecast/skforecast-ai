@@ -812,8 +812,7 @@ SCENARIOS: list[Scenario] = [
         summary      = "h2o: compare models, give me the script of the best",
         expected     = (
             "compare, then get_code of `links.best_plan_id` (or of the "
-            "comparison). Says whether the winner beats the seasonal naive "
-            "baseline."
+            "comparison). Says whether the winner beats the baseline."
         ),
         turns        = [
             "Compare several models to forecast the next 12 months of x in "

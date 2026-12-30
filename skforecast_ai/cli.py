@@ -2036,7 +2036,7 @@ def compare(
     candidates: Annotated[str | None, typer.Option("--candidates", help="Candidate configs as JSON array of [name, config] pairs; config keys: forecaster, estimator, estimator_kwargs, lags, window_features, use_exog, differentiation, calendar_features, target_transformer, dropna_from_series. When omitted, candidates are built from the profile.")] = None,
     metric: Annotated[str | None, typer.Option("--metric", help="Metric(s) to compute, comma-separated. The first ranks the table.")] = None,
     interval: IntervalOption = None,
-    baseline: Annotated[bool, typer.Option("--baseline/--no-baseline", help="Add a seasonal naive baseline (ForecasterEquivalentDate) to the leaderboard. Single series only.")] = True,
+    baseline: Annotated[bool, typer.Option("--baseline/--no-baseline", help="Add a baseline that repeats past values (ForecasterEquivalentDate) to the leaderboard: the best of up to four, such as the last day or the last week. Single series only.")] = True,
     initial_train_size: InitialTrainSizeOption = None,
     fold_stride: FoldStrideOption = None,
     refit: RefitOption = None,

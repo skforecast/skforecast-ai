@@ -96,7 +96,8 @@ El orden está en la sección 9 del roadmap.
   precios): "el error se ha medido con los valores reales de estas columnas; solo vale si se
   conocerán al predecir; si no, mide también el plan sin ellas". No debe decir que el error real
   será siempre mayor.
-- **Cambio en Python y la CLI** (pendiente): la misma condición como una frase de la
+- **Cambio en Python y la CLI** (descartado el 2026-12-30: saber si una exógena se conocerá al
+  predecir es responsabilidad del usuario): la misma condición como una frase de la
   explicación, no como un `warning`, que saltaría también cuando se conocen. Cambia lo que lee el LLM: goldens y check de
   pago.
 - **Hallazgo relacionado**: H11 del check de la 0.4.0 (dar el error del plan con exógenas para el
@@ -148,7 +149,8 @@ en 0 de 6 después de endurecer estos textos (fila `0.4.0-fix1-haiku` del regist
 `month` va primero y solo: es un fallo aislado. En Victoria a 30 minutos la media pasa de 373 a
 460 por un solo bloque de 26; sin él, mejora.
 
-1. **Referencia semanal** junto a la diaria. `select_baseline_seasonal_period`
+1. **Referencia semanal** junto a la diaria (hecho de otra forma: `compare` prueba hasta cuatro
+   baselines y enseña solo el mejor, así que el esquema no cambia). `select_baseline_seasonal_period`
    (`recommendation/baseline.py`) repite el día en datos de menos de un día, y `compare` anuncia
    que gana a esa referencia aunque pierda contra repetir la semana. Hacen falta las dos: cuál
    gana depende de la serie, no del horizonte. `ComparisonResult.baseline_name` es un solo texto
@@ -186,11 +188,11 @@ Escribirla después de los puntos 2.1 y 2.4, que mejoran justo el segundo caso.
 
 | Punto | Fila |
 |:--|:--|
-| 1 | MCP-observed-exog-notice |
+| 1 | MCP-observed-exog-notice: hecho en el servidor, descartado en Python y la CLI |
 | 2.1 y 2.3 | MCP-agent-continues |
 | 2.2 | Aparcado (sección 11 del roadmap) |
 | 2.4 | MCP-launcher-foundation |
-| 3.1 | REC-weekly-baseline |
+| 3.1 | REC-weekly-baseline (hecho) |
 | 3.2 | REC-weekly-candidate |
 | 3.3 | BUG-calendar-month-multiple |
 | 4 | DOCS-skills-or-mcp |

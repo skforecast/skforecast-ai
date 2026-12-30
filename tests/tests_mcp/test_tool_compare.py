@@ -147,7 +147,7 @@ def test_tool_compare_cost_of_candidates_above_the_threshold_only_in_total(
     description = (
         "The comparison will fit 104 estimators in all ('direct_a': 48 (8 "
         "trainings x 6 estimators), 'direct_b': 48 (8 trainings x 6 "
-        "estimators), 'rec': 8, 'Baseline (seasonal naive)': 0). 'bad' is not "
+        "estimators), 'rec': 8, 'Baseline (best of 3)': 0). 'bad' is not "
         "counted: its plan cannot be built, so it runs nothing."
     )
     assert missing == {
@@ -188,7 +188,7 @@ def test_tool_compare_cost_of_candidates_above_the_threshold_only_in_total(
                     "forecaster": "ForecasterRecursive", "n_fits": 8,
                     "estimator_fits": 8, "inference_windows": 0,
                 },
-                "Baseline (seasonal naive)": {
+                "Baseline (best of 3)": {
                     "forecaster": "ForecasterEquivalentDate", "n_fits": 8,
                     "estimator_fits": 0, "inference_windows": 0,
                 },
@@ -279,8 +279,8 @@ def test_tool_compare_reports_monotonic_progress(tmp_path, monkeypatch):
         (2.0, 6.0, "ridge: succeeded"),
         (3.0, 6.0, "bad: started"),
         (4.0, 6.0, "bad: failed"),
-        (5.0, 6.0, "Baseline (seasonal naive): started"),
-        (6.0, 6.0, "Baseline (seasonal naive): succeeded"),
+        (5.0, 6.0, "Baseline (last year): started"),
+        (6.0, 6.0, "Baseline (last year): succeeded"),
     ]
 
 
@@ -933,7 +933,7 @@ def test_tool_compare_runs_the_refined_plan_of_the_strategy_as_a_row(
         "ForecasterStats",
         "ForecasterDirect",
         "ForecasterRecursive",
-        "Baseline (seasonal naive)",
+        "Baseline (last value)",
         "Strategy plan",
     ]
     assert (
@@ -943,8 +943,8 @@ def test_tool_compare_runs_the_refined_plan_of_the_strategy_as_a_row(
         "recommends, not that plan."
     ) in result["summary"]
     assert (
-        "3 of 4 configurations beat the baseline 'Baseline (seasonal naive)' "
-        "(7.0000); 'Strategy plan' does not. The best, 'ForecasterStats', "
+        "3 of 4 configurations beat the baseline 'Baseline (last value)' "
+        "(3.0000); 'Strategy plan' does not. The best, 'ForecasterStats', "
         "beats it by 100.0%."
     ) in result["summary"]
     assert (
@@ -989,13 +989,13 @@ def test_tool_compare_refined_plan_of_h2o_is_the_last_row_below_the_baseline(
     assert [(row[2], row[4]) for row in rows[1:]] == [
         ("ForecasterStats", "Arima"),
         ("ForecasterRecursive", "Ridge"),
-        ("Baseline (seasonal naive)", ""),
+        ("Baseline (last year)", ""),
         ("ForecasterDirect", "Ridge"),
         ("Strategy plan", "LGBMRegressor"),
     ]
     assert round(float(rows[5][5]), 6) == 0.082949
     assert (
-        "2 of 4 configurations beat the baseline 'Baseline (seasonal naive)' "
+        "2 of 4 configurations beat the baseline 'Baseline (last year)' "
         "(0.0661): 'ForecasterStats' and 'ForecasterRecursive'. The best, "
         "'ForecasterStats', beats it by 8.2%."
     ) in result["summary"]
@@ -1110,7 +1110,7 @@ def test_tool_compare_without_candidates_confirmed_with_the_cost_of_create_cv(
     assert refused["details"]["confirm_cost"] == 98
     assert list(refused["details"]["candidates"]) == [
         "ForecasterRecursive", "ForecasterDirect", "ForecasterStats",
-        "Baseline (seasonal naive)",
+        "Baseline (best of 3)",
     ]
     assert refused["code"] == "cost_not_confirmed"
     assert refused["hint"].startswith(
@@ -1209,7 +1209,7 @@ def test_tool_compare_without_candidates_leaves_stats_out_when_skip_folds(
     )
     leaderboard = text_of(result["files"]["leaderboard"]).splitlines()
     assert [line.split(",")[2] for line in leaderboard[1:]] == [
-        "ForecasterRecursive", "Baseline (seasonal naive)", "ForecasterDirect",
+        "ForecasterRecursive", "Baseline (last year)", "ForecasterDirect",
     ]
     assert result["cost"] == {
         "n_folds": 3, "n_fits": 3, "estimator_fits": 13, "inference_windows": 0

@@ -72,7 +72,7 @@ Las referencias `Hn` son hallazgos del check con agentes de la 0.4.0 (registro d
 | Carpeta o fichero | Qué es | Se borra cuando |
 |:--|:--|:--|
 | `ROADMAP.md` | Este documento | Nunca |
-| `agents_study/` | Qué cambiar aquí tras el estudio de agentes de código hecho en skforecast (2026-12-27): `PLAN.md`, con las medidas y el diseño de cada cambio; `bench.py`, que repite las medidas del motor; y `REVISION.md`, la revisión independiente del plan, con sus experimentos (`revision_bench.py` y `revision_results/`) | Se cierren MCP-observed-exog-notice, MCP-agent-continues, MCP-launcher-foundation, REC-weekly-baseline, REC-weekly-candidate y DOCS-skills-or-mcp |
+| `agents_study/` | Qué cambiar aquí tras el estudio de agentes de código hecho en skforecast (2026-12-27): `PLAN.md`, con las medidas y el diseño de cada cambio; `bench.py`, que repite las medidas del motor; y `REVISION.md`, la revisión independiente del plan, con sus experimentos (`revision_bench.py` y `revision_results/`) | Se cierre REC-weekly-candidate |
 | `skills_plan/` | Que el agente use las skills de skforecast junto al servidor MCP: `PLAN.md`, con las seis fases, lo que se ha probado de cada vía y el mensaje para abrir cada sesión | Se cierren MCP-plugin-skills, MCP-get-skill, MCP-skills-texts, MCP-skills-extension, DOCS-skills-or-mcp y REL-skills-check |
 | `roadmap_detalle/` | Un fichero `<ID>.md` por cada fila cuyo detalle no cabe en ella | Cada fichero, con la PR que cierra su fila |
 
@@ -98,8 +98,7 @@ LLM (`tools/ai/ask_context_reports/README.md`) y el check con agentes del servid
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
-| REC-weekly-baseline | Una referencia que repite la semana, junto a la diaria, con datos de menos de un día. Hoy `compare` anuncia que gana a la referencia diaria aunque no gane a repetir la semana | P2 | | M | No empezado. Hacen falta las dos: cuál gana depende de la serie. Cambia `ComparisonResult`, un esquema público | AGENTS punto 3.1 |
-| REC-weekly-candidate | Un candidato de `compare` con solo lags semanales, con datos de menos de una hora y un horizonte de una semana o más: ahí los lags de hoy no llegan a la semana | P2 | | S a M | No empezado. Medido: gana en 5 casos de 5, con un 20 % menos de error. En datos horarios no aporta de media | AGENTS punto 3.2 |
+| REC-weekly-candidate | Un candidato de `compare` con solo lags semanales, con datos de menos de una hora y un horizonte de una semana o más: ahí los lags de hoy no llegan a la semana | P2 | | S a M | Pendiente de medir más series, fuera de la 0.7.0: gana en 5 casos de 5, con un 20 % menos de error, pero son solo 3 datasets. En datos horarios no aporta de media | AGENTS punto 3.2 |
 | FEAT-hpo | Un paso acotado de búsqueda de hiperparámetros con las funciones de skforecast, con su coste en `CostNotice` como los backtests. Hoy `compare()` solo ordena configuraciones fijas | P3 | | L | No empezado; desbloqueado desde skforecast 0.27 | [detalle](roadmap_detalle/FEAT-hpo.md) |
 | FEAT-ms-out-of-sample-residuals | Intervalos multiserie con residuos fuera de muestra (`set_out_sample_residuals`). Hoy usan residuos dentro de muestra y la cobertura real queda muy por debajo de la nominal (se mide y se avisa). Hace falta un tramo de validación: cambia el coste del backtest y los scripts | P3 | | M | No empezado; lo que D11 dejó fuera de la 0.5.0 | R05 (D11) |
 | FEAT-parquet | Leer Parquet por ruta en la CLI y el servidor MCP; la API ya lo admite como DataFrame. Es un formato habitual para exportar de un warehouse y conserva los tipos | P3 | D50 | M | No empezado. El alcance es del 2026-10-11: revisarlo | [detalle](roadmap_detalle/FEAT-parquet.md) |
@@ -132,7 +131,6 @@ respuestas citadas están en los informes `0.6.0_*.md` y en el registro de
 
 | ID | Qué | Prioridad | Requiere | Esfuerzo | Estado | Detalle |
 |:--|:--|:-:|:--|:-:|:--|:--|
-| MCP-observed-exog-notice | Decir también en Python y la CLI que el error se ha medido con los valores reales de las exógenas, y solo vale si se conocerán al predecir: una frase en la explicación, no un `warning` | P2 | | S | El aviso del servidor está hecho (sección 12). La frase cambia lo que lee el LLM: goldens y check de pago (C3) | AGENTS punto 1 |
 | MCP-output-schema-size | Las descripciones de los esquemas de salida ocupan unos 30.800 caracteres, más que todo lo demás junto, porque el docstring de `ToolResult` se repite en nueve herramientas | P3 | | S | No empezado. Primero, medir si los clientes pasan el `outputSchema` al modelo: si no, no cuesta nada. `mcp` 2.4 ya quita los `title` (MCP-skills-extension) | R06 "Las descripciones de los esquemas de salida del MCP" |
 | DIST-manual-checks | Comprobaciones a mano sin hacer: Cursor y Codex (configuración, timeouts, `${workspaceFolder}`), `/plugin` en una sesión interactiva, el plugin en Cowork y en Windows, el timeout real de un cliente y la galería de VS Code | P3 | | S | No empezado. Cursor y Codex no están instalados en la máquina | R06 "Lo que queda de la 0.5.0", punto 4 |
 | DIST-desktop-extension | Extensión `.mcpb` para la app de escritorio de Claude: lo que queda por comprobar en Windows | P3 | | XS | La extensión está hecha (sección 12) y probada en Mac y Windows. Falta un Windows sin `vcruntime140_threads.dll` (la guía da el remedio sin haberlo probado), la primera descarga de Chronos-3 y la pestaña Chat | D53 |
@@ -204,8 +202,7 @@ Nada abierto.
 Del plan de las skills, acordado para la 0.7.0 (Javier, 2026-12-28), solo queda la comprobación
 final, REL-skills-check (sección 1). Lo demás:
 
-1. REC-weekly-baseline y REC-weekly-candidate (C2).
-2. MCP-observed-exog-notice: la frase en Python y la CLI, con la pasada de pago de C3.
+1. REC-weekly-candidate (C2), fuera de la 0.7.0: primero, medir más series.
 
 ### P3 y P4
 
@@ -215,10 +212,10 @@ Sin orden fijo: se eligen por las cadenas, el esfuerzo y la demanda.
 
 - **C1. Textos del servidor MCP:** MCP-glama-tdqs-descriptions. Pide el check con agentes: antes
   de cada publicación, una sola ronda con los textos que ya hayan cambiado.
-- **C2. Motor con horizontes largos:** REC-weekly-baseline y REC-weekly-candidate, en ese
-  orden. Cambian el resumen de `compare`, que lee el LLM: van antes que la pasada de pago de C3.
-- **C3. Contexto del LLM:** las filas de la sección 3 y la frase de MCP-observed-exog-notice en
-  Python y la CLI, en una sola pasada parcial de pago.
+- **C2. Motor con horizontes largos:** REC-weekly-candidate. Cambia el resumen de
+  `compare`, que lee el LLM: va antes que la pasada de pago de C3.
+- **C3. Contexto del LLM:** las filas de la sección 3, en una sola pasada parcial de pago, que
+  cubre también el nuevo baseline de `compare` (REC-weekly-baseline, sección 12).
 - **C4. Formatos de fichero:** FEAT-parquet y después FEAT-excel.
 
 ## 10. Decisiones vigentes
@@ -247,6 +244,7 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 | Referencias de los skills a demanda: `ask()` leería con una herramienta una sección de `references/` | Aparcado hasta que un check con un modelo real muestre respuestas a las que les falten esos detalles. En contra: ayuda poco a los modelos alojados, Ollama es donde peor van las herramientas, lo que ve el modelo deja de ser reproducible y puede no leer la sección que importa | R06 "Referencias de los skills a demanda" (D39, D40) |
 | Conectores a bases de datos y warehouses (BigQuery, Snowflake, PostgreSQL) en el servidor MCP o la CLI | Descartado (2026-12-22, Javier): habría que gestionar credenciales, red, SQL y un driver por sistema, y el servidor promete no abrir conexiones por su cuenta. El fichero exportado además fija los datos (`data_changed` compara su hash) y el script se puede repetir. Se exporta la consulta a un CSV: lo explican la guía y el SKILL.md. Sin peticiones de usuarios hasta la fecha | MCP-warehouse-export, sección 12 |
 | Que el servidor invite al agente a mejorar el script de `get_code` | Aparcado (2026-12-28, Javier) hasta poder medirlo: el check con agentes solo les da shell en lo que el servidor no hace, así que no puede ver si lo dejan en una previsión normal. D55 lo permite solo para lo que el servidor no hace | AGENTS punto 2.2 |
+| Decir también en Python y la CLI que el error se ha medido con los valores reales de las exógenas (MCP-observed-exog-notice) | Descartado (2026-12-30, Javier): saber si una exógena se conocerá al predecir es responsabilidad del usuario. El aviso que ya tiene el servidor MCP se queda (sección 12) | AGENTS punto 1 |
 | Renombrar las herramientas del MCP para que sigan un mismo patrón (Glama puntúa los nombres con 3) | Descartado: rompe la API | R06 "Lo que queda de la 0.5.0", punto 3 |
 | `ForecasterRnn`, `select_features` y guardar el modelo entrenado | Aparcado: sin demanda, y poco valor para un asistente determinista frente a su coste | |
 
@@ -254,6 +252,12 @@ completo de D41 a D47, con sus medidas y alternativas, en R07 §9.
 
 Se vacía al publicar la versión siguiente.
 
+- REC-weekly-baseline: `compare` prueba hasta cuatro baselines en los mismos folds (último valor,
+  ciclo corto, ciclo largo y media de varios) y enseña solo el mejor, con un nombre que dice qué
+  repite. En 33 casos de 17 series públicas (`tools/perf/baseline_choice.py`), el error baja en
+  21 y no sube en ninguno, y en 6 cambia qué candidatos ganan al baseline. Sin comprobar: la
+  pasada de pago del contexto del LLM (C3):
+  [#203](https://github.com/skforecast/skforecast-ai/pull/203).
 - MCP-launcher-foundation: el extra opcional `skforecast-ai-mcp[foundation]` instala el servidor
   con Chronos-3 (D52). Probado en un Mac con los paquetes de la rama y una caché de uv vacía:
   `compare` incluye a Chronos-3 junto a LightGBM, sin choques, y el primer arranque tarda 6,6 s
@@ -297,7 +301,7 @@ Se vacía al publicar la versión siguiente.
 - MCP-observed-exog-notice, la parte del servidor: `backtest`, `compare` y `forecast` con
   `test_size` llevan un `ObservedExogNotice` cuando un modelo que ha corrido lee exógenas. Nombra
   las columnas (y, en `compare`, las filas) y dice que el error solo vale si esos valores se
-  conocerán al predecir. Queda la frase en Python y la CLI (sección 4):
+  conocerán al predecir. La frase en Python y la CLI está descartada (sección 11):
   [#186](https://github.com/skforecast/skforecast-ai/pull/186).
 - MCP-launcher-foundation, el aviso: `compare` sin `candidates` da un `MissingDependencyNotice`
   con la orden de pip y la de `uvx --with` para todos los paquetes que faltan (Chronos-3 y

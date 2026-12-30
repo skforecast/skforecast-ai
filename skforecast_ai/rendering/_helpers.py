@@ -1448,6 +1448,7 @@ def _emit_imports_baseline(
     plan: ForecastPlan,
     include_metrics: bool = False,
     include_backtesting: bool = False,
+    include_search: bool = False,
 ) -> None:
     """Append import lines for baseline (`ForecasterEquivalentDate`) scripts.
 
@@ -1462,6 +1463,9 @@ def _emit_imports_baseline(
     include_backtesting : bool, default False
         If True, append `TimeSeriesFold, backtesting_forecaster` from
         `skforecast.model_selection` as the last import.
+    include_search : bool, default False
+        If True, append `TimeSeriesFold, grid_search_equivalent_date` from
+        `skforecast.model_selection` as the last import.
 
     """
 
@@ -1469,6 +1473,11 @@ def _emit_imports_baseline(
     if include_metrics:
         lines.extend(_get_metric_imports(plan.metrics_to_compute))
     lines.append("from skforecast.recursive import ForecasterEquivalentDate")
+    if include_search:
+        lines.append(
+            "from skforecast.model_selection import "
+            "TimeSeriesFold, grid_search_equivalent_date"
+        )
     if include_backtesting:
         lines.append(
             "from skforecast.model_selection import "

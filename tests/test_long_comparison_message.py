@@ -25,7 +25,7 @@ def test_long_comparison_message_output_when_candidates_are_direct_and_baseline(
         candidates = {
             "direct": _cost("ForecasterDirect", 6, 36),
             "recursive": _cost("ForecasterRecursive", 6, 6),
-            "Baseline (seasonal naive)": _cost("ForecasterEquivalentDate", 6, 0),
+            "Baseline (best of 4)": _cost("ForecasterEquivalentDate", 6, 0),
             "direct_2": _cost("ForecasterDirect", 3, 18),
         },
     )
@@ -34,8 +34,8 @@ def test_long_comparison_message_output_when_candidates_are_direct_and_baseline(
 
     assert result == (
         "The comparison will fit 60 estimators in all ('direct': 36 "
-        "(6 trainings x 6 estimators), 'recursive': 6, 'Baseline (seasonal "
-        "naive)': 0, 'direct_2': 18 (3 trainings x 6 estimators))"
+        "(6 trainings x 6 estimators), 'recursive': 6, 'Baseline (best of "
+        "4)': 0, 'direct_2': 18 (3 trainings x 6 estimators))"
     )
 
 
