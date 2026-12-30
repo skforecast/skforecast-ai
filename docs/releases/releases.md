@@ -17,6 +17,8 @@ The main changes in this release are:
 
 + <span class="badge text-bg-feature">Feature</span> With the MCP server, coding agents can read the 17 skills of skforecast to answer questions about forecasting and to write skforecast code for what the server does not do, such as a hyperparameter search. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200), [#201](https://github.com/skforecast/skforecast-ai/pull/201)).
 
++ <span class="badge text-bg-enhancement">Enhancement</span> [<code>ForecastingAssistant.compare()</code>][assistant] chooses its baseline among up to four on the same folds, so beating it means more: the last value, the last short and long cycles (the day and the week for hourly data) or the mean of several cycles ([#203](https://github.com/skforecast/skforecast-ai/pull/203)).
+
 + <span class="badge text-bg-danger">Fix</span> On a Mac without Homebrew, the MCP server and the `skforecast-ai` command run LightGBM without installing anything else. Your own scripts and notebooks still need `brew install libomp`. See the [MCP server guide][mcp-guide] ([#185](https://github.com/skforecast/skforecast-ai/pull/185)).
 
 + <span class="badge text-bg-danger">Fix</span> Data with a multiplied frequency under a day (`'15min'`, `'30min'`, `'2h'`...) gets the `month` calendar feature from two years of history, as hourly data already did ([#184](https://github.com/skforecast/skforecast-ai/pull/184)).
@@ -26,6 +28,8 @@ The main changes in this release are:
     Some results change with this version, without any change in your code:
 
     + `plan()`, `forecast()`, `backtest()` and `compare()`: with a frequency such as `'15min'`, `'30min'` or `'2h'` and two years of data or more, machine learning forecasters also use `month`, so the plan, the script and the predictions differ. To keep the previous features, pass `calendar_features` without `month` (in `compare()`, in the config of each candidate). See **Fixed**.
+
+    + `compare()`: the baseline can be another one, with less error, so fewer candidates may beat it. Its row is no longer called `'Baseline (seasonal naive)'` or `'Baseline (naive)'`: read the name from `baseline_name`. To keep the previous one, pass `("seasonal naive", {"forecaster": "ForecasterEquivalentDate"})` as one more of the `candidates`. See **Changed**.
 
 
 **Added**
@@ -46,6 +50,10 @@ The main changes in this release are:
 + MCP server: the description of `compare` tells the agent that a request for a hyperparameter or grid search is no reason to run it: it has to say that the server does not search and go on with skforecast code. See the [MCP API][mcp] ([#191](https://github.com/skforecast/skforecast-ai/pull/191), [#199](https://github.com/skforecast/skforecast-ai/pull/199)).
 
 + MCP server: when a forecast needs future values of the exogenous variables, the agent may write by itself official holidays and what the date alone gives, such as the weekend, in a new file and telling you. Any other future value still has to come from you ([#199](https://github.com/skforecast/skforecast-ai/pull/199)).
+
++ [<code>ForecastingAssistant.compare()</code>][assistant] tries up to four baselines on the folds of the comparison and shows only the one with the lowest error. The name of its row says what it repeats, such as `'Baseline (last week)'` or `'Baseline (mean of last 4 weeks)'`, and the summary which ones were tried. Your own `ForecasterEquivalentDate` candidate is kept as it is ([#203](https://github.com/skforecast/skforecast-ai/pull/203)).
+
++ In `compare()`, every candidate name that starts with `'Baseline ('` is reserved for the baseline, unless `baseline=False` ([#203](https://github.com/skforecast/skforecast-ai/pull/203)).
 
 + The summary of [<code>ForecastingAssistant.compare()</code>][assistant] says that the baseline is one of the configurations it counts: `Compared 5 configurations (the baseline and 4 candidates)` ([#200](https://github.com/skforecast/skforecast-ai/pull/200)).
 
