@@ -191,7 +191,7 @@ Pick the tab of your agent. Every setup gives the server one directory, `--allow
     Then ask in a chat, for example, *"Compare models to forecast the next 14 days of `sales.csv` with skforecast-ai"*. The first comparison downloads about 300 MB more, the weights of Chronos-3.
 
     - **Results.** The server only reads inside that folder, and writes the predictions, metrics and leaderboards to a new folder in it, `skforecast-ai-results`. If it cannot write there, it uses a temporary directory, which the system can empty.
-    - **Update.** Download the file again and open it: the folder you chose is kept. The extension does not update itself.
+    - **Update.** Download the file again and open it: the folder you chose is kept. The server stops while the application installs it, so wait until it finishes and ask in a new chat. The extension does not update itself.
     - **Uninstall** from the same settings. That leaves about 1 GB of downloads that the application shares among its Python extensions, in the folder `uv-runtime` of `~/Library/Application Support/Claude/` (macOS) or `%LOCALAPPDATA%\Claude-Data\claude_<id>\` (Windows). If you use no other, close the application and delete it.
     - **In the Code tab** its tools are also available. Do not install the plugin of Claude Code as well: two servers would run, each with its own folder.
 
