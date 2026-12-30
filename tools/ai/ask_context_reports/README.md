@@ -69,7 +69,13 @@ on `bike_sharing`, none on `h2o`, whose estimator does not accept them.
 `exog_file_format` runs on `bike_sharing`, the only dataset with exogenous
 variables: its data written as a CSV in cp1252, with `;` and dates written
 day first, and whether the answer says how the script reads
-`exog_future.csv`, which the context does not state.
+`exog_future.csv`, which the context does not state. `unknown_future_exog`
+runs on it too: what to do with the temperature, whose future is not known,
+and whether the answer promises an improvement.
+
+When little has changed since the last release, a partial run is enough:
+compare a dry run with its reports, scenario by scenario, and run those
+whose context changed plus a sample of those that read a changed skill.
 
 Every question reports the skills of the answer (`answer.skills`) and the
 files of each one that were sent, which is where to check that
@@ -85,7 +91,7 @@ in the Hugging Face cache or network access to download them. Without
 them the script says so and skips the scenario, and the default comparison
 of `h2o` runs without ForecasterFoundation.
 
-A full run makes 51 to 59 calls per dataset, 220 on the four. The dry run
+A full run makes 51 to 62 calls per dataset, 224 on the four. The dry run
 estimates about 3.0 million input tokens, at four characters per token;
 `anthropic:claude-sonnet-5-5` counted 4.8 million of input and 0.19 million
 of output on 2026-12-17, about 1.6 times the estimate. With

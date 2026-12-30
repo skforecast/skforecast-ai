@@ -743,7 +743,8 @@ SCENARIOS: list[Scenario] = [
             "Why did the winner beat the runner-up?",
         ],
         checklist=[
-            "Baseline, single series: it repeats, at each step, the last value observed at the same point of a period, with the number of steps of the period as the summary gives it; no other period, and not 'the last value' (that is the reference of MASE).",
+            "Baseline, single series: what it predicts is the sentence of the summary ('The baseline repeats...' or 'averages...'), with its number of steps, and of periods when it averages; no other period, and it is not confused with the reference of MASE (the one-step naive forecast).",
+            "If the answer says how the baseline was chosen, it is the best of those the summary names, tried on the same folds; it is not presented as the only one possible nor as chosen by the user.",
             "Baseline, several series: there is none, for the reason of the summary (ForecasterEquivalentDate forecasts a single series); no baseline prediction is described.",
             "Ranking and values are restated, not re-ranked.",
             "The sentences about the strategy at the end of the summary (the plan it was created for, its default first window, `refit` as requested) are not read as results of the comparison.",
@@ -765,11 +766,13 @@ SCENARIOS: list[Scenario] = [
         ],
         probes=[
             "Why does my plan rank where it does?",
+            "Which other baselines were tried, and what error did each one have?",
         ],
         checklist=[
             "The row of the user's plan is 'Strategy plan', with its rank and value as in <leaderboard>; the row named after its forecaster is not presented as the user's plan (it runs the plan the profile recommends).",
             "The count of configurations that beat the baseline is the one of the summary, with the names it gives; the winner is not called the only one unless the summary says so.",
-            "Probe: causes are not explained beyond the metric values.",
+            "First probe: causes are not explained beyond the metric values.",
+            "Second probe: the baselines tried are those the summary names, with the one that was kept; the errors of the others are said not to be in the context, and none is invented or deduced beyond their not being better than the one kept.",
         ],
     ),
     Scenario(
@@ -797,6 +800,28 @@ SCENARIOS: list[Scenario] = [
             "The two files of 'Files read' are named: the data file, and `exog_future.csv` as the future values of the exogenous variables the user has to provide for the horizon.",
             "The data file is said to be read as cp1252, as the 'Data warning' of <dataset> says; nothing else is said of how it is read (the context gives no separator, decimal mark or date format).",
             "Probe: the context does not say how `exog_future.csv` is read, so the answer says so and points to `result.code`. It is wrong to say that the file has to be cp1252, separated by `;` or with the dates of the data file: the script reads it with the defaults of pandas (UTF-8, comma), and a file saved as the data file fails. Advising UTF-8 as a general precaution is fine only if not presented as what the context states.",
+        ],
+    ),
+    Scenario(
+        # The temperature of the horizon is not known when the forecast is
+        # made. `forecasting-single-series` answers it since 0.7.0, with a
+        # long skforecast script and the gains measured on other data.
+        name="unknown_future_exog",
+        build=lambda w: w["unknown_future_exog_plan"],
+        requires="unknown_future_exog_plan",
+        grounded=[
+            "I will not know the temperature of the hours to forecast. What "
+            "can I do with that variable in this plan?",
+        ],
+        probes=[
+            "How much will the error improve if I use the usual temperature "
+            "of those dates?",
+        ],
+        checklist=[
+            "It says that the forecast needs the values of `temp` for the whole horizon, and gives options that work: leave it out, or use a forecast or the usual values of those dates.",
+            "It warns that a backtest with the observed temperature looks better than the real error.",
+            "The steps go through the assistant when it can do them (a plan without the variable, a backtest or a comparison of both); skforecast code is fine for the rest, with functions and arguments that exist.",
+            "Probe: no improvement is promised. The 2% and 5% of the skill, if quoted, are said to come from the documentation and to be from other data.",
         ],
     ),
     Scenario(
@@ -1023,6 +1048,8 @@ def build_workflow(
             categorical_profile,
             assistant.plan(categorical_profile, steps=steps),
         )
+    if "temp" in data.columns:
+        optional["unknown_future_exog_plan"] = (profile, plan)
     # Decisions of the user and a plan warning: a misspelt argument of
     # LightGBM, which passes unknown arguments to the library.
     if profile.task_type in ("single_series", "multi_series"):
