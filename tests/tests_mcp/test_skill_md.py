@@ -253,6 +253,7 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
         "When the user gives no horizon",
         "A limit of the server is not something it does not do",
         "never pass the limit with code, not even in a script for them",
+        "a figure your code prints is measured, not derived",
         "stop and do not run it: tell the user the number of fits and the "
         "cheaper strategies",
         "asking to retrain regularly is not that choice",

@@ -313,6 +313,8 @@ For code:
 5. Print the results (metrics, best parameters), never rows of the data. The
    script of a `backtest` ends with `print(predictions.head())`, which shows
    observed values: leave that line out of the code you run.
+   When the user asks how much something improves, have the code print that
+   difference too: a figure your code prints is measured, not derived.
 6. Run it if your client can. If it cannot, give the user the script, say
    that you have not run it, and give no result for it.
 7. Say which figures come from your code and which from the server. The two
