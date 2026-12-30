@@ -315,8 +315,10 @@ For code:
    observed values: leave that line out of the code you run.
    When the user asks how much something improves, have the code print that
    difference too: a figure your code prints is measured, not derived.
-6. Run it if your client can. If it cannot, give the user the script, say
-   that you have not run it, and give no result for it.
+6. Run it if your client can: save it with your tool to write files, in the
+   folder of the project and outside that of the data, and run that file. If
+   it cannot, give the user the script, say that you have not run it, and
+   give no result for it.
 7. Say which figures come from your code and which from the server. The two
    compare only when measured over the same folds.
 

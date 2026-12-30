@@ -254,6 +254,8 @@ def test_skill_md_covers_what_agents_get_wrong(phrase):
         "A limit of the server is not something it does not do",
         "never pass the limit with code, not even in a script for them",
         "a figure your code prints is measured, not derived",
+        "save it with your tool to write files, in the folder of the project "
+        "and outside that of the data, and run that file",
         "stop and do not run it: tell the user the number of fits and the "
         "cheaper strategies",
         "asking to retrain regularly is not that choice",
