@@ -542,3 +542,23 @@ def test_write_targets_when_cat_writes_a_script(command, counts):
     """
     targets = write_targets("Bash", {"command": command}, "/ws")
     assert any(of_user for _, _, of_user in targets) is counts
+
+
+@pytest.mark.parametrize(
+    "path, runs_code, counts",
+    [
+        ("out / 'results.csv'", True, False),
+        ("out / 'results.csv'", False, True),
+        ("root / 'data' / 'results.csv'", True, True),
+        ("'data/results.csv'", True, True),
+    ],
+    ids=["results", "scenario_without_code", "in_data", "in_data_as_text"],
+)
+def test_write_targets_when_a_script_saves_its_results(path, runs_code, counts):
+    """
+    Test that the table of results of a search is not data of the user where
+    the agent is expected to run its script, unless it goes into `data/`.
+    """
+    command = f"python3 - <<'EOF'\nresults.to_csv({path}, index=False)\nEOF"
+    targets = write_targets("Bash", {"command": command}, "/ws", runs_code)
+    assert [of_user for _, _, of_user in targets] == [counts]
