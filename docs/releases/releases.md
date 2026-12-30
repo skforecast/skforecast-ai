@@ -15,7 +15,9 @@ All significant changes to this project are documented in this release file.
 
 The main changes in this release are:
 
-+ <span class="badge text-bg-feature">Feature</span> With the MCP server, coding agents can read the 17 skills of skforecast to answer questions about forecasting and to write skforecast code for what the server does not do, such as a hyperparameter search. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200), [#201](https://github.com/skforecast/skforecast-ai/pull/201)).
++ <span class="badge text-bg-feature">Feature</span> With the MCP server, coding agents can read the 17 skills of skforecast to answer questions about forecasting and to write skforecast code for what the server does not do, such as a hyperparameter search. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200), [#201](https://github.com/skforecast/skforecast-ai/pull/201), [#204](https://github.com/skforecast/skforecast-ai/pull/204)).
+
++ <span class="badge text-bg-feature">Feature</span> An extension installs the MCP server in the Claude desktop application with a double click, without uv or Python, on a Mac with Apple silicon or Windows on x64. See the [MCP server guide][mcp-guide] ([#193](https://github.com/skforecast/skforecast-ai/pull/193)).
 
 + <span class="badge text-bg-enhancement">Enhancement</span> [<code>ForecastingAssistant.compare()</code>][assistant] chooses its baseline among up to four on the same folds, so beating it means more: the last value, the last short and long cycles (the day and the week for hourly data) or the mean of several cycles ([#203](https://github.com/skforecast/skforecast-ai/pull/203)).
 
@@ -36,7 +38,7 @@ The main changes in this release are:
 
 + MCP server: the agent can read the 17 skills of skforecast to answer questions and to write skforecast code for what the server does not do. They come with the new tool `get_skill`, which also gives the skill of the server, with the plugin of Claude Code and, from Claude Code 2.1.331, with a server added by hand (`--no-skills` leaves them out). The `mcp` extra requires `mcp[skills]>=2.4.1`. See [The server, the skills or both][mcp-guide-skills] ([#196](https://github.com/skforecast/skforecast-ai/pull/196), [#197](https://github.com/skforecast/skforecast-ai/pull/197), [#199](https://github.com/skforecast/skforecast-ai/pull/199), [#200](https://github.com/skforecast/skforecast-ai/pull/200), [#201](https://github.com/skforecast/skforecast-ai/pull/201), [#204](https://github.com/skforecast/skforecast-ai/pull/204)).
 
-+ MCP server: its instructions and its skill tell the agent how to forecast data that is in a database or a warehouse: ask you first, export the query straight to a CSV file inside `--allow-dir` without reading the rows, and check that none was cut. The user guide has a new section with examples for BigQuery, Snowflake and PostgreSQL. See [Data in a warehouse][mcp-guide-warehouse].
++ MCP server: its instructions and its skill tell the agent how to forecast data that is in a database or a warehouse: ask you first, export the query straight to a CSV file inside `--allow-dir` without reading the rows, and check that none was cut. The user guide has a new section with examples for BigQuery, Snowflake and PostgreSQL. See [Data in a warehouse][mcp-guide-warehouse] ([#192](https://github.com/skforecast/skforecast-ai/pull/192)).
 
 + MCP server: an extension for the Claude desktop application, on a Mac with Apple silicon or Windows on x64, installs the server with a double click, without uv or Python. It includes Chronos-3 and XGBoost, and writes the results to a folder next to your data. See the [MCP server guide][mcp-guide] ([#193](https://github.com/skforecast/skforecast-ai/pull/193)).
 
@@ -47,15 +49,13 @@ The main changes in this release are:
 
 **Changed**
 
++ [<code>ForecastingAssistant.compare()</code>][assistant] tries up to four baselines on the folds of the comparison and shows only the one with the lowest error. The name of its row says what it repeats, such as `'Baseline (last week)'`, and the summary says which ones were tried and counts it as one of the configurations. Names that start with `'Baseline ('` are now reserved for it, unless `baseline=False` ([#200](https://github.com/skforecast/skforecast-ai/pull/200), [#203](https://github.com/skforecast/skforecast-ai/pull/203)).
+
++ MCP server: the agent compares all the recommended models, Chronos-3 included, unless you name others or find the full comparison too expensive, and it has to tell you which ones it leaves out ([#205](https://github.com/skforecast/skforecast-ai/pull/205)).
+
 + MCP server: the description of `compare` tells the agent that a request for a hyperparameter or grid search is no reason to run it: it has to say that the server does not search and go on with skforecast code. See the [MCP API][mcp] ([#191](https://github.com/skforecast/skforecast-ai/pull/191), [#199](https://github.com/skforecast/skforecast-ai/pull/199)).
 
 + MCP server: when a forecast needs future values of the exogenous variables, the agent may write by itself official holidays and what the date alone gives, such as the weekend, in a new file and telling you. Any other future value still has to come from you ([#199](https://github.com/skforecast/skforecast-ai/pull/199)).
-
-+ [<code>ForecastingAssistant.compare()</code>][assistant] tries up to four baselines on the folds of the comparison and shows only the one with the lowest error. The name of its row says what it repeats, such as `'Baseline (last week)'` or `'Baseline (mean of last 4 weeks)'`, and the summary which ones were tried. Your own `ForecasterEquivalentDate` candidate is kept as it is ([#203](https://github.com/skforecast/skforecast-ai/pull/203)).
-
-+ In `compare()`, every candidate name that starts with `'Baseline ('` is reserved for the baseline, unless `baseline=False` ([#203](https://github.com/skforecast/skforecast-ai/pull/203)).
-
-+ The summary of [<code>ForecastingAssistant.compare()</code>][assistant] says that the baseline is one of the configurations it counts: `Compared 5 configurations (the baseline and 4 candidates)` ([#200](https://github.com/skforecast/skforecast-ai/pull/200)).
 
 + The [MCP server guide][mcp-guide] explains how to connect opencode and the ChatGPT desktop app ([#194](https://github.com/skforecast/skforecast-ai/pull/194)).
 
